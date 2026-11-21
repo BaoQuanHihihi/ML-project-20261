@@ -1,0 +1,27 @@
+# Dữ liệu, kết quả chạy và trọng số — KHÔNG vào git (git chỉ giữ code, config, docs)
+data/
+runs/
+mlruns/
+*.pt
+*.pth
+*.joblib
+*.pkl
+*.parquet
+*.csv.zip
+
+# Môi trường Python
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.coverage
+coverage.xml
+htmlcov/
+
+# Notebook
+.ipynb_checkpoints/
+
+# Hệ điều hành / editor
+.DS_Store
+.vscode/
+.idea/
