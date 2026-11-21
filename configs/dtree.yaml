@@ -1,0 +1,12 @@
+# Cây quyết định độ sâu ≤ 3 — baseline và PHÉP THỬ RÒ RỈ.
+# params.max_depth bắt buộc là số nguyên 1..3 (code kiểm tra). Nếu cây nông này đạt
+# macro-F1 gần 1 thì nhiều khả năng có cột rò rỉ → đọc luật của cây.
+# Chạy: python -m src.experiment configs/dtree.yaml
+model: dtree
+
+# "all" = mọi cột còn lại sau drop_columns; hoặc danh sách tên cột (ví dụ top-k từ TreeSHAP).
+features: all
+
+# Siêu tham số truyền vào mô hình (xem src/models/). Chọn bằng tinh chỉnh trên val,
+# theo ngân sách tuning_budget trong configs/protocol.yaml.
+params: "TBD — cần duyệt"

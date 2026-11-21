@@ -1,0 +1,11 @@
+# Logistic regression — baseline tuyến tính.
+# Chuẩn hóa (StandardScaler) chỉ fit trên train, nằm bên trong mô hình.
+# Chạy: python -m src.experiment configs/logreg.yaml
+model: logreg
+
+# "all" = mọi cột còn lại sau drop_columns; hoặc danh sách tên cột (ví dụ top-k từ TreeSHAP).
+features: all
+
+# Siêu tham số truyền vào mô hình (xem src/models/). Chọn bằng tinh chỉnh trên val,
+# theo ngân sách tuning_budget trong configs/protocol.yaml.
+params: "TBD — cần duyệt"
