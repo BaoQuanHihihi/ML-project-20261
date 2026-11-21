@@ -1,4 +1,4 @@
-"""Random Forest — đại diện họ bagging cây, đối chứng trực tiếp với boosting (LightGBM)."""
+"""Random Forest — đại diện bagging, đối chứng với LightGBM."""
 
 from __future__ import annotations
 
@@ -10,7 +10,7 @@ class RandomForestModel(ModelSkeleton):
 
     Cần cài đặt:
     - RandomForestClassifier(random_state = seed, n_jobs = -1); siêu tham số từ configs/rf.yaml.
-    - Không cần chuẩn hóa. Không dùng X_val khi fit (không có early stopping).
+    - Không chuẩn hóa, không dùng X_val.
     - save(): joblib.dump(model, out_dir / "model.joblib", compress=3).
     """
 

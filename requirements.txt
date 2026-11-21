@@ -1,5 +1,5 @@
-# Python 3.12 — phiên bản tra trên PyPI ngày 2026-11-21.
-# Chỉ khóa thư viện dùng trực tiếp; danh sách đầy đủ của từng lần chạy nằm trong runs/<id>/meta.json.
+# Python 3.12, phiên bản tra trên PyPI ngày 2026-11-21.
+# Chỉ khóa thư viện dùng trực tiếp; danh sách đầy đủ mỗi lần chạy nằm trong runs/<id>/meta.json.
 
 # Dữ liệu
 numpy==2.5.5

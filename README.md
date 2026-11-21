@@ -1,6 +1,6 @@
 # Phân loại đa lớp tấn công mạng trên NF-ToN-IoT-v2 — LightGBM + TreeSHAP
 
-Đồ án môn **Nhập môn Học máy và Khai phá dữ liệu (IT3190), HUST**.
+Đồ án môn **Nhập môn Học máy và Khai phá dữ liệu - IT3190, HUST**.
 
 ## Mục tiêu
 
@@ -10,25 +10,54 @@
 
 | Nhóm | Mô hình |
 |---|---|
-| Baseline | Logistic regression; cây quyết định độ sâu ≤ 3 (dùng làm phép thử rò rỉ) |
-| Bagging cây | Random Forest |
-| Boosting cây | LightGBM (mô hình chính) |
-| Mạng nơ-ron | MLP (PyTorch) |
-| Dòng tham chiếu | Lớp đa số, không phải mô hình, tự động có trong mọi run |
+| Baseline | Logistic regression; cây quyết định độ sâu ≤ 3 |
+| Dòng tham chiếu | Lớp đa số (đây không phải mô hình) |
+| Boosting | LightGBM |
+| Bagging | Random Forest |
+| Neural network | MLP |
 
-Thước đo chính là **macro-F1**. Kèm theo đó là recall từng lớp, confusion matrix và thời gian train/infer. Kết quả báo cáo dạng trung bình ± độ lệch chuẩn qua nhiều seed. Chi tiết xem [`docs/evaluation_protocol.md`](docs/evaluation_protocol.md).
+Thước đo chính là **macro-F1**. Kèm theo đó là recall từng lớp, confusion matrix, thời gian train và infer. Kết quả báo cáo dạng trung bình ± độ lệch chuẩn qua nhiều seed. Chi tiết xem [`docs/evaluation_protocol.md`](docs/evaluation_protocol.md).
 
 ## Cấu trúc thư mục
 
 ```
-configs/      protocol.yaml (giá trị giao thức, khóa sau Cổng 1) + một file config cho mỗi mô hình
-src/          protocol.py · data.py (prepare, load_split) · evaluate.py · experiment.py (run_experiment) · models/
-tests/        test cho code giao thức (pytest)
-notebooks/    01_eda.ipynb — chỉ dùng cho EDA
-docs/         evaluation_protocol.md · backlog.md · experiment_log.md · decisions.md
-data/         raw/ (CSV gốc) · processed/ (parquet dùng chung)  — không vào git
-runs/         mỗi lần chạy một thư mục                          — không vào git
+ML-project-20261/
+├── configs/                     Mọi giá trị cấu hình
+│   ├── protocol.yaml            Giao thức đánh giá dùng chung cho mọi mô hình
+│   └── lgbm···dtree .yaml       Mỗi mô hình một file
+├── src/                         Code chính
+│   ├── protocol.py              Đọc protocol.yaml, chặn giá trị TBD, kiểm tra checksum
+│   ├── data.py                  Chuẩn bị và đọc dữ liệu
+│   ├── evaluate.py              Tính macro-F1, recall cho từng lớp và confusion matrix
+│   ├── experiment.py            Chứa đường duy nhất để chạy một mô hình
+│   └── models/                  Mỗi mô hình một file, cùng giao diện
+│       ├── base.py              Giao diện chung của mọi mô hình
+│       ├── baseline.py          Logistic regression và cây quyết định
+│       └── lgbm · rf · mlp .py  Code cho từng mô hình
+├── tests/                       Test cho code giao thức cho từng file trong src/
+├── notebooks/
+│   └── 01_eda.ipynb             Chỉ dùng cho EDA
+├── docs/                        Tài liệu
+│   ├── evaluation_protocol.md   Giao thức đánh giá
+│   ├── backlog.md               Backlog, 3 cổng quyết định, Definition of Done và rủi ro
+│   ├── experiment_log.md        Mỗi run một dòng và người nào làm thì tự ghi
+│   └── decisions.md             Quyết định đã chốt và đang chờ duyệt
+├── data/                        Dữ liệu
+│   ├── raw/                     Chứa file gốc
+│   └── processed/               dataset.parquet + split.parquet dùng chung
+├── runs/                        Không vào git và mỗi lần chạy một thư mục
+├── requirements.txt             Phiên bản thư viện
+├── pytest.ini                   Cấu hình pytest
+└── .gitignore
 ```
+
+**Các phần quan trọng**
+
+- **`configs/protocol.yaml`**: nơi chốt các giá trị chung: cột bị loại, cách chia tập, seed, checksum dữ liệu, cờ `test_set_open`. Sau Cổng 1 chỉ sửa khi cả nhóm đồng ý (xem [Quy tắc git](#quy-tắc-git)). Còn trường `TBD` thì script từ chối chạy.
+- **`src/data.py`**: `prepare` chạy một lần để tạo parquet và file chia tập. Sau đó mọi mô hình lấy dữ liệu qua `load_split()`, hàm này kiểm tra checksum trước khi trả dữ liệu và chỉ trả tập test khi `test_set_open: true`.
+- **`src/evaluate.py`**: mọi mô hình dùng chung một hàm tính thước đo, để các con số so sánh được với nhau.
+- **`src/experiment.py`**: tự kiểm tra git sạch, tự ghi thông tin lần chạy vào `runs/` (xem [Quy trình 4 bước](#quy-trình-4-bước)). Không chạy mô hình bằng cách khác.
+- **`data/` và `runs/`**: dữ liệu và kết quả nặng nên không vào git. Dữ liệu dùng chung qua Drive, kết quả mỗi người tự giữ trong `runs/` của mình.
 
 Git chỉ giữ code, config và docs. Dữ liệu, trọng số và `runs/` không vào git.
 
@@ -37,7 +66,7 @@ Git chỉ giữ code, config và docs. Dữ liệu, trọng số và `runs/` kh�
 Cần **Python 3.12**.
 
 ```bash
-# Cách 1: uv (nhanh)
+# Cách 1: dùng uv
 uv venv --python 3.12 .venv
 uv pip install --python .venv/bin/python -r requirements.txt
 
@@ -60,7 +89,7 @@ python3.12 -m venv .venv
 | Bạn cần | Làm gì |
 |---|---|
 | File CSV gốc | Tải NF-ToN-IoT-v2 từ [trang UQ](https://www.cyber.uq.edu.au/project/machine-learning-based-nids-datasets) (link trực tiếp: <https://rdm.uq.edu.au/files/a4ad7080-ef9c-11ed-a964-b70596e96ad5>), giải nén và đặt vào **`data/raw/`** |
-| Dữ liệu đã xử lý (`dataset.parquet`, `split.parquet`) | Tải từ Drive chung (`shared_drive_url` trong `configs/protocol.yaml`, hiện còn TBD) và đặt vào **`data/processed/`** |
+| Dữ liệu đã xử lý | Tải từ Drive chung và đặt vào **`data/processed/`** |
 
 Thông thường bạn chỉ cần dữ liệu đã xử lý. File CSV gốc chỉ cần cho EDA và để chạy `prepare` một lần duy nhất.
 
@@ -137,7 +166,7 @@ Trong `meta.json`, `status` nhận một trong ba giá trị:
 ## Quy tắc git
 
 - **Không sửa trực tiếp trên `main`.** Mỗi việc làm trên một nhánh riêng (ví dụ `feat/lgbm-model`), xong việc mới merge vào `main`.
-- Commit theo dạng `<type>: <mô tả>`, với type là `feat`, `fix`, `refactor`, `docs`, `test`, `chore`, `perf` hoặc `ci`.
+- Commit theo dạng `<type>: <description>`, với type là `feat`, `fix`, `refactor`, `docs`, `test`, `chore`, `perf` hoặc `ci`.
 - Sửa giao thức (`configs/protocol.yaml`) sau Cổng 1: cả nhóm phải đồng ý, ghi vào `docs/decisions.md`, và làm trong một commit riêng.
 
 ## Thư viện
@@ -171,6 +200,6 @@ Trong `meta.json`, `status` nhận một trong ba giá trị:
 
 ## Trích dẫn dữ liệu
 
-NF-ToN-IoT-v2 chỉ được dùng cho nghiên cứu học thuật và **phải trích dẫn** bài báo gốc (xem danh sách đầy đủ trên trang UQ):
+NF-ToN-IoT-v2 chỉ được dùng cho nghiên cứu học thuật và **phải trích dẫn** từ bài báo gốc, xem danh sách đầy đủ trên trang UQ:
 
 > M. Sarhan, S. Layeghy, M. Portmann. *Towards a Standard Feature Set for Network Intrusion Detection System Datasets.* arXiv:2101.11315.

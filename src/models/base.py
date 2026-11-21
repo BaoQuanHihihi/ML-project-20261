@@ -1,11 +1,10 @@
-"""Giao diện chung của mọi mô hình, và lớp khung cho mô hình chưa cài đặt.
+"""Giao diện chung của mọi mô hình và lớp khung cho mô hình chưa cài đặt.
 
-Quy tắc chống rò rỉ (giao thức): mọi tiền xử lý riêng của mô hình (chuẩn hóa, mã hóa, …)
-phải nằm BÊN TRONG fit() và chỉ được fit trên X_train. X_val chỉ dùng cho early stopping.
+Chống rò rỉ: tiền xử lý riêng của mô hình (chuẩn hóa, mã hóa, …) nằm trong fit() và chỉ
+fit trên X_train. X_val chỉ dùng cho early stopping.
 
-Mỗi seed nhận bản sao riêng của dữ liệu (run_experiment lo việc này), nên mô hình được phép
-sửa X/y tại chỗ mà không ảnh hưởng seed khác. Cột số nguyên được lưu ở kiểu nhỏ nhất
-(int8/16/32): ép kiểu trước khi tự làm phép tính trên cột để tránh tràn số.
+Mỗi seed nhận bản sao dữ liệu riêng nên mô hình được sửa tại chỗ. Ép kiểu cột số nguyên
+trước khi tính toán để tránh tràn số.
 """
 
 from __future__ import annotations
@@ -19,7 +18,7 @@ import pandas as pd
 
 
 class Model(Protocol):
-    """Mọi mô hình chạy qua run_experiment() phải có đủ các thành phần này."""
+    """Giao diện mọi mô hình phải có để chạy qua run_experiment()."""
 
     @property
     def seed(self) -> int: ...
@@ -33,12 +32,12 @@ class Model(Protocol):
         ...
 
     def save(self, out_dir: Path) -> None:
-        """Ghi trọng số vào out_dir (thư mục runs/<id>/seed_<s>/)."""
+        """Ghi trọng số vào out_dir (runs/<id>/seed_<s>/)."""
         ...
 
 
 class ModelSkeleton:
-    """Khung mô hình: giữ params và seed; fit/predict/save chưa cài đặt."""
+    """Khung mô hình: chỉ giữ params và seed, chưa cài đặt fit/predict/save."""
 
     backlog_item = "TBD"
 

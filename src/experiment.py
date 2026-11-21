@@ -1,13 +1,11 @@
-"""run_experiment(): con đường DUY NHẤT để chạy một mô hình.
+"""run_experiment(): cách duy nhất để chạy một mô hình.
 
     python -m src.experiment configs/lgbm.yaml          # đánh giá trên val
-    python -m src.experiment configs/lgbm.yaml --test   # chỉ sau Cổng 3 (test_set_open: true)
+    python -m src.experiment configs/lgbm.yaml --test   # chỉ sau Cổng 3
 
-Bước 1 (tự động): từ chối chạy nếu git còn thay đổi chưa commit (config cũng phải đã commit).
-Bước 2 (tự động): kiểm tra checksum dữ liệu + file chia tập, rồi tạo
-    runs/<YYYYMMDD-HHMM>_<model>_<commit>/ gồm config.yaml, meta.json, metrics.json,
-    confusion matrix và seed_<s>/ (confusion matrix + trọng số của từng seed).
-Bước 3 (người làm): cuối run in lời nhắc ghi một dòng vào docs/experiment_log.md.
+Bước 1: từ chối chạy nếu git còn thay đổi chưa commit.
+Bước 2: kiểm tra checksum dữ liệu, rồi ghi kết quả vào runs/<thời gian>_<model>_<commit>/.
+Bước 3 (người làm): ghi một dòng vào docs/experiment_log.md.
 """
 
 from __future__ import annotations
@@ -61,7 +59,7 @@ _PROCESSED_KEYS = ("dataset_file", "dataset_sha256", "split_file", "split_sha256
 
 
 class DirtyWorktreeError(RuntimeError):
-    """Code đang chạy không trùng với một commit (còn thay đổi chưa commit, hoặc chưa có commit)."""
+    """Code đang chạy không trùng với commit nào (còn thay đổi chưa commit, hoặc chưa có commit)."""
 
 
 class ExperimentConfigError(ValueError):
@@ -71,7 +69,7 @@ class ExperimentConfigError(ValueError):
 @dataclass(frozen=True)
 class ExperimentConfig:
     model: str
-    features: tuple[str, ...] | None  # None = mọi đặc trưng còn lại sau drop_columns
+    features: tuple[str, ...] | None  # None = mọi đặc trưng
     params: Mapping[str, Any]
     path: Path
 
@@ -120,7 +118,7 @@ def require_clean_commit(repo_root: Path) -> str:
 
 
 def _require_committed_config(repo_root: Path, config_path: Path) -> None:
-    """Config phải nằm trong repo và đã được commit — nếu không, commit hash không tái tạo được run."""
+    """Config phải nằm trong repo và đã commit, nếu không thì không tái tạo được run."""
     resolved = config_path.resolve()
     if not resolved.is_relative_to(repo_root):
         raise ExperimentConfigError(f"Config phải nằm trong repo ({repo_root}): {config_path}")
@@ -205,7 +203,7 @@ def make_run_dir(runs_dir: Path, model: str, commit: str, now: datetime) -> Path
 
 
 def installed_packages() -> dict[str, str]:
-    """Phiên bản mọi thư viện trong môi trường (không cần pip — venv tạo bằng uv không có pip)."""
+    """Phiên bản mọi thư viện trong môi trường."""
     packages = {
         dist.metadata["Name"]: dist.version
         for dist in importlib.metadata.distributions()
@@ -251,8 +249,7 @@ def _now() -> str:
 
 
 def _isolated(frame: pd.DataFrame) -> pd.DataFrame:
-    """Bản sao nông: với copy-on-write của pandas 3, mô hình sửa bản sao (gán cột, chuẩn hóa tại chỗ)
-    sẽ KHÔNG làm đổi dữ liệu gốc dùng cho các seed sau, mà không tốn RAM sao chép toàn bộ."""
+    """Bản sao nông, để mô hình sửa dữ liệu không ảnh hưởng các seed sau."""
     return frame.copy(deep=False)
 
 
@@ -293,7 +290,7 @@ def run_experiment(
     # Bước 1
     commit = require_clean_commit(root)
 
-    # Bước 2 — mọi kiểm tra chạy TRƯỚC khi tạo thư mục run, để lỗi không để lại thư mục rác
+    # Bước 2: kiểm tra hết trước khi tạo thư mục run, để lỗi không để lại thư mục rác
     config = load_experiment_config(Path(config_path))
     _require_committed_config(root, config.path)
     protocol = load_protocol(root / "configs" / "protocol.yaml", root=root)

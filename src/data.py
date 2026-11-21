@@ -1,14 +1,9 @@
-"""Dữ liệu dùng chung (bước 4 của quy trình): checksum, chuẩn bị dữ liệu và load_split().
+"""Chuẩn bị dữ liệu, kiểm tra checksum và đọc dữ liệu (load_split).
 
-Dùng từ dòng lệnh:
-    python -m src.data checksum data/raw/<file>.csv      # in sha256 để ghi vào giao thức
-    python -m src.data prepare [--overwrite]             # raw → data/processed/{dataset,split}.parquet
+    python -m src.data checksum data/raw/<file>.csv
+    python -m src.data prepare [--overwrite]
 
-Mọi mô hình lấy dữ liệu qua load_split(); hàm này kiểm tra checksum trước khi trả dữ liệu
-và chỉ trả tập test khi giao thức đã mở (Cổng 3).
-
-Ghi chú bộ nhớ: dữ liệu có ~16,9 triệu dòng. Nhãn và fold được giữ dưới dạng mã số nguyên
-(int8) và frame cục bộ được sửa tại chỗ để tránh nhân bản toàn bộ bảng nhiều lần.
+Mọi mô hình lấy dữ liệu qua load_split(). Tập test chỉ được trả khi giao thức đã mở (Cổng 3).
 """
 
 from __future__ import annotations
@@ -46,7 +41,7 @@ _FOLD_CODE = {name: code for code, name in enumerate(FOLD_NAMES)}
 SUPPORTED_SPLIT_METHODS = ("stratified_random",)
 SUMMARY_FILE_NAME = "prepare_summary.json"
 _RATIO_TOLERANCE = 1e-6
-_CSV_CHUNK_ROWS = 1_000_000  # số dòng mỗi khúc khi đọc CSV gốc
+_CSV_CHUNK_ROWS = 1_000_000  # số dòng mỗi lần đọc CSV
 
 PREPARE_KEYS = (
     "dataset.raw_file",
@@ -74,10 +69,9 @@ LOAD_KEYS = (
 
 @dataclass(frozen=True)
 class Split:
-    """Dữ liệu đã chia. Nhãn y là số nguyên 0..K-1 theo thứ tự class_names của giao thức.
+    """Dữ liệu đã chia. Nhãn y là số nguyên 0..K-1 theo thứ tự class_names.
 
-    Cột số nguyên được lưu ở kiểu nhỏ nhất (int8/16/32) để tiết kiệm RAM — ép kiểu
-    (ví dụ astype("int64") hoặc float) trước khi tự làm phép tính trên cột, tránh tràn số.
+    Cột số nguyên dùng kiểu nhỏ nhất để tiết kiệm RAM; ép kiểu trước khi tính toán để tránh tràn số.
     """
 
     X_train: pd.DataFrame
@@ -91,12 +85,12 @@ class Split:
 
 
 # ---------------------------------------------------------------------------
-# prepare: raw CSV → dataset.parquet + split.parquet (chạy MỘT lần, rồi chia sẻ qua Drive)
+# prepare: chạy một lần, sau đó chia sẻ qua Drive
 # ---------------------------------------------------------------------------
 
 
 def prepare_data(protocol: Protocol, *, overwrite: bool = False) -> dict[str, Any]:
-    """Bỏ cột → kiểm tra rò rỉ nhãn → khử trùng lặp → chia phân tầng → lấy mẫu train → ghi parquet."""
+    """Tạo dữ liệu đã xử lý và file chia tập từ CSV gốc."""
     cfg = protocol.require(*PREPARE_KEYS)
     raw_path = protocol.resolve(cfg["dataset.raw_file"])
     dataset_path = protocol.resolve(cfg["processed.dataset_file"])
@@ -115,8 +109,7 @@ def prepare_data(protocol: Protocol, *, overwrite: bool = False) -> dict[str, An
     verify_checksum(raw_path, cfg["dataset.raw_sha256"], label="dữ liệu gốc")
 
     target = cfg["target"]
-    # `frame` là bản sao cục bộ do hàm này tạo ra; được sửa TẠI CHỖ (ngoại lệ có chủ ý với
-    # quy tắc bất biến) để không nhân bản bảng 16,9 triệu dòng thêm nhiều lần.
+    # Sửa tại chỗ có chủ ý để tiết kiệm RAM.
     frame = _read_raw(raw_path, drop_columns=cfg["drop_columns"], target=target, class_names=class_names)
     features = [c for c in frame.columns if c != target]
     _check_label_leakage(frame, features, target, len(class_names))
@@ -141,7 +134,7 @@ def prepare_data(protocol: Protocol, *, overwrite: bool = False) -> dict[str, An
     rows_after = len(frame)
     _write_parquet_atomic(frame, dataset_path)
     del frame
-    _write_parquet_atomic(split, split_path)  # ghi sau cùng: nếu hỏng giữa chừng, checksum sẽ lệch
+    _write_parquet_atomic(split, split_path)  # ghi sau cùng; lỗi giữa chừng thì checksum sẽ lệch
 
     summary = {
         "rows_before_dedup": rows_before,
@@ -192,8 +185,7 @@ def _validate_ratios(ratios: Mapping[str, Any]) -> dict[str, float]:
 def _read_raw(
     path: Path, *, drop_columns: Sequence[str], target: str, class_names: tuple[str, ...]
 ) -> pd.DataFrame:
-    """Đọc CSV gốc THEO KHÚC để giới hạn RAM: bỏ cột ngay lúc đọc, ép kiểu số nguyên xuống kiểu
-    nhỏ nhất và đổi nhãn sang Categorical (theo thứ tự class_names) cho từng khúc rồi mới ghép."""
+    """Đọc CSV gốc theo khúc để tiết kiệm RAM."""
     header = list(pd.read_csv(path, nrows=0).columns)
     unknown = [c for c in drop_columns if c not in header]
     if unknown:
@@ -211,8 +203,8 @@ def _read_raw(
     with pd.read_csv(path, usecols=keep, chunksize=_CSV_CHUNK_ROWS) as reader:
         for chunk in reader:
             present.update(chunk[target].unique())
-            _check_unknown_labels(present, class_names)  # trước khi ép Categorical (nhãn lạ → NaN)
-            # `chunk` là bảng tạm do read_csv vừa tạo — sửa tại chỗ để không nhân bản.
+            _check_unknown_labels(present, class_names)  # phải kiểm tra trước khi ép Categorical
+            # sửa tại chỗ để tiết kiệm RAM
             chunk[target] = chunk[target].astype(label_dtype)
             for column in chunk.select_dtypes(include="integer").columns:
                 chunk[column] = pd.to_numeric(chunk[column], downcast="integer")
@@ -234,8 +226,7 @@ def _check_unknown_labels(present: set[Any], class_names: tuple[str, ...]) -> No
 def _check_label_leakage(
     frame: pd.DataFrame, features: Sequence[str], target: str, n_classes: int
 ) -> None:
-    """Chặn cột suy ra trực tiếp từ nhãn (mỗi lớp chỉ có đúng một giá trị), ví dụ nhãn nhị phân
-    `Label` bị quên trong drop_columns. Cột như vậy có tối đa n_classes giá trị khác nhau."""
+    """Chặn cột suy ra trực tiếp từ nhãn, ví dụ nhãn nhị phân `Label` bị quên trong drop_columns."""
     distinct = frame[list(features)].nunique()
     candidates = [c for c in features if 2 <= distinct[c] <= n_classes]
     if not candidates:
@@ -250,8 +241,7 @@ def _check_label_leakage(
 
 
 def _assign_folds(labels: np.ndarray, ratios: Mapping[str, float], seed: int) -> np.ndarray:
-    """Chia ngẫu nhiên phân tầng theo nhãn: tách test trước, rồi tách val khỏi phần còn lại.
-    Trả về mã fold int8 (xem FOLD_NAMES)."""
+    """Chia ngẫu nhiên, phân tầng theo nhãn. Trả về mã fold (xem FOLD_NAMES)."""
     indices = np.arange(len(labels))
     val_share = ratios["val"] / (ratios["train"] + ratios["val"])
     try:
@@ -271,9 +261,7 @@ def _assign_folds(labels: np.ndarray, ratios: Mapping[str, float], seed: int) ->
 def _apply_train_sampling(
     folds: np.ndarray, labels: np.ndarray, sampling: Mapping[str, Any] | None, seed: int
 ) -> np.ndarray:
-    """Lấy mẫu CHỈ tập train: lớp có < keep_all_below dòng giữ toàn bộ, các lớp còn lại lấy
-    theo cùng một tỷ lệ sao cho tổng ≈ max_rows. Dòng train không được chọn → fold 'unused'.
-    `sampling = None` nghĩa là không lấy mẫu."""
+    """Chỉ lấy mẫu tập train; dòng không được chọn chuyển sang fold 'unused'. None = không lấy mẫu."""
     if sampling is None:
         return folds
     if not isinstance(sampling, Mapping) or set(sampling) != {"max_rows", "keep_all_below"}:
@@ -319,7 +307,7 @@ def _fold_counts(
 
 
 def _write_parquet_atomic(frame: pd.DataFrame, path: Path) -> None:
-    """Ghi ra file tạm rồi đổi tên, để không bao giờ để lại file parquet ghi dở."""
+    """Ghi qua file tạm rồi đổi tên, để không để lại file ghi dở."""
     path.parent.mkdir(parents=True, exist_ok=True)
     temporary = path.with_name(path.name + ".tmp")
     frame.to_parquet(temporary, index=False)
@@ -332,7 +320,7 @@ def _write_parquet_atomic(frame: pd.DataFrame, path: Path) -> None:
 
 
 def verify_processed_data(protocol: Protocol) -> dict[str, str]:
-    """Kiểm tra checksum dữ liệu đã xử lý và file chia tập; trả về đường dẫn + checksum để ghi meta."""
+    """Kiểm tra checksum dữ liệu đã xử lý và file chia tập; trả về thông tin để ghi vào meta."""
     cfg = protocol.require(*LOAD_KEYS)
     verify_checksum(
         protocol.resolve(cfg["processed.dataset_file"]), cfg["processed.dataset_sha256"], label="dữ liệu"
@@ -354,12 +342,11 @@ def load_split(
     include_test: bool = False,
     columns: Sequence[str] | None = None,
 ) -> Split:
-    """Trả về train/val (và test nếu được phép) đúng theo giao thức.
+    """Trả về train/val (và test nếu được phép) theo giao thức.
 
-    - Kiểm tra checksum dữ liệu và file chia tập; lệch → ChecksumMismatchError.
-    - include_test=True chỉ hợp lệ khi protocol có `test_set_open: true` (Cổng 3).
-    - columns: chỉ lấy một tập con đặc trưng (ví dụ top-k từ SHAP); None = mọi đặc trưng.
-    - Chỉ những dòng thuộc fold cần dùng mới được đổi sang pandas (tiết kiệm RAM).
+    - Checksum lệch thì báo ChecksumMismatchError.
+    - include_test=True chỉ hợp lệ khi `test_set_open: true` (Cổng 3).
+    - columns: chỉ lấy một tập con đặc trưng (ví dụ top-k từ SHAP); None = tất cả.
     """
     protocol = protocol or load_protocol()
     if include_test and protocol.get("test_set_open", default=False) is not True:
@@ -402,7 +389,7 @@ def load_split(
 
 
 def _validated_fold_codes(split: pd.DataFrame) -> np.ndarray:
-    """Kiểm tra nội dung file chia tập và trả về mã fold int8 cho từng dòng."""
+    """Kiểm tra file chia tập và trả về mã fold của từng dòng."""
     if not split[ROW_ID_COLUMN].is_unique:
         raise ProtocolError("split.parquet có row_id bị trùng.")
     folds = split[FOLD_COLUMN].astype("category")

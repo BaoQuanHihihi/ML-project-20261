@@ -21,7 +21,7 @@ RUN_NAME = re.compile(r"^\d{8}-\d{4}_fake_[0-9a-f]{7}$")
 
 
 class FakeModel:
-    """Mô hình giả: luôn dự đoán lớp xuất hiện nhiều nhất trong train."""
+    """Mô hình giả: luôn dự đoán lớp nhiều nhất trong train."""
 
     def __init__(self, params, seed):
         self.params = dict(params)
@@ -39,7 +39,7 @@ class FakeModel:
 
 
 class MutatingModel(FakeModel):
-    """Mô hình "xấu": sửa dữ liệu đầu vào tại chỗ. Ghi lại dữ liệu nó thấy lúc bắt đầu fit."""
+    """Mô hình sửa dữ liệu đầu vào tại chỗ và ghi lại dữ liệu thấy lúc bắt đầu fit."""
 
     observations: list = []
 

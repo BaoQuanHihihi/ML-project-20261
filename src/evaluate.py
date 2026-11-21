@@ -1,9 +1,9 @@
-"""Thước đo chung cho mọi mô hình (phần "thước đo" của giao thức đánh giá).
+"""Thước đo chung cho mọi mô hình.
 
 - Thước đo chính: macro-F1.
-- Kèm theo: recall từng lớp, confusion matrix, thời gian train/infer (giây, đồng hồ thực).
+- Kèm theo: recall từng lớp, confusion matrix, thời gian train/infer.
 - Báo cáo: trung bình ± độ lệch chuẩn mẫu (ddof=1) qua các seed.
-- Dòng tham chiếu: lớp đa số (dự đoán mọi mẫu là lớp nhiều nhất của tập train) — không phải mô hình.
+- Dòng tham chiếu: lớp đa số, không phải mô hình.
 """
 
 from __future__ import annotations
@@ -81,7 +81,7 @@ def _mean_std(values: Sequence[float]) -> dict[str, float | None]:
 
 
 def aggregate_seeds(per_seed: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
-    """Gộp kết quả nhiều seed thành trung bình ± độ lệch chuẩn mẫu (std = None nếu chỉ 1 seed)."""
+    """Gộp kết quả các seed thành trung bình ± độ lệch chuẩn mẫu (std = None nếu chỉ có 1 seed)."""
     if not per_seed:
         raise ValueError("Cần ít nhất một kết quả seed để tổng hợp.")
     class_names = list(per_seed[0]["recall"])
@@ -101,7 +101,7 @@ def sum_confusion_matrices(per_seed: Sequence[Mapping[str, Any]]) -> list[list[i
 def save_confusion_matrix(
     matrix: Sequence[Sequence[int]], class_names: Sequence[str], out_dir: Path, *, title: str
 ) -> None:
-    """Ghi confusion matrix ra CSV (số đếm) và PNG (màu = tỷ lệ theo hàng, tức recall; chữ = số đếm)."""
+    """Ghi confusion matrix ra CSV (số đếm) và PNG (màu = tỷ lệ theo hàng)."""
     counts = np.asarray(matrix)
     names = list(class_names)
     pd.DataFrame(counts, index=names, columns=names).to_csv(out_dir / CONFUSION_CSV)

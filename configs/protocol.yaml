@@ -1,53 +1,52 @@
 # =============================================================================
-# GIAO THỨC ĐÁNH GIÁ — thỏa thuận chung của mọi mô hình và mọi thí nghiệm
+# GIAO THỨC ĐÁNH GIÁ — thỏa thuận chung của mọi mô hình và thí nghiệm
 # =============================================================================
-# - Code đọc và kiểm tra file này: src/protocol.py, src/data.py (prepare, load_split),
-#   src/experiment.py (run_experiment).
-# - Lý do của từng giá trị: docs/evaluation_protocol.md. Lịch sử quyết định: docs/decisions.md.
-# - KHÓA sau Cổng 1. Muốn sửa: cả nhóm đồng ý → ghi docs/decisions.md → một commit riêng
-#   chỉ sửa giao thức.
-# - Giá trị bắt đầu bằng "TBD" = chưa chốt. Code từ chối chạy khi trường nó cần còn TBD.
+# - Lý do từng giá trị: docs/evaluation_protocol.md. Lịch sử quyết định: docs/decisions.md.
+# - Khóa sau Cổng 1. Muốn sửa: cả nhóm đồng ý, ghi vào docs/decisions.md, làm trong
+#   một commit riêng.
+# - "TBD" = chưa chốt. Trường cần dùng còn TBD thì code từ chối chạy.
 
 dataset:
   name: NF-ToN-IoT-v2
   source_url: https://www.cyber.uq.edu.au/project/machine-learning-based-nids-datasets
-  # Đường dẫn file CSV sau khi giải nén, đặt trong data/raw/ (dự kiến: data/raw/NF-ToN-IoT-v2.csv).
-  raw_file: "TBD — cần duyệt"
+  # Đường dẫn file CSV sau khi giải nén
+  raw_file: data/raw/NF-ToN-IoT-v2.csv
   # Lấy bằng: python -m src.data checksum data/raw/<file>.csv
-  raw_sha256: "TBD — cần duyệt"
+  raw_sha256: "7751fb955ca50a2c113ec455eddd39ca23fcfa99eb1ab488c4526c43c2a20081"
 
-# Thư mục Drive chung chứa dataset.parquet + split.parquet (bước 4 của quy trình).
+# Thư mục Drive chung
 shared_drive_url: "TBD — cần duyệt"
 
-# Tên cột nhãn đa lớp (dự kiến "Attack" — xác nhận khi EDA).
-target: "TBD — cần duyệt"
+# Tên cột nhãn đa lớp (đã xác nhận trên CSV)
+target: Attack
 
-# Tên các lớp đúng như trong cột nhãn. Thứ tự này = nhãn số 0..K-1 trong mọi kết quả.
+# Tên các lớp, đúng như trong cột nhãn. Thứ tự = nhãn số 0..K-1
+# Tên trong CSV (chữ thường, trừ Benign): Benign, backdoor, ddos, dos, injection, mitm, password, ransomware, scanning, xss
+# Đề xuất thứ tự: số dòng giảm dần
 class_names: "TBD — cần duyệt"
 
 # Quyết định #3. Đề xuất:
-#   bắt buộc: Label (nhãn nhị phân, suy ra trực tiếp từ nhãn đa lớp)
+#   bắt buộc bỏ: Label (nhãn nhị phân; đã xác nhận Label = 1 khi Attack khác Benign)
 #   bỏ: IPV4_SRC_ADDR, IPV4_DST_ADDR, L4_SRC_PORT, L4_DST_PORT
-#   nghi ngờ (quyết sau EDA + phép thử cây độ sâu ≤ 3): DNS_QUERY_ID, MIN_TTL, MAX_TTL
+#   nghi ngờ, quyết sau EDA: DNS_QUERY_ID, MIN_TTL, MAX_TTL
 drop_columns: "TBD — cần duyệt"
 
-# Quyết định #2. Đề xuất: true (khử trùng lặp sau khi bỏ cột, trước khi chia).
+# Quyết định #2. Đề xuất: true
 deduplicate: "TBD — cần duyệt"
 
 split:
-  # Quyết định #2. Đề xuất: stratified_random (phương pháp duy nhất code hỗ trợ;
-  # NF-v2 không có cột thời gian nên không chia theo thời gian được).
+  # Quyết định #2. Đề xuất: stratified_random (không có cột thời gian nên không chia theo thời gian)
   method: "TBD — cần duyệt"
   # Đề xuất: {train: 0.6, val: 0.2, test: 0.2}
   ratios: "TBD — cần duyệt"
   seed: "TBD — cần duyệt"
 
 # Quyết định #1. null = không lấy mẫu.
-# Đề xuất: {max_rows: 1000000, keep_all_below: 50000} — chỉ lấy mẫu tập train; lớp có
-# < keep_all_below dòng trong train giữ toàn bộ; val và test giữ nguyên.
+# Đề xuất: {max_rows: 1000000, keep_all_below: 50000}. Chỉ lấy mẫu train;
+# lớp có dưới keep_all_below dòng thì giữ hết.
 train_sampling: "TBD — cần duyệt"
 
-# Do `python -m src.data prepare` tạo ra; dán checksum vào sau khi chạy prepare.
+# Dán checksum vào sau khi chạy `python -m src.data prepare`
 processed:
   dataset_file: data/processed/dataset.parquet
   dataset_sha256: "TBD — điền sau khi chạy prepare"
@@ -57,11 +56,11 @@ processed:
 # Quyết định #4. Đề xuất: [0, 1, 2, 3, 4]
 seeds: "TBD — cần duyệt"
 
-# Quyết định #4 (chưa có code dùng; ghi ở đây để mọi mô hình cùng một ngân sách).
-# Đề xuất: random search 20 lần thử cho rf/lgbm/mlp; logreg: lưới 5 giá trị C; dtree: các độ sâu ≤ 3.
+# Quyết định #4. Chưa có code dùng, ghi ở đây để mọi mô hình cùng ngân sách.
+# Đề xuất: rf/lgbm/mlp random search 20 lần; logreg lưới 5 giá trị C; dtree các độ sâu ≤ 3.
 tuning_budget: "TBD — cần duyệt"
 
 primary_metric: macro_f1
 
-# Cổng 3: đổi thành true bằng MỘT commit riêng khi cả nhóm đồng ý mở test (một lần duy nhất).
+# Cổng 3: đổi thành true trong một commit riêng khi cả nhóm đồng ý mở test.
 test_set_open: false

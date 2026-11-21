@@ -1,4 +1,4 @@
-"""Registry mô hình: tên trong config (`model: <tên>`) → lớp mô hình."""
+"""Danh sách mô hình: tên trong config → lớp mô hình."""
 
 from __future__ import annotations
 

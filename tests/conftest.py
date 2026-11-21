@@ -1,4 +1,4 @@
-"""Fixture dùng chung: dữ liệu tổng hợp nhỏ mô phỏng NF-ToN-IoT-v2 và một dự án tạm đầy đủ."""
+"""Fixture dùng chung: dữ liệu giả nhỏ và dự án tạm."""
 
 from __future__ import annotations
 
@@ -21,7 +21,7 @@ DROP_COLUMNS = ["Label", "IPV4_SRC_ADDR", "L4_SRC_PORT"]
 
 
 def make_raw_frame(seed: int = 0) -> pd.DataFrame:
-    """Tạo bảng giống CSV gốc: có cột định danh, nhãn nhị phân, nhãn đa lớp và vài dòng trùng."""
+    """Tạo bảng giống CSV gốc, có vài dòng trùng."""
     rng = np.random.default_rng(seed)
     parts = []
     for class_index, (name, n_rows) in enumerate(ROWS_PER_CLASS.items()):
@@ -83,14 +83,14 @@ def write_yaml(path: Path, content: dict[str, Any]) -> Path:
 
 
 def update_protocol(root: Path, **changes: Any) -> Path:
-    """Ghi đè vài khóa cấp 1 của protocol.yaml (tạo dict mới, không sửa tại chỗ)."""
+    """Ghi đè vài khóa cấp 1 của protocol.yaml."""
     path = root / "configs" / "protocol.yaml"
     current = yaml.safe_load(path.read_text(encoding="utf-8"))
     return write_yaml(path, {**current, **changes})
 
 
 def replace_raw(root: Path, frame: pd.DataFrame) -> None:
-    """Thay CSV gốc của dự án tạm và cập nhật checksum gốc trong giao thức."""
+    """Thay CSV gốc và cập nhật checksum trong giao thức."""
     raw_path = root / "data" / "raw" / "raw.csv"
     frame.to_csv(raw_path, index=False)
     protocol_path = root / "configs" / "protocol.yaml"
@@ -99,7 +99,7 @@ def replace_raw(root: Path, frame: pd.DataFrame) -> None:
 
 
 def refresh_processed_checksums(root: Path) -> None:
-    """Ghi checksum hiện tại của dataset.parquet và split.parquet vào giao thức."""
+    """Ghi checksum của dữ liệu đã xử lý vào giao thức."""
     protocol_path = root / "configs" / "protocol.yaml"
     current = yaml.safe_load(protocol_path.read_text(encoding="utf-8"))
     processed_dir = root / "data" / "processed"
@@ -115,7 +115,7 @@ def refresh_processed_checksums(root: Path) -> None:
 
 @pytest.fixture
 def raw_project(tmp_path: Path) -> Path:
-    """Dự án tạm có CSV gốc và giao thức đã điền checksum gốc (chưa chạy prepare)."""
+    """Dự án tạm có CSV gốc, chưa chạy prepare."""
     raw_path = tmp_path / "data" / "raw" / "raw.csv"
     raw_path.parent.mkdir(parents=True)
     make_raw_frame().to_csv(raw_path, index=False)
@@ -125,7 +125,7 @@ def raw_project(tmp_path: Path) -> Path:
 
 @pytest.fixture
 def ready_project(raw_project: Path) -> Path:
-    """Dự án tạm đã chạy prepare và đã ghi checksum dữ liệu xử lý vào giao thức."""
+    """Dự án tạm đã chạy prepare."""
     prepare_data(load_protocol(raw_project / "configs" / "protocol.yaml"))
     refresh_processed_checksums(raw_project)
     return raw_project
@@ -140,7 +140,7 @@ def git(root: Path, *args: str) -> str:
 
 @pytest.fixture
 def git_project(ready_project: Path) -> Path:
-    """Dự án tạm là một repo git sạch: data/ và runs/ bị gitignore, có config mô hình 'fake'."""
+    """Dự án tạm là repo git sạch, có config mô hình 'fake'."""
     root = ready_project
     (root / ".gitignore").write_text("data/\nruns/\n", encoding="utf-8")
     write_yaml(root / "configs" / "fake.yaml", {"model": "fake", "features": "all", "params": {}})

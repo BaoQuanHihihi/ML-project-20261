@@ -1,7 +1,7 @@
 """Giao thức đánh giá: đọc configs/protocol.yaml, chặn giá trị TBD, kiểm tra checksum.
 
-Giao thức là thỏa thuận chung của mọi mô hình và mọi thí nghiệm. File này chỉ ĐỌC và
-KIỂM TRA giao thức; muốn đổi giá trị phải được cả nhóm đồng ý (xem docs/evaluation_protocol.md).
+File này chỉ đọc và kiểm tra giao thức. Muốn đổi giá trị phải được cả nhóm đồng ý
+(xem docs/evaluation_protocol.md).
 """
 
 from __future__ import annotations
@@ -21,8 +21,8 @@ DEFAULT_PROTOCOL_PATH = PROJECT_ROOT / "configs" / "protocol.yaml"
 TBD_PREFIX = "TBD"
 _HASH_CHUNK_BYTES = 8 * 1024 * 1024
 _SHA256_PATTERN = re.compile(r"[0-9a-f]{64}")
-_MISSING = object()  # require(): trường không có trong giao thức
-_NO_DEFAULT = object()  # get(): không truyền default → thiếu trường thì báo KeyError
+_MISSING = object()  # require(): thiếu trường
+_NO_DEFAULT = object()  # get(): không có default thì báo KeyError
 
 
 class ProtocolError(Exception):
@@ -48,7 +48,7 @@ def is_tbd(value: Any) -> bool:
 
 
 def find_tbd(value: Any, prefix: str = "") -> list[str]:
-    """Trả về đường dẫn (dạng 'a.b', 'c[1]') của mọi giá trị TBD bên trong value."""
+    """Trả về đường dẫn của mọi giá trị TBD bên trong value."""
     if is_tbd(value):
         return [prefix or "<gốc>"]
     if isinstance(value, Mapping):
@@ -65,7 +65,7 @@ def find_tbd(value: Any, prefix: str = "") -> list[str]:
 
 
 def _freeze(value: Any) -> Any:
-    """Đổi dict → MappingProxyType và list → tuple (đệ quy) để giao thức không bị sửa trong lúc chạy."""
+    """Đóng băng giao thức (dict → chỉ đọc, list → tuple) để không bị sửa khi chạy."""
     if isinstance(value, Mapping):
         return MappingProxyType({key: _freeze(item) for key, item in value.items()})
     if isinstance(value, (list, tuple)):
@@ -75,7 +75,7 @@ def _freeze(value: Any) -> Any:
 
 @dataclass(frozen=True)
 class Protocol:
-    """Giao thức đã đọc. `values` chỉ đọc; `root` là thư mục gốc dự án để giải đường dẫn tương đối."""
+    """Giao thức đã đọc. `root` là thư mục gốc dự án, dùng để giải đường dẫn tương đối."""
 
     values: Mapping[str, Any]
     path: Path
@@ -93,7 +93,7 @@ class Protocol:
         return node
 
     def require(self, *keys: str) -> dict[str, Any]:
-        """Trả về {khóa: giá trị}; báo lỗi liệt kê MỌI trường còn TBD hoặc bị thiếu."""
+        """Trả về {khóa: giá trị}; báo lỗi liệt kê mọi trường còn TBD hoặc thiếu."""
         not_ready: list[str] = []
         values: dict[str, Any] = {}
         for key in keys:
@@ -120,7 +120,7 @@ class Protocol:
 
 
 def load_protocol(path: str | Path = DEFAULT_PROTOCOL_PATH, root: str | Path | None = None) -> Protocol:
-    """Đọc protocol.yaml. Mặc định thư mục gốc dự án là thư mục cha của configs/."""
+    """Đọc protocol.yaml; thư mục gốc mặc định là thư mục cha của configs/."""
     protocol_path = Path(path).resolve()
     if not protocol_path.exists():
         raise FileNotFoundError(f"Không tìm thấy file giao thức: {protocol_path}")
@@ -132,7 +132,7 @@ def load_protocol(path: str | Path = DEFAULT_PROTOCOL_PATH, root: str | Path | N
 
 
 def sha256_file(path: str | Path) -> str:
-    """SHA-256 của file, đọc theo khối để không phải nạp file vài GB vào RAM."""
+    """SHA-256 của file, đọc theo khối."""
     digest = hashlib.sha256()
     with Path(path).open("rb") as handle:
         for chunk in iter(lambda: handle.read(_HASH_CHUNK_BYTES), b""):
@@ -141,7 +141,7 @@ def sha256_file(path: str | Path) -> str:
 
 
 def verify_checksum(path: str | Path, expected: str, *, label: str) -> None:
-    """Báo lỗi nếu file không tồn tại hoặc checksum khác giá trị trong giao thức."""
+    """Báo lỗi nếu file không tồn tại hoặc checksum không khớp giao thức."""
     expected = str(expected).strip().lower()
     if not _SHA256_PATTERN.fullmatch(expected):
         raise ProtocolError(
@@ -165,7 +165,7 @@ def verify_checksum(path: str | Path, expected: str, *, label: str) -> None:
 
 
 def use_utf8_console() -> None:
-    """Ép stdout/stderr dùng UTF-8 để in tiếng Việt không lỗi trên Windows (console cp1252, …)."""
+    """Ép stdout/stderr dùng UTF-8 để in tiếng Việt không lỗi trên Windows."""
     for stream in (sys.stdout, sys.stderr):
         reconfigure = getattr(stream, "reconfigure", None)
         if reconfigure is not None:

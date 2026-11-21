@@ -1,4 +1,4 @@
-# Dữ liệu, kết quả chạy và trọng số — KHÔNG vào git (git chỉ giữ code, config, docs)
+# Dữ liệu, kết quả chạy và trọng số không vào git
 data/
 runs/
 mlruns/
