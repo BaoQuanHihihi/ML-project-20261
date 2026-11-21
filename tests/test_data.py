@@ -36,7 +36,7 @@ def _read_outputs(root):
 
 
 def test_prepare_refuses_when_required_field_is_tbd(raw_project):
-    update_protocol(raw_project, deduplicate="TBD — cần duyệt")
+    update_protocol(raw_project, deduplicate="TBD")
 
     with pytest.raises(ProtocolNotReadyError, match="deduplicate"):
         prepare_data(_protocol(raw_project))
@@ -329,7 +329,7 @@ def test_cli_checksum_prints_sha256(raw_project, capsys):
 
 
 def test_cli_prepare_reports_protocol_errors_without_traceback(raw_project, capsys):
-    update_protocol(raw_project, deduplicate="TBD — cần duyệt")
+    update_protocol(raw_project, deduplicate="TBD")
 
     exit_code = main(["prepare", "--protocol", str(raw_project / "configs" / "protocol.yaml")])
 

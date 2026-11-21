@@ -65,9 +65,9 @@ def base_protocol(raw_sha256: str) -> dict[str, Any]:
         "train_sampling": None,
         "processed": {
             "dataset_file": "data/processed/dataset.parquet",
-            "dataset_sha256": "TBD — cần duyệt",
+            "dataset_sha256": "TBD",
             "split_file": "data/processed/split.parquet",
-            "split_sha256": "TBD — cần duyệt",
+            "split_sha256": "TBD",
         },
         "seeds": [0, 1],
         "tuning_budget": None,

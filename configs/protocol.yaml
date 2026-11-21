@@ -15,7 +15,7 @@ dataset:
   raw_sha256: "7751fb955ca50a2c113ec455eddd39ca23fcfa99eb1ab488c4526c43c2a20081"
 
 # Thư mục Drive chung
-shared_drive_url: "TBD — cần duyệt"
+shared_drive_url: "TBD"
 
 # Tên cột nhãn đa lớp (đã xác nhận trên CSV)
 target: Attack
@@ -23,28 +23,28 @@ target: Attack
 # Tên các lớp, đúng như trong cột nhãn. Thứ tự = nhãn số 0..K-1
 # Tên trong CSV (chữ thường, trừ Benign): Benign, backdoor, ddos, dos, injection, mitm, password, ransomware, scanning, xss
 # Đề xuất thứ tự: số dòng giảm dần
-class_names: "TBD — cần duyệt"
+class_names: "TBD"
 
 # Quyết định #3. Đề xuất:
 #   bắt buộc bỏ: Label (nhãn nhị phân; đã xác nhận Label = 1 khi Attack khác Benign)
 #   bỏ: IPV4_SRC_ADDR, IPV4_DST_ADDR, L4_SRC_PORT, L4_DST_PORT
 #   nghi ngờ, quyết sau EDA: DNS_QUERY_ID, MIN_TTL, MAX_TTL
-drop_columns: "TBD — cần duyệt"
+drop_columns: "TBD"
 
 # Quyết định #2. Đề xuất: true
-deduplicate: "TBD — cần duyệt"
+deduplicate: "TBD"
 
 split:
   # Quyết định #2. Đề xuất: stratified_random (không có cột thời gian nên không chia theo thời gian)
-  method: "TBD — cần duyệt"
+  method: "TBD"
   # Đề xuất: {train: 0.6, val: 0.2, test: 0.2}
-  ratios: "TBD — cần duyệt"
-  seed: "TBD — cần duyệt"
+  ratios: "TBD"
+  seed: "TBD"
 
 # Quyết định #1. null = không lấy mẫu.
 # Đề xuất: {max_rows: 1000000, keep_all_below: 50000}. Chỉ lấy mẫu train;
 # lớp có dưới keep_all_below dòng thì giữ hết.
-train_sampling: "TBD — cần duyệt"
+train_sampling: "TBD"
 
 # Dán checksum vào sau khi chạy `python -m src.data prepare`
 processed:
@@ -54,11 +54,11 @@ processed:
   split_sha256: "TBD — điền sau khi chạy prepare"
 
 # Quyết định #4. Đề xuất: [0, 1, 2, 3, 4]
-seeds: "TBD — cần duyệt"
+seeds: "TBD"
 
 # Quyết định #4. Chưa có code dùng, ghi ở đây để mọi mô hình cùng ngân sách.
 # Đề xuất: rf/lgbm/mlp random search 20 lần; logreg lưới 5 giá trị C; dtree các độ sâu ≤ 3.
-tuning_budget: "TBD — cần duyệt"
+tuning_budget: "TBD"
 
 primary_metric: macro_f1
 

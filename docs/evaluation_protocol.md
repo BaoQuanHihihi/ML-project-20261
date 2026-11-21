@@ -1,13 +1,11 @@
 # Giao thức đánh giá
 
-> **Trạng thái:** bản nháp, chưa khóa. Khóa ở **Cổng 1** (cuối tuần 1, ngày: TBD — cần duyệt).
+> **Trạng thái:** bản nháp, chưa khóa. Khóa ở **Cổng 1**.
 > Giá trị chính thức nằm trong [`configs/protocol.yaml`](../configs/protocol.yaml). File này giải thích lý do và quy tắc.
 
 ## 1. Mục đích và quy tắc thay đổi
 
-Giao thức gồm dataset, cách chia tập, thước đo và các cột bị loại. Đây là **thỏa thuận chung của mọi mô hình và thí nghiệm**: hai kết quả chỉ so sánh được khi chạy cùng một giao thức.
-
-Code dùng chung thực thi giao thức, nên không ai phải tự nhớ quy tắc:
+Giao thức gồm dataset, cách chia tập, thước đo và các cột bị loại. Đây là **thỏa thuận chung của mọi mô hình và thí nghiệm**: hai kết quả chỉ so sánh được khi chạy cùng một giao thức. Code dùng chung thực thi giao thức nên không ai phải tự nhớ quy tắc:
 
 | Thành phần | Việc nó làm |
 |---|---|
@@ -26,12 +24,12 @@ Code dùng chung thực thi giao thức, nên không ai phải tự nhớ quy t�
 
 | Mục | Giá trị |
 |---|---|
-| Dataset | NF-ToN-IoT-v2 (phiên bản NetFlow v2 của ToN-IoT), University of Queensland |
+| Dataset | NF-ToN-IoT-v2, University of Queensland |
 | Nguồn | https://www.cyber.uq.edu.au/project/machine-learning-based-nids-datasets |
 | Quy mô (đã đối chiếu với CSV) | 16.940.496 flow, 43 đặc trưng NetFlow + 2 cột nhãn (nhị phân và loại tấn công); CSV 2,68 GB (bài báo ghi khoảng 2,47 GB) |
 | File gốc | `data/raw/NF-ToN-IoT-v2.csv`, SHA-256 `7751fb955ca50a2c113ec455eddd39ca23fcfa99eb1ab488c4526c43c2a20081` |
 | Dữ liệu đã xử lý | `data/processed/`; checksum: TBD (điền sau khi chạy `prepare`) |
-| Nơi chia sẻ | Drive chung (`shared_drive_url`): TBD — cần duyệt |
+| Nơi chia sẻ | Drive chung (`shared_drive_url`): TBD |
 
 Phân bố lớp theo bài báo. Đã đối chiếu với CSV: số liệu khớp từng lớp. Tên lớp trong CSV viết thường, trừ `Benign`.
 
@@ -53,7 +51,7 @@ Kiểm tra dữ liệu thô: không có giá trị thiếu, `inf` hay giá trị
 ## 3. Nhãn
 
 - Cột nhãn đa lớp (`target`): `Attack`.
-- Tên các lớp trong CSV: `Benign`, `backdoor`, `ddos`, `dos`, `injection`, `mitm`, `password`, `ransomware`, `scanning`, `xss`. Thứ tự (`class_names`): TBD — cần duyệt (đề xuất: số dòng giảm dần). Thứ tự này là nhãn số 0..K−1 trong mọi kết quả.
+- Tên các lớp trong CSV: `Benign`, `backdoor`, `ddos`, `dos`, `injection`, `mitm`, `password`, `ransomware`, `scanning`, `xss`. Thứ tự (`class_names`): TBD (đề xuất: số dòng giảm dần). Thứ tự này là nhãn số 0..K−1 trong mọi kết quả.
 - Cột nhãn nhị phân `Label` phải bị loại khỏi đặc trưng: đã xác nhận `Label` = 1 khi `Attack` khác `Benign`.
 
 ## 4. Các bước xử lý dữ liệu (`python -m src.data prepare`)
@@ -69,7 +67,7 @@ Thứ tự cố định:
 
 `prepare` chỉ chạy **một lần**. Hai file kết quả đưa lên Drive chung, các thành viên khác tải về chứ không chạy lại.
 
-## 5. Cột bị loại — quyết định #3 (TBD — cần duyệt)
+## 5. Cột bị loại — #3 (TBD)
 
 | Nhóm | Cột | Lý do |
 |---|---|---|
@@ -77,7 +75,7 @@ Thứ tự cố định:
 | Đề xuất bỏ | `IPV4_SRC_ADDR`, `IPV4_DST_ADDR`, `L4_SRC_PORT`, `L4_DST_PORT` | Định danh máy hoặc phiên trong testbed: mô hình sẽ học "ai" thay vì "hành vi". Bài báo gốc cũng bỏ các cột này "to avoid learning bias towards attacking and victim end nodes". `L4_DST_PORT` còn gây tranh cãi vì cũng mang thông tin dịch vụ hợp lệ |
 | Nghi ngờ (quyết sau EDA và phép thử cây độ sâu ≤ 3) | `DNS_QUERY_ID`, `MIN_TTL`, `MAX_TTL` | `DNS_QUERY_ID` là mã giao dịch ngẫu nhiên. TTL có thể là "dấu vân tay" hệ điều hành của máy tấn công (bài báo chỉ bỏ TTL ở UNSW-NB15) |
 
-## 6. Khử trùng lặp và chia tập — quyết định #2 (TBD — cần duyệt)
+## 6. Khử trùng lặp và chia tập — quyết định #2 (TBD)
 
 - **Đề xuất chia tập:** ngẫu nhiên, phân tầng theo nhãn đa lớp, train/val/test = **60/20/20**, seed cố định.
   - Không chia theo thời gian được vì CSV không có cột thời gian (đã xác nhận).
@@ -85,7 +83,7 @@ Thứ tự cố định:
 - **Đề xuất khử trùng lặp:** có, làm **sau** khi bỏ cột và **trước** khi chia. Không khử thì một flow có thể nằm ở cả train lẫn test, làm điểm số cao giả tạo.
 - **Còn mở:** xử lý các dòng trùng đặc trưng nhưng khác nhãn. Đếm ở EDA, quyết ở Cổng 1.
 
-## 7. Lấy mẫu — quyết định #1 (TBD — cần duyệt)
+## 7. Lấy mẫu — quyết định #1 (TBD)
 
 - **Đề xuất:**
   - **chỉ lấy mẫu train**, val và test giữ nguyên;
@@ -108,7 +106,7 @@ Thứ tự cố định:
 | Confusion matrix | Theo thứ tự `class_names`; lưu CSV (số đếm) và PNG (màu là tỷ lệ theo hàng) |
 | Thời gian train / infer | Giây, đo theo đồng hồ thực; máy chạy ghi trong `meta.json` |
 
-- **Báo cáo:** trung bình ± độ lệch chuẩn mẫu (ddof = 1) qua các seed. Số seed là quyết định #4 (TBD — cần duyệt; đề xuất 5 seed, từ 0 đến 4). Cách chia tập cố định nên seed chỉ đổi phần ngẫu nhiên của mô hình.
+- **Báo cáo:** trung bình ± độ lệch chuẩn mẫu (ddof = 1) qua các seed. Số seed là quyết định #4 (TBD; đề xuất 5 seed, từ 0 đến 4). Cách chia tập cố định nên seed chỉ đổi phần ngẫu nhiên của mô hình.
 - **Dòng tham chiếu lớp đa số:** dự đoán mọi mẫu là lớp nhiều nhất của train (sau khi lấy mẫu). Không phải mô hình, chỉ là mức sàn; tự ghi vào `metrics.json` của mọi run.
 
 ## 9. Quy tắc chống rò rỉ
@@ -119,7 +117,7 @@ Thứ tự cố định:
 4. Test **khóa tới Cổng 3**. Mở bằng một commit đặt `test_set_open: true`; mỗi cấu hình cuối chạy test **một lần**, sau đó không sửa thí nghiệm dựa trên kết quả test.
 5. EDA trước Cổng 1 làm trên toàn bộ dữ liệu, chỉ để quyết định giao thức. Sau Cổng 1 chỉ làm trên train.
 
-## 10. Ngân sách tinh chỉnh — quyết định #4 (TBD — cần duyệt)
+## 10. Ngân sách tinh chỉnh — quyết định #4 (TBD)
 
 Đề xuất **cùng ngân sách** cho mọi mô hình để so sánh công bằng:
 
@@ -131,6 +129,6 @@ Thứ tự cố định:
 
 ## 11. Câu hỏi còn mở (chốt ở Cổng 1)
 
-- Ở Cổng 3, có gộp train + val để train lại không? Đề xuất: **không**, giữ nguyên mô hình đã chọn trên val (đơn giản, nhất quán với early stopping). (TBD — cần duyệt)
+- Ở Cổng 3, có gộp train + val để train lại không? Đề xuất: **không**, giữ nguyên mô hình đã chọn trên val (đơn giản, nhất quán với early stopping). (TBD)
 - Xử lý các dòng trùng đặc trưng nhưng khác nhãn (mục 6).
-- Xử lý các giá trị cực lớn ở `SRC_TO_DST_SECOND_BYTES` và `DST_TO_SRC_SECOND_BYTES` (mục 2): TBD — cần duyệt.
+- Xử lý các giá trị cực lớn ở `SRC_TO_DST_SECOND_BYTES` và `DST_TO_SRC_SECOND_BYTES` (mục 2): TBD.

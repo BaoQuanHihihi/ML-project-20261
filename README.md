@@ -111,7 +111,7 @@ Thông thường bạn chỉ cần dữ liệu đã xử lý. File CSV gốc ch�
 #    commit, rồi tải 2 file parquet lên Drive chung.
 .venv/bin/python -m src.data prepare
 
-# 3. Chạy một mô hình. Đánh giá trên val với mọi seed của giao thức.
+# 3. Chạy một mô hình và đánh giá trên val với mọi seed của giao thức.
 .venv/bin/python -m src.experiment configs/lgbm.yaml
 
 # 4. (Chỉ ở Cổng 3, sau khi đặt test_set_open: true) Đánh giá trên test, mỗi cấu hình cuối đúng một lần
@@ -124,11 +124,12 @@ Khi giao thức hoặc config còn `TBD`, script từ chối chạy và liệt k
 
 ## Quy trình 4 bước
 
-### Bước 1: Kiểm tra code đã commit chưa (tự động)
+### Bước 1: Kiểm tra code đã commit chưa
 Khi bạn gõ lệnh chạy, script kiểm tra xem còn thay đổi nào chưa commit không. Nếu còn thì nó dừng và báo “commit trước đã”.
-Lý do: commit hash chỉ có ý nghĩa khi code đang chạy đúng là code trong commit đó. Nếu bạn sửa một dòng mà chưa commit rồi chạy, hash ghi lại sẽ sai và không ai chạy lại được kết quả đó.
 
-### Bước 2: Tự ghi thông tin lần chạy (tự động)
+Lý do là commit hash chỉ có ý nghĩa khi code đang chạy đúng là code trong commit đó. Nếu bạn sửa một dòng mà chưa commit rồi chạy, hash ghi lại sẽ sai và không ai chạy lại được kết quả đó.
+
+### Bước 2: Tự ghi thông tin lần chạy
 Script tự tạo một thư mục cho lần chạy này, rồi lưu vào đó:
 
 - commit hash,
@@ -139,15 +140,15 @@ Script tự tạo một thư mục cho lần chạy này, rồi lưu vào đó:
 
 Bạn không phải ghi tay thứ gì.
 
-### Bước 3: Ghi một dòng vào experiment log (người làm)
+### Bước 3: Ghi một dòng vào experiment log
 Mở file log chung và ghi run ID, giả thuyết, kết quả, một câu diễn giải. Máy không làm được bước này, vì chỉ người làm mới biết vì sao mình chạy thí nghiệm đó và kết quả nghĩa là gì.
 
-### Bước 4: Dữ liệu dùng chung (làm một lần)
+### Bước 4: Dữ liệu dùng chung
 Dataset và file chia tập đặt trên Drive chung, checksum ghi vào giao thức đánh giá. Từ đó về sau bước 2 tự kiểm tra checksum. Nếu lệch, nghĩa là có người đang dùng sai dữ liệu, và script sẽ báo.
 
 ---
 
-Cấu trúc một thư mục run (bước 2):
+Cấu trúc một thư mục run:
 
 ```
 runs/20261128-1430_lgbm_a1b2c3d/
@@ -168,26 +169,6 @@ Trong `meta.json`, `status` nhận một trong ba giá trị:
 - **Không sửa trực tiếp trên `main`.** Mỗi việc làm trên một nhánh riêng (ví dụ `feat/lgbm-model`), xong việc mới merge vào `main`.
 - Commit theo dạng `<type>: <description>`, với type là `feat`, `fix`, `refactor`, `docs`, `test`, `chore`, `perf` hoặc `ci`.
 - Sửa giao thức (`configs/protocol.yaml`) sau Cổng 1: cả nhóm phải đồng ý, ghi vào `docs/decisions.md`, và làm trong một commit riêng.
-
-## Thư viện
-
-| Thư viện | Phiên bản | Dùng để |
-|---|---|---|
-| Python | 3.12 | |
-| numpy | 2.5.5 | Tính toán mảng |
-| pandas | 3.1.1 | Bảng dữ liệu |
-| pyarrow | 26.0.1 | Đọc CSV nhanh, ghi/đọc parquet |
-| pyyaml | 6.0.3 | Đọc config và giao thức |
-| scikit-learn | 1.9.1 | Logistic regression, cây quyết định, Random Forest, chia tập, thước đo |
-| lightgbm | 4.7.0 | LightGBM |
-| shap | 0.54.1 | TreeSHAP để chọn đặc trưng |
-| torch | 2.15.0 | MLP |
-| matplotlib | 3.11.2 | Hình confusion matrix và hình cho báo cáo |
-| jupyterlab, ipykernel | 4.6.6, 7.4.0 | Notebook EDA |
-| nbstripout | 0.9.2 | Xóa output notebook khi commit |
-| pytest, pytest-cov | 9.2.0, 7.1.0 | Kiểm thử |
-
-`requirements.txt` chỉ khóa các thư viện dùng trực tiếp. Danh sách đầy đủ của từng lần chạy được ghi trong `runs/<id>/meta.json`.
 
 ## Tài liệu
 

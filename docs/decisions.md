@@ -35,9 +35,14 @@ Mỗi quyết định gồm: **bối cảnh, lựa chọn, phương án đã lo�
 **Phương án đã loại:** dùng lớp đa số và logistic regression làm baseline.
 
 **Lý do chọn baseline:**
+- Lớp đa số cho biết mô hình không học gì thì được bao nhiêu điểm, và cũng cho thấy accuracy là thước đo sai.
+- Logistic regression trả lời câu hỏi bài toán có cần mô hình phi tuyến không. Nếu LR đã đạt điểm cao thì phần LightGBM vượt lên không còn nhiều ý nghĩa.
+- Cây quyết định nông là phép thử rò rỉ dữ liệu rất rẻ.
 
 
-**Lý do chọn Random Forest:** RF đại diện họ bagging, nên là đối chứng trực tiếp với boosting (LightGBM) trong cùng họ mô hình cây. RF cũng dùng được TreeSHAP, nên kiểm tra được tập đặc trưng chọn từ LightGBM có dùng tốt cho mô hình cây khác không.
+**Lý do chọn Random Forest:** RF đại diện họ bagging, nên là đối chứng trực tiếp với boosting trong cùng họ mô hình cây. RF cũng dùng được TreeSHAP, nên kiểm tra được tập đặc trưng chọn từ LightGBM có dùng tốt cho mô hình cây khác không.
+
+**Lý do chọn deep learning**: dùng để kiểm chứng giả thuyết rằng ưu thế trên dữ liệu bảng đến từ cấu trúc cây.
 
 ---
 
@@ -210,5 +215,5 @@ Mỗi quyết định gồm: **bối cảnh, lựa chọn, phương án đã lo�
 |---|---|
 | Ở Cổng 3, có gộp train + val để train lại trước khi chạy test không? | Không. Giữ nguyên mô hình đã chọn trên val, nhất quán với early stopping |
 | Xử lý thế nào với các dòng trùng đặc trưng nhưng khác nhãn? | Quyết sau khi EDA đếm được; `prepare` cũng ghi con số này vào `prepare_summary.json` (`rows_with_conflicting_labels`) |
-| Xử lý thế nào với giá trị cực lớn (tới khoảng 10³⁰⁴) ở `SRC_TO_DST_SECOND_BYTES` và `DST_TO_SRC_SECOND_BYTES`? | TBD — cần duyệt |
+| Xử lý thế nào với giá trị cực lớn (tới khoảng 10³⁰⁴) ở `SRC_TO_DST_SECOND_BYTES` và `DST_TO_SRC_SECOND_BYTES`? | TBD |
 | Độ lệch chuẩn qua các seed tính kiểu gì? | Độ lệch chuẩn mẫu (ddof = 1); code đang tính theo cách này |

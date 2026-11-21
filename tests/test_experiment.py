@@ -210,7 +210,7 @@ def test_failure_before_run_dir_leaves_nothing_behind(git_project, fake_builder,
 
 
 def test_tbd_seeds_in_protocol_are_refused(git_project, fake_builder):
-    update_protocol(git_project, seeds="TBD — cần duyệt")
+    update_protocol(git_project, seeds="TBD")
     git(git_project, "commit", "-qam", "seeds TBD")
 
     with pytest.raises(ProtocolNotReadyError, match="seeds"):
@@ -272,7 +272,7 @@ def test_invalid_model_name_is_refused(git_project, fake_builder, name):
 
 
 def test_config_with_tbd_params_is_refused(git_project, fake_builder):
-    write_yaml(_config(git_project), {"model": "fake", "features": "all", "params": "TBD — cần duyệt"})
+    write_yaml(_config(git_project), {"model": "fake", "features": "all", "params": "TBD"})
     git(git_project, "commit", "-qam", "config TBD")
 
     with pytest.raises(ExperimentConfigError, match="params"):

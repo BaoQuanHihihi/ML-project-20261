@@ -1,4 +1,4 @@
-# Backlog thí nghiệm và cổng quyết định
+# Backlog thí nghiệm
 
 ## Definition of Done
 Một thí nghiệm chỉ xong khi đủ cả 4 điều này:
@@ -29,7 +29,7 @@ Một thí nghiệm chỉ xong khi đủ cả 4 điều này:
   - kết quả B05–B07 trên val (mean ± std, recall lớp hiếm, thời gian);
   - thời gian còn lại;
   - khối lượng việc của từng người.
-- **Tiêu chí:** TBD — cần duyệt.
+- **Tiêu chí:** TBD.
 - **Đầu ra:** một mục trong `decisions.md`, và MoSCoW của các mục MLP được cập nhật.
 - Ngoài phạm vi: CNN/LSTM (xem `decisions.md` D02).
 
@@ -51,29 +51,29 @@ Gồm những trạng thái sau: Chưa làm · Đang làm · Chờ đọc lại 
 
 | ID | Câu hỏi | Người phụ trách | Timebox | MoSCoW | Cổng | Trạng thái |
 |---|---|---|---|---|---|---|
-| B01 | EDA để chốt giao thức. Câu hỏi chi tiết nằm trong `notebooks/01_eda.ipynb`: tên cột nhãn và tên lớp, phân bố lớp, dòng trùng lặp, dòng trùng nhưng khác nhãn, có cột thời gian không, mức độ "chỉ ra lớp" của các cột nghi rò rỉ | TBD — cần duyệt | TBD — cần duyệt | TBD — cần duyệt (đề xuất: M) | trước Cổng 1 | Chưa làm |
-| B02 | Chạy `prepare` với giao thức tạm, ghi checksum, đưa file parquet lên Drive chung | TBD — cần duyệt | TBD — cần duyệt | TBD — cần duyệt (đề xuất: M) | trước Cổng 1 | Chưa làm |
-| B03 | **Phép thử rò rỉ:** cây quyết định độ sâu ≤ 3 đạt macro-F1 bao nhiêu? Nếu gần 1 thì luật của cây dựa vào cột nào? | TBD — cần duyệt | TBD — cần duyệt | TBD — cần duyệt (đề xuất: M) | trước Cổng 1 | Chưa làm |
-| B04 | Logistic regression trên toàn bộ đặc trưng đạt macro-F1 bao nhiêu (mức sàn của mô hình tuyến tính)? | TBD — cần duyệt | TBD — cần duyệt | TBD — cần duyệt (đề xuất: M) | sau Cổng 1 | Chưa làm |
-| B05 | Random Forest trên toàn bộ đặc trưng: macro-F1, recall lớp hiếm, thời gian? | TBD — cần duyệt | TBD — cần duyệt | TBD — cần duyệt (đề xuất: M) | sau Cổng 1 | Chưa làm |
-| B06 | LightGBM trên toàn bộ đặc trưng: macro-F1, recall lớp hiếm, thời gian? | TBD — cần duyệt | TBD — cần duyệt | TBD — cần duyệt (đề xuất: M) | sau Cổng 1 | Chưa làm |
-| B07 | MLP (PyTorch) trên toàn bộ đặc trưng: macro-F1, recall lớp hiếm, thời gian? Phạm vi theo Cổng 2 | TBD — cần duyệt | TBD — cần duyệt | TBD — cần duyệt (đề xuất: M) | trước Cổng 2 | Chưa làm |
-| B08 | TreeSHAP trên LightGBM (chỉ dùng train/val): top-k đặc trưng là cột nào? Chọn k ở mức nào trên val để macro-F1 không giảm quá ngưỡng (ngưỡng: TBD — cần duyệt)? | TBD — cần duyệt | TBD — cần duyệt | TBD — cần duyệt (đề xuất: M) | sau Cổng 1 | Chưa làm |
-| B09 | Train lại LR, RF, LGBM, MLP chỉ với top-k đặc trưng SHAP: macro-F1 và thời gian train/infer đổi thế nào so với toàn bộ đặc trưng? | TBD — cần duyệt | TBD — cần duyệt | TBD — cần duyệt (đề xuất: M) | trước Cổng 3 | Chưa làm |
-| B10 | Trọng số lớp có tăng recall của Ransomware, MITM, Backdoor mà không làm giảm macro-F1 không? | TBD — cần duyệt | TBD — cần duyệt | TBD — cần duyệt (đề xuất: S) | sau Cổng 1 | Chưa làm |
-| B11 | Viết script tổng hợp `runs/` thành bảng mean ± std cho báo cáo | TBD — cần duyệt | TBD — cần duyệt | TBD — cần duyệt (đề xuất: S) | trước Cổng 3 | Chưa làm |
-| B12 | Đánh giá test một lần cho mọi cấu hình cuối | TBD — cần duyệt | TBD — cần duyệt | TBD — cần duyệt (đề xuất: M) | Cổng 3 | Chưa làm |
-| B13 | Xếp hạng đặc trưng theo TreeSHAP có khác xếp hạng theo gain importance của LightGBM không? | TBD — cần duyệt | TBD — cần duyệt | TBD — cần duyệt (đề xuất: C) | trước Cổng 3 | Chưa làm |
-| B14 | Phân tích lỗi: những cặp lớp nào hay bị nhầm (ví dụ DoS ↔ DDoS), và vì sao? | TBD — cần duyệt | TBD — cần duyệt | TBD — cần duyệt (đề xuất: C) | trước Cổng 3 | Chưa làm |
+| B01 | EDA để chốt giao thức. Câu hỏi chi tiết nằm trong `notebooks/01_eda.ipynb`: tên cột nhãn và tên lớp, phân bố lớp, dòng trùng lặp, dòng trùng nhưng khác nhãn, có cột thời gian không, mức độ "chỉ ra lớp" của các cột nghi rò rỉ | TBD | TBD | TBD (đề xuất: M) | trước Cổng 1 | Chưa làm |
+| B02 | Chạy `prepare` với giao thức tạm, ghi checksum, đưa file parquet lên Drive chung | TBD | TBD | TBD (đề xuất: M) | trước Cổng 1 | Chưa làm |
+| B03 | **Phép thử rò rỉ:** cây quyết định độ sâu ≤ 3 đạt macro-F1 bao nhiêu? Nếu gần 1 thì luật của cây dựa vào cột nào? | TBD | TBD | TBD (đề xuất: M) | trước Cổng 1 | Chưa làm |
+| B04 | Logistic regression trên toàn bộ đặc trưng đạt macro-F1 bao nhiêu (mức sàn của mô hình tuyến tính)? | TBD | TBD | TBD (đề xuất: M) | sau Cổng 1 | Chưa làm |
+| B05 | Random Forest trên toàn bộ đặc trưng: macro-F1, recall lớp hiếm, thời gian? | TBD | TBD | TBD (đề xuất: M) | sau Cổng 1 | Chưa làm |
+| B06 | LightGBM trên toàn bộ đặc trưng: macro-F1, recall lớp hiếm, thời gian? | TBD | TBD | TBD (đề xuất: M) | sau Cổng 1 | Chưa làm |
+| B07 | MLP (PyTorch) trên toàn bộ đặc trưng: macro-F1, recall lớp hiếm, thời gian? Phạm vi theo Cổng 2 | TBD | TBD | TBD (đề xuất: M) | trước Cổng 2 | Chưa làm |
+| B08 | TreeSHAP trên LightGBM (chỉ dùng train/val): top-k đặc trưng là cột nào? Chọn k ở mức nào trên val để macro-F1 không giảm quá ngưỡng (ngưỡng: TBD)? | TBD | TBD | TBD (đề xuất: M) | sau Cổng 1 | Chưa làm |
+| B09 | Train lại LR, RF, LGBM, MLP chỉ với top-k đặc trưng SHAP: macro-F1 và thời gian train/infer đổi thế nào so với toàn bộ đặc trưng? | TBD | TBD | TBD (đề xuất: M) | trước Cổng 3 | Chưa làm |
+| B10 | Trọng số lớp có tăng recall của Ransomware, MITM, Backdoor mà không làm giảm macro-F1 không? | TBD | TBD | TBD (đề xuất: S) | sau Cổng 1 | Chưa làm |
+| B11 | Viết script tổng hợp `runs/` thành bảng mean ± std cho báo cáo | TBD | TBD | TBD (đề xuất: S) | trước Cổng 3 | Chưa làm |
+| B12 | Đánh giá test một lần cho mọi cấu hình cuối | TBD | TBD | TBD (đề xuất: M) | Cổng 3 | Chưa làm |
+| B13 | Xếp hạng đặc trưng theo TreeSHAP có khác xếp hạng theo gain importance của LightGBM không? | TBD | TBD | TBD (đề xuất: C) | trước Cổng 3 | Chưa làm |
+| B14 | Phân tích lỗi: những cặp lớp nào hay bị nhầm (ví dụ DoS ↔ DDoS), và vì sao? | TBD | TBD | TBD (đề xuất: C) | trước Cổng 3 | Chưa làm |
 | — | XGBoost, CatBoost, CNN, LSTM | — | — | W | — | Không làm (D02) |
 
 ## Sổ rủi ro
 
 | ID | Rủi ro | Dấu hiệu sớm | Biện pháp | Người theo dõi |
 |---|---|---|---|---|
-| R1 | Phát hiện rò rỉ dữ liệu muộn | macro-F1 gần 1 bất thường; cây độ sâu ≤ 3 đã rất tốt; đặc trưng SHAP đứng đầu là định danh (IP, port, mã ngẫu nhiên) | EDA và phép thử cây (B03) làm **trước** Cổng 1; khử trùng lặp; bỏ cột định danh; test khóa tới Cổng 3; `load_split()` kiểm tra checksum | TBD — cần duyệt |
-| R2 | Phạm vi deep learning phình ra | MLP chiếm phần lớn thời gian; có đề xuất kiến trúc mới | Cổng 2 có timebox và tiêu chí rõ; chỉ làm MLP; CNN/LSTM thuộc nhóm Won't | TBD — cần duyệt |
-| R3 | Dồn việc vào một người | Một người giữ nhiều mục "Đang làm"; người khác phải chờ | Mỗi mục có một người phụ trách và một người đọc lại khác nhau; xem lại phân công mỗi tuần | TBD — cần duyệt |
-| R4 | Dồn viết báo cáo vào cuối | Experiment log thiếu diễn giải; `decisions.md` không cập nhật | Viết diễn giải ngay khi run xong (DoD); mỗi cổng kèm bản nháp một phần báo cáo | TBD — cần duyệt |
-| R5 | Thành viên không trả lời được câu hỏi về phần của người khác | Chỉ người làm hiểu kết quả của mình | DoD bắt buộc có người đọc lại; họp nhóm luân phiên trình bày phần của người khác | TBD — cần duyệt |
-| R6 | Máy thiếu RAM hoặc chạy quá lâu | `prepare` hoặc train tràn RAM; một run mất hàng giờ | `prepare` chạy một lần rồi chia sẻ parquet qua Drive; lấy mẫu train (quyết định #1); đo thời gian run đầu tiên trước khi tinh chỉnh | TBD — cần duyệt |
+| R1 | Phát hiện rò rỉ dữ liệu muộn | macro-F1 gần 1 bất thường; cây độ sâu ≤ 3 đã rất tốt; đặc trưng SHAP đứng đầu là định danh (IP, port, mã ngẫu nhiên) | EDA và phép thử cây (B03) làm **trước** Cổng 1; khử trùng lặp; bỏ cột định danh; test khóa tới Cổng 3; `load_split()` kiểm tra checksum | TBD |
+| R2 | Phạm vi deep learning phình ra | MLP chiếm phần lớn thời gian; có đề xuất kiến trúc mới | Cổng 2 có timebox và tiêu chí rõ; chỉ làm MLP; CNN/LSTM thuộc nhóm Won't | TBD |
+| R3 | Dồn việc vào một người | Một người giữ nhiều mục "Đang làm"; người khác phải chờ | Mỗi mục có một người phụ trách và một người đọc lại khác nhau; xem lại phân công mỗi tuần | TBD |
+| R4 | Dồn viết báo cáo vào cuối | Experiment log thiếu diễn giải; `decisions.md` không cập nhật | Viết diễn giải ngay khi run xong (DoD); mỗi cổng kèm bản nháp một phần báo cáo | TBD |
+| R5 | Thành viên không trả lời được câu hỏi về phần của người khác | Chỉ người làm hiểu kết quả của mình | DoD bắt buộc có người đọc lại; họp nhóm luân phiên trình bày phần của người khác | TBD |
+| R6 | Máy thiếu RAM hoặc chạy quá lâu | `prepare` hoặc train tràn RAM; một run mất hàng giờ | `prepare` chạy một lần rồi chia sẻ parquet qua Drive; lấy mẫu train (quyết định #1); đo thời gian run đầu tiên trước khi tinh chỉnh | TBD |

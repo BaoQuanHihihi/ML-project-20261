@@ -6,4 +6,4 @@ model: lgbm
 features: all
 
 # Siêu tham số, chọn bằng tinh chỉnh trên val theo tuning_budget trong protocol.yaml
-params: "TBD — cần duyệt"
+params: "TBD"

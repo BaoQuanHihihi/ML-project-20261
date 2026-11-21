@@ -40,7 +40,7 @@ def test_protocol_values_are_read_only(tmp_path):
 
 
 def test_find_tbd_reports_nested_paths():
-    content = {"a": "TBD — cần duyệt", "b": {"c": 1, "d": "TBD"}, "e": ["x", "TBD"]}
+    content = {"a": "TBD", "b": {"c": 1, "d": "TBD"}, "e": ["x", "TBD"]}
 
     assert find_tbd(content) == ["a", "b.d", "e[1]"]
 
@@ -54,7 +54,7 @@ def test_require_returns_values_when_ready(tmp_path):
 
 
 def test_require_lists_every_tbd_or_missing_field(tmp_path):
-    content = {**base_protocol("TBD — cần duyệt"), "seeds": "TBD — cần duyệt"}
+    content = {**base_protocol("TBD"), "seeds": "TBD"}
     protocol = load_protocol(_write(tmp_path, content))
 
     with pytest.raises(ProtocolNotReadyError) as excinfo:
