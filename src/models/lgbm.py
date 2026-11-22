@@ -15,4 +15,4 @@ class LightGBMModel(ModelSkeleton):
     - TreeSHAP là thí nghiệm riêng trong backlog, chỉ dùng train/val.
     """
 
-    backlog_item = "B06"
+    backlog_item = "B07"

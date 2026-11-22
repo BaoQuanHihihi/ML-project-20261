@@ -138,4 +138,4 @@ Quyết định #4, đang TBD, đề xuất **cùng ngân sách** cho mọi mô 
 - Ở Cổng 3, có gộp train + val để train lại không? Đề xuất: **không**, giữ nguyên mô hình đã chọn trên val (đơn giản, nhất quán với early stopping). (TBD)
 - Xử lý các dòng trùng đặc trưng nhưng khác nhãn (mục 6).
 - Xử lý các giá trị cực lớn ở `SRC_TO_DST_SECOND_BYTES` và `DST_TO_SRC_SECOND_BYTES` (mục 2): TBD.
-- Ngưỡng giảm macro-F1 tối đa trên val khi chọn top-k đặc trưng bằng TreeSHAP (B08): TBD. Phải chốt **trước** khi xem kết quả B08.
+- Ngưỡng giảm macro-F1 tối đa trên val khi chọn top-k đặc trưng bằng TreeSHAP (B10): TBD. Phải chốt **trước** khi xem kết quả B10.

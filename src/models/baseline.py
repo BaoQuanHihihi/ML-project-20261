@@ -21,7 +21,7 @@ class LogisticRegressionModel(ModelSkeleton):
     - save(): joblib.dump(pipeline, out_dir / "model.joblib").
     """
 
-    backlog_item = "B04"
+    backlog_item = "B05"
 
 
 class DecisionTreeModel(ModelSkeleton):

@@ -15,10 +15,10 @@ Trạng thái của từng mục nằm ở cột *Trạng thái* trong [`backlog
 
 | Mốc | Hạn | Mục backlog cần xong | Trạng thái |
 |---|---|---|---|
-| Cổng 1 — Khóa giao thức | TBD | B01, B02, B03 | Chưa tới |
-| Cổng 2 — Phạm vi deep learning | TBD | B05, B06, B07 | Chưa tới |
-| Cổng 3 — Mở tập test | TBD | B08–B11, B13, B14 (B12 làm tại cổng) | Chưa tới |
-| Nộp báo cáo | TBD | B12 | Chưa tới |
+| Cổng 1 — Khóa giao thức | TBD | B01–B03 | Chưa tới |
+| Cổng 2 — Phạm vi deep learning | TBD | B06–B08 | Chưa tới |
+| Cổng 3 — Mở tập test | TBD | B09–B14 (B15 làm tại cổng) | Chưa tới |
+| Nộp báo cáo | TBD | B15 | Chưa tới |
 
 ## Ba cổng quyết định
 
@@ -39,7 +39,7 @@ Trạng thái của từng mục nằm ở cột *Trạng thái* trong [`backlog
 
 - **Câu hỏi:** đầu tư thêm cho MLP như tinh chỉnh sâu hơn, kỹ thuật cho lớp hiếm... hay dừng ở MLP cơ bản?
 - **Đầu vào:**
-  - kết quả B05–B07 trên val (mean ± std, recall lớp hiếm, thời gian);
+  - kết quả B06–B08 trên val (mean ± std, recall lớp hiếm, thời gian);
   - thời gian còn lại;
   - khối lượng việc của từng người.
 - **Tiêu chí:** TBD.

@@ -14,4 +14,4 @@ class RandomForestModel(ModelSkeleton):
     - save(): joblib.dump(model, out_dir / "model.joblib", compress=3).
     """
 
-    backlog_item = "B05"
+    backlog_item = "B06"

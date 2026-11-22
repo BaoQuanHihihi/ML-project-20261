@@ -2,7 +2,7 @@
 
 Cụ thể:
 - Mỗi quyết định gồm: **bối cảnh, lựa chọn, phương án đã loại, lý do**.
-- Trạng thái: *Đã chốt*, *Chờ duyệt*, *Thay thế bởi <ai đó>*.
+- Trạng thái: *Đã chốt*, *Chờ duyệt*, *Thay thế bởi <mã thành viên>*.
 - Không xóa quyết định cũ, nếu đổi ý thì thêm mục mới và đánh dấu mục cũ là đã bị thay thế.
 
 | ID | Quyết định | Trạng thái |
@@ -67,7 +67,7 @@ Cụ thể:
 
 **Bối cảnh:** Mỗi run cần lưu config, commit, checksum, phiên bản thư viện, kết quả và trọng số.
 
-**Lựa chọn:** `run_experiment()` ghi tất cả vào `runs/<model>/<YYYYMMDD-HHMM>_<model>_<commit>/`. Bảng so sánh giữa các run do một script nhỏ tổng hợp (backlog B11).
+**Lựa chọn:** `run_experiment()` ghi tất cả vào `runs/<model>/<YYYYMMDD-HHMM>_<model>_<commit>/`. Bảng so sánh giữa các run do một script nhỏ tổng hợp (backlog B14).
 
 **Phương án đã loại:** chạy thêm MLflow trên máy cá nhân.
 
@@ -220,4 +220,4 @@ Cụ thể:
 | Xử lý thế nào với các dòng trùng đặc trưng nhưng khác nhãn? | Quyết sau khi EDA đếm được; `prepare` cũng ghi con số này vào `prepare_summary.json` |
 | Xử lý thế nào với giá trị cực lớn (tới khoảng 10³⁰⁴) ở `SRC_TO_DST_SECOND_BYTES` và `DST_TO_SRC_SECOND_BYTES`? | TBD |
 | Độ lệch chuẩn qua các seed tính kiểu gì? | Độ lệch chuẩn mẫu (ddof = 1); code đang tính theo cách này |
-| Khi chọn top-k đặc trưng bằng TreeSHAP (B08), macro-F1 trên val được phép giảm tối đa bao nhiêu so với toàn bộ đặc trưng? | TBD. Chốt ở Cổng 1, **trước** khi xem kết quả B08, để ngưỡng không bị chọn theo kết quả |
+| Khi chọn top-k đặc trưng bằng TreeSHAP (B10), macro-F1 trên val được phép giảm tối đa bao nhiêu so với toàn bộ đặc trưng? | TBD. Chốt ở Cổng 1, **trước** khi xem kết quả B10, để ngưỡng không bị chọn theo kết quả |

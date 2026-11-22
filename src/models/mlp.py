@@ -11,9 +11,9 @@ class MLPModel(ModelSkeleton):
     Cần cài đặt:
     - StandardScaler chỉ fit trên X_train.
     - torch.manual_seed(seed); thiết bị: mps → cuda → cpu.
-    - Loss cross-entropy (trọng số lớp theo kết quả B10).
+    - Loss cross-entropy (trọng số lớp theo kết quả B09).
     - Early stopping theo macro-F1 trên (X_val, y_val).
     - save(): torch.save(state_dict, out_dir / "model.pt") + joblib scaler (out_dir / "scaler.joblib").
     """
 
-    backlog_item = "B07"
+    backlog_item = "B08"
