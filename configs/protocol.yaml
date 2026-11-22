@@ -28,7 +28,7 @@ class_names: "TBD"
 # Quyết định #3. Đề xuất:
 #   bắt buộc bỏ: Label (nhãn nhị phân; đã xác nhận Label = 1 khi Attack khác Benign)
 #   bỏ: IPV4_SRC_ADDR, IPV4_DST_ADDR, L4_SRC_PORT, L4_DST_PORT
-#   nghi ngờ, quyết sau EDA: DNS_QUERY_ID, MIN_TTL, MAX_TTL
+#   nghi ngờ, quyết định sau EDA: DNS_QUERY_ID, MIN_TTL, MAX_TTL
 drop_columns: "TBD"
 
 # Quyết định #2. Đề xuất: true
