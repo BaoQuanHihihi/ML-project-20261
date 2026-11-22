@@ -217,6 +217,7 @@ Cụ thể:
 | Câu hỏi | Đề xuất |
 |---|---|
 | Ở Cổng 3, có gộp train + val để train lại trước khi chạy test không? | Không. Giữ nguyên mô hình đã chọn trên val, nhất quán với early stopping |
-| Xử lý thế nào với các dòng trùng đặc trưng nhưng khác nhãn? | Quyết sau khi EDA đếm được; `prepare` cũng ghi con số này vào `prepare_summary.json` (`rows_with_conflicting_labels`) |
+| Xử lý thế nào với các dòng trùng đặc trưng nhưng khác nhãn? | Quyết sau khi EDA đếm được; `prepare` cũng ghi con số này vào `prepare_summary.json` |
 | Xử lý thế nào với giá trị cực lớn (tới khoảng 10³⁰⁴) ở `SRC_TO_DST_SECOND_BYTES` và `DST_TO_SRC_SECOND_BYTES`? | TBD |
 | Độ lệch chuẩn qua các seed tính kiểu gì? | Độ lệch chuẩn mẫu (ddof = 1); code đang tính theo cách này |
+| Khi chọn top-k đặc trưng bằng TreeSHAP (B08), macro-F1 trên val được phép giảm tối đa bao nhiêu so với toàn bộ đặc trưng? | TBD. Chốt ở Cổng 1, **trước** khi xem kết quả B08, để ngưỡng không bị chọn theo kết quả |

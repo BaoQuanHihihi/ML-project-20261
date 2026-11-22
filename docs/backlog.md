@@ -24,11 +24,12 @@ Khi thiếu thời gian, bỏ Could trước rồi mới tới Should; Must khô
 | B05 | Random Forest trên toàn bộ đặc trưng: macro-F1, recall lớp hiếm, thời gian? | TBD | TBD | Must | sau Cổng 1 | Chưa làm |
 | B06 | LightGBM trên toàn bộ đặc trưng: macro-F1, recall lớp hiếm, thời gian? | TBD | TBD | Must | sau Cổng 1 | Chưa làm |
 | B07 | MLP (PyTorch) trên toàn bộ đặc trưng: macro-F1, recall lớp hiếm, thời gian? Phạm vi theo Cổng 2 | TBD | TBD | Must | trước Cổng 2 | Chưa làm |
-| B08 | TreeSHAP trên LightGBM (chỉ dùng train/val): top-k đặc trưng là cột nào? Chọn k ở mức nào trên val để macro-F1 không giảm quá ngưỡng (ngưỡng: TBD)? | TBD | TBD | Must | sau Cổng 1 | Chưa làm |
+| B08 | TreeSHAP trên LightGBM (chỉ dùng train/val): top-k đặc trưng là cột nào? Chọn k ở mức nào trên val để macro-F1 không giảm quá ngưỡng (ngưỡng: [D13](decisions.md#d13--các-câu-hỏi-giao-thức-nhỏ-còn-mở))? | TBD | TBD | Must | sau Cổng 1 | Chưa làm |
 | B09 | Train lại LR, RF, LGBM, MLP chỉ với top-k đặc trưng SHAP: macro-F1 và thời gian train/infer đổi thế nào so với toàn bộ đặc trưng? | TBD | TBD | Must | trước Cổng 3 | Chưa làm |
 | B10 | Trọng số lớp có tăng recall của Ransomware, MITM, Backdoor mà không làm giảm macro-F1 không? | TBD | TBD | Should | sau Cổng 1 | Chưa làm |
 | B11 | Viết script tổng hợp `runs/` thành bảng mean ± std cho báo cáo | TBD | TBD | Should | trước Cổng 3 | Chưa làm |
 | B12 | Đánh giá test một lần cho mọi cấu hình cuối | TBD | TBD | Must | Cổng 3 | Chưa làm |
 | B13 | Xếp hạng đặc trưng theo TreeSHAP có khác xếp hạng theo gain importance của LightGBM không? | TBD | TBD | Could | trước Cổng 3 | Chưa làm |
 | B14 | Phân tích lỗi: những cặp lớp nào hay bị nhầm (ví dụ DoS ↔ DDoS), và vì sao? | TBD | TBD | Could | trước Cổng 3 | Chưa làm |
+| B15 | Công cụ tinh chỉnh dùng chung cho B04–B07: chạy N bộ siêu tham số với một seed, chỉ đánh giá trên val, ghi lại từng lần thử (commit, checksum như `src.experiment`) và in bộ tốt nhất để chép vào config. Ngân sách theo `tuning_budget` (D12) | TBD | TBD | Must | trước Cổng 1 | Chưa làm |
 | — | XGBoost, CatBoost, CNN, LSTM | — | — | Won't | — | Không làm (D02) |
