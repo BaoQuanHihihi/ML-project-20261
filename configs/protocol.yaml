@@ -15,7 +15,7 @@ dataset:
   raw_sha256: "7751fb955ca50a2c113ec455eddd39ca23fcfa99eb1ab488c4526c43c2a20081"
 
 # Thư mục Drive chung
-shared_drive_url: "TBD"
+shared_drive_url: https://drive.google.com/drive/folders/1K7sXIXkpAVWDkqVNsb_wCKd0EnZmxO2q?usp=sharing
 
 # Tên cột nhãn đa lớp (đã xác nhận trên CSV)
 target: Attack
