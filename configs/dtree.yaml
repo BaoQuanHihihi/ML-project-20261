@@ -1,6 +1,6 @@
 # Cây quyết định độ sâu ≤ 3 — baseline và phép thử rò rỉ.
 # max_depth là số nguyên 1..3. Nếu macro-F1 gần 1 thì nhiều khả năng có cột rò rỉ.
-# Chạy: python -m src.experiment configs/dtree.yaml
+# Chạy: python -m src.experiment dtree
 model: dtree
 
 # "all" hoặc danh sách tên cột (ví dụ top-k từ TreeSHAP)

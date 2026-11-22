@@ -1,10 +1,12 @@
 """run_experiment(): cách duy nhất để chạy một mô hình.
 
-    python -m src.experiment configs/lgbm.yaml          # đánh giá trên val
-    python -m src.experiment configs/lgbm.yaml --test   # chỉ sau Cổng 3
+    python -m src.experiment lgbm          # đánh giá trên val (đọc configs/lgbm.yaml)
+    python -m src.experiment lgbm --test   # chỉ sau Cổng 3
+
+Tham số là tên config trong configs/ (lgbm, rf, …) hoặc đường dẫn tới một file config.
 
 Bước 1: từ chối chạy nếu git còn thay đổi chưa commit.
-Bước 2: kiểm tra checksum dữ liệu, rồi ghi kết quả vào runs/<thời gian>_<model>_<commit>/.
+Bước 2: kiểm tra checksum dữ liệu, rồi ghi kết quả vào runs/<model>/<thời gian>_<model>_<commit>/.
 Bước 3 (người làm): ghi một dòng vào docs/experiment_log.md.
 """
 
@@ -52,6 +54,8 @@ from src.protocol import (
 RUN_TIME_FORMAT = "%Y%m%d-%H%M"
 COMMIT_SHORT_LENGTH = 7
 RUNS_DIR_NAME = "runs"
+CONFIGS_DIR_NAME = "configs"
+CONFIG_SUFFIX = ".yaml"
 EXPERIMENT_LOG = "docs/experiment_log.md"
 FEATURES_ALL = "all"
 MODEL_NAME_PATTERN = re.compile(r"[a-z0-9_]+")
@@ -190,16 +194,20 @@ def _seeds(protocol: Protocol) -> tuple[int, ...]:
 
 
 def make_run_dir(runs_dir: Path, model: str, commit: str, now: datetime) -> Path:
-    """Tạo runs/<YYYYMMDD-HHMM>_<model>_<commit7>/; trùng tên thì thêm _2, _3, …"""
-    runs_dir.mkdir(parents=True, exist_ok=True)
+    """Tạo runs/<model>/<YYYYMMDD-HHMM>_<model>_<commit7>/; trùng tên thì thêm _2, _3, …
+
+    Tên run vẫn giữ <model> để run ID trong experiment log tự đủ nghĩa.
+    """
+    model_dir = runs_dir / model
+    model_dir.mkdir(parents=True, exist_ok=True)
     base = f"{now.strftime(RUN_TIME_FORMAT)}_{model}_{commit[:COMMIT_SHORT_LENGTH]}"
-    candidate, suffix = runs_dir / base, 2
+    candidate, suffix = model_dir / base, 2
     while True:
         try:
             candidate.mkdir()
             return candidate
         except FileExistsError:
-            candidate, suffix = runs_dir / f"{base}_{suffix}", suffix + 1
+            candidate, suffix = model_dir / f"{base}_{suffix}", suffix + 1
 
 
 def installed_packages() -> dict[str, str]:
@@ -381,16 +389,26 @@ def _print_reminder(run_dir: Path, metrics: Mapping[str, Any]) -> None:
 # ---------------------------------------------------------------------------
 
 
+def resolve_config_argument(argument: str, project_root: Path) -> Path:
+    """'lgbm' -> <project_root>/configs/lgbm.yaml; đường dẫn (có '/' hoặc đuôi .yaml) giữ nguyên."""
+    if MODEL_NAME_PATTERN.fullmatch(argument):
+        return project_root / CONFIGS_DIR_NAME / f"{argument}{CONFIG_SUFFIX}"
+    return Path(argument)
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     use_utf8_console()
     parser = argparse.ArgumentParser(
         prog="python -m src.experiment", description="Chạy một mô hình theo giao thức đánh giá."
     )
-    parser.add_argument("config", type=Path, help="file config mô hình, ví dụ configs/lgbm.yaml")
+    parser.add_argument(
+        "config",
+        help="tên config trong configs/ (lgbm, rf, mlp, logreg, dtree) hoặc đường dẫn file config",
+    )
     parser.add_argument("--test", action="store_true", help="đánh giá trên tập test (chỉ sau Cổng 3)")
     args = parser.parse_args(argv)
     try:
-        run_experiment(args.config, use_test=args.test)
+        run_experiment(resolve_config_argument(args.config, Path(PROJECT_ROOT)), use_test=args.test)
     except (DirtyWorktreeError, ExperimentConfigError, ProtocolError, FileNotFoundError) as error:
         print(f"LỖI: {error}", file=sys.stderr)
         return 1

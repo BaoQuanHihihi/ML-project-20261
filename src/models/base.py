@@ -32,7 +32,7 @@ class Model(Protocol):
         ...
 
     def save(self, out_dir: Path) -> None:
-        """Ghi trọng số vào out_dir (runs/<id>/seed_<s>/)."""
+        """Ghi trọng số vào out_dir (runs/<model>/<id>/seed_<s>/)."""
         ...
 
 

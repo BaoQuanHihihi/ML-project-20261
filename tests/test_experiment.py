@@ -12,6 +12,7 @@ from src.experiment import (
     DirtyWorktreeError,
     ExperimentConfigError,
     make_run_dir,
+    resolve_config_argument,
     run_experiment,
 )
 from src.protocol import ChecksumMismatchError, ProtocolError, ProtocolNotReadyError, TestSetLockedError
@@ -73,8 +74,9 @@ def _config(root):
 
 
 def _runs(root):
+    """Mọi thư mục run, nằm trong runs/<model>/."""
     runs_dir = root / "runs"
-    return sorted(runs_dir.iterdir()) if runs_dir.exists() else []
+    return sorted(runs_dir.glob("*/*")) if runs_dir.exists() else []
 
 
 # ---------- Bước 1: git phải sạch ----------
@@ -121,6 +123,7 @@ def test_successful_run_writes_complete_record(git_project, fake_builder, capsys
     run_dir = run_experiment(_config(git_project), project_root=git_project)
 
     assert RUN_NAME.match(run_dir.name), run_dir.name
+    assert run_dir.parent == git_project / "runs" / "fake"
     commit = git(git_project, "rev-parse", "HEAD")
     assert run_dir.name.endswith(commit[:7])
 
@@ -307,9 +310,20 @@ def test_make_run_dir_adds_suffix_on_collision(tmp_path):
     second = make_run_dir(tmp_path, "lgbm", "abcdef1234", now)
     third = make_run_dir(tmp_path, "lgbm", "abcdef1234", now)
 
+    assert first.parent == tmp_path / "lgbm"
     assert first.name == "20261121-0905_lgbm_abcdef1"
     assert second.name == "20261121-0905_lgbm_abcdef1_2"
     assert third.name == "20261121-0905_lgbm_abcdef1_3"
+
+
+def test_make_run_dir_separates_models(tmp_path):
+    now = datetime(2026, 11, 21, 9, 5)
+
+    lgbm = make_run_dir(tmp_path, "lgbm", "abcdef1234", now)
+    rf = make_run_dir(tmp_path, "rf", "abcdef1234", now)
+
+    assert lgbm.parent == tmp_path / "lgbm"
+    assert rf.parent == tmp_path / "rf"
 
 
 # ---------- CLI ----------
@@ -330,6 +344,33 @@ def test_cli_success(git_project, fake_builder, monkeypatch):
 
     assert experiment.main([str(_config(git_project))]) == 0
     assert len(_runs(git_project)) == 1
+
+
+def test_cli_accepts_config_name(git_project, fake_builder, monkeypatch):
+    monkeypatch.setattr(experiment, "PROJECT_ROOT", git_project)
+    monkeypatch.chdir(git_project.parent)  # tên config không phụ thuộc thư mục đang đứng
+
+    assert experiment.main(["fake"]) == 0
+    assert len(_runs(git_project)) == 1
+
+
+def test_cli_reports_unknown_config_name(git_project, fake_builder, capsys, monkeypatch):
+    monkeypatch.setattr(experiment, "PROJECT_ROOT", git_project)
+
+    assert experiment.main(["xgboost"]) == 1
+    assert "không tồn tại" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize(
+    ("argument", "expected"),
+    [
+        ("lgbm", Path("/repo/configs/lgbm.yaml")),
+        ("configs/lgbm.yaml", Path("configs/lgbm.yaml")),
+        ("other/x.yaml", Path("other/x.yaml")),
+    ],
+)
+def test_resolve_config_argument(argument, expected):
+    assert resolve_config_argument(argument, Path("/repo")) == expected
 
 
 def test_config_feature_list_with_duplicates_is_refused(git_project, fake_builder):

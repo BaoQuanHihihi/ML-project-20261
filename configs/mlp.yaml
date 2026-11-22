@@ -1,5 +1,5 @@
 # MLP (PyTorch). Phạm vi quyết định ở Cổng 2.
-# Chạy: python -m src.experiment configs/mlp.yaml
+# Chạy: python -m src.experiment mlp
 model: mlp
 
 # "all" hoặc danh sách tên cột (ví dụ top-k từ TreeSHAP)

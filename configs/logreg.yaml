@@ -1,5 +1,5 @@
 # Logistic regression — baseline tuyến tính.
-# Chạy: python -m src.experiment configs/logreg.yaml
+# Chạy: python -m src.experiment logreg
 model: logreg
 
 # "all" hoặc danh sách tên cột (ví dụ top-k từ TreeSHAP)

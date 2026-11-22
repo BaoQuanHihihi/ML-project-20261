@@ -1,5 +1,5 @@
 # Random Forest — đại diện bagging, đối chứng với LightGBM.
-# Chạy: python -m src.experiment configs/rf.yaml
+# Chạy: python -m src.experiment rf
 model: rf
 
 # "all" hoặc danh sách tên cột (ví dụ top-k từ TreeSHAP)
