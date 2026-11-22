@@ -1,0 +1,118 @@
+# Quy trình làm việc
+
+File này mô tả **cách làm**: một mục backlog đi từ lúc nhận đến lúc xong như thế nào. Việc gì cần làm nằm ở [`backlog.md`](backlog.md), đang tới đâu nằm ở [`progress.md`](progress.md).
+
+## Chuẩn bị máy
+
+1. Cài môi trường theo mục *Cài đặt* trong [README](../README.md#cài-đặt).
+2. Cài nbstripout để tự xóa output notebook khi commit. Nếu không, chạy notebook xong git sẽ "bẩn" và `src.experiment` từ chối chạy:
+   ```bash
+   .venv/bin/nbstripout --install
+   ```
+3. **Không tự chạy `prepare`.** Tải `dataset.parquet` và `split.parquet` từ Drive chung (`shared_drive_url` trong `configs/protocol.yaml`) và đặt vào `data/processed/`. `prepare` chỉ chạy một lần (backlog B02), để mọi người dùng đúng một bộ dữ liệu có checksum.
+4. RAM khi chạy `prepare` (cho người làm B02): `prepare` đọc CSV theo khúc và ép kiểu số xuống kiểu nhỏ nhất. Đo trên 1 triệu dòng tổng hợp, mỗi bước dùng tối đa khoảng **2,5 lần** kích thước bảng sau khi ép kiểu. Chưa đo trên dữ liệu thật (16,9 triệu dòng): chạy trên máy ≥ 16 GB RAM, đóng bớt ứng dụng khác, rồi ghi con số thực tế vào B02.
+
+Trong code, mọi mô hình lấy dữ liệu qua `src.data.load_split()`, tính thước đo qua `src.evaluate.evaluate()`, và **bắt buộc** chạy qua `src.experiment` (không chạy mô hình bằng cách khác). Khi giao thức hoặc config còn `TBD`, script từ chối chạy và liệt kê những trường cần chốt.
+
+## 1. Vòng đời một mục backlog
+
+```
+Chưa làm ──► Đang làm ──► Chờ đọc lại ──► Xong
+```
+
+1. **Nhận việc:** ghi mã thành viên (TV1–TV4, xem bảng thành viên trong [README](../README.md#thành-viên)) vào cột *Người phụ trách* của [`backlog.md`](backlog.md), chuyển trạng thái sang *Đang làm*.
+2. **Làm trên nhánh riêng** (mục 2), chạy thí nghiệm qua `src.experiment` (mục 3).
+3. **Xong phần mình:** ghi experiment log, chuyển sang *Chờ đọc lại* và báo người ở cột *Người đọc lại*.
+4. **Đọc lại** (mục 5). Đạt Definition of Done (mục 4) thì chuyển sang *Xong* và merge nhánh vào `main`.
+
+## 2. Quy tắc git
+
+- **Không sửa trực tiếp trên `main`.** Mỗi việc làm trên một nhánh riêng (ví dụ `feat/lgbm-model`), xong việc mới merge vào `main`.
+- Commit theo dạng `<type>: <description>`, với type là `feat`, `fix`, `refactor`, `docs`, `test`, `chore`, `perf` hoặc `ci`.
+- Sửa giao thức (`configs/protocol.yaml`) sau Cổng 1: cả nhóm phải đồng ý, ghi vào [`decisions.md`](decisions.md), và làm trong một commit riêng (xem [`evaluation_protocol.md`](evaluation_protocol.md) §1).
+
+## 3. Chạy một thí nghiệm
+
+```bash
+.venv/bin/python -m src.experiment lgbm          # đánh giá trên val, đọc configs/lgbm.yaml
+.venv/bin/python -m src.experiment lgbm --test   # chỉ ở Cổng 3
+```
+
+Tham số là tên config trong `configs/` (`lgbm`, `rf`, `mlp`, `logreg`, `dtree`). Vẫn có thể truyền đường dẫn đầy đủ, ví dụ `configs/lgbm.yaml`.
+
+### Bước 1: Kiểm tra code đã commit chưa
+Khi bạn gõ lệnh chạy, script kiểm tra xem còn thay đổi nào chưa commit không. Nếu còn thì nó dừng và báo “commit trước đã”.
+
+Lý do là commit hash chỉ có ý nghĩa khi code đang chạy đúng là code trong commit đó. Nếu bạn sửa một dòng mà chưa commit rồi chạy, hash ghi lại sẽ sai và không ai chạy lại được kết quả đó.
+
+### Bước 2: Tự ghi thông tin lần chạy
+Script tự tạo một thư mục cho lần chạy này, rồi lưu vào đó:
+
+- commit hash,
+- bản sao file config,
+- checksum của file dữ liệu và file chia tập,
+- phiên bản các thư viện,
+- kết quả (macro-F1, recall từng lớp, thời gian) và trọng số.
+
+Bạn không phải ghi tay thứ gì.
+
+### Bước 3: Ghi một dòng vào experiment log
+Mở [`experiment_log.md`](experiment_log.md) và ghi run ID, giả thuyết, kết quả, một câu diễn giải. Máy không làm được bước này, vì chỉ người làm mới biết vì sao mình chạy thí nghiệm đó và kết quả nghĩa là gì.
+
+### Bước 4: Dữ liệu dùng chung
+Dataset và file chia tập đặt trên Drive chung, checksum ghi vào giao thức đánh giá. Từ đó về sau bước 2 tự kiểm tra checksum. Nếu lệch, nghĩa là có người đang dùng sai dữ liệu, và script sẽ báo.
+
+### Thư mục run
+
+Mỗi mô hình một thư mục con trong `runs/`, mỗi lần chạy một thư mục bên trong:
+
+```
+runs/
+├── lgbm/
+│   ├── 20261128-1430_lgbm_a1b2c3d/
+│   │   ├── config.yaml            bản sao file config
+│   │   ├── meta.json              commit, checksum dữ liệu + file chia tập, phiên bản thư viện, máy chạy, seed, trạng thái
+│   │   ├── metrics.json           từng seed + trung bình ± độ lệch chuẩn + dòng tham chiếu lớp đa số
+│   │   ├── confusion_matrix.csv / .png    cộng dồn qua các seed
+│   │   └── seed_0/ … seed_4/      confusion matrix + trọng số của từng seed
+│   └── 20261129-0910_lgbm_e4f5a6b/
+├── rf/
+└── …
+```
+
+Tên run vẫn giữ tên mô hình, để run ID ghi trong experiment log tự đủ nghĩa.
+
+Trong `meta.json`, `status` nhận một trong ba giá trị:
+- `completed`: run chạy xong.
+- `failed`: run gặp lỗi, traceback được ghi kèm.
+- `running`: run đang chạy. Nếu run đã dừng hẳn mà `status` vẫn là `running`, nghĩa là tiến trình bị kill (ví dụ hết RAM); kết quả của run đó không dùng được.
+
+## 4. Definition of Done
+
+Một thí nghiệm chỉ xong khi đủ cả 4 điều này:
+1. **Chạy lại được:** chạy qua `src.experiment` từ một commit sạch; `meta.json` ghi đủ commit, config, checksum dữ liệu, phiên bản thư viện.
+2. **Có dòng log:** có một dòng trong [`experiment_log.md`](experiment_log.md).
+3. **Có diễn giải:** ít nhất một câu nói kết quả có ý nghĩa gì so với giả thuyết.
+4. **Đã có người khác đọc:** tên người đọc ghi ở cột *Người đọc lại* của experiment log.
+
+## 5. Đọc lại
+
+- Người đọc lại **khác** người phụ trách, được ghi sẵn ở cột *Người đọc lại* của backlog.
+- Người đọc lại kiểm tra 4 điều của Definition of Done, và phải tự giải thích được kết quả (giảm rủi ro R5 trong [`risks.md`](risks.md)).
+- Đọc xong thì ghi tên vào cột *Người đọc lại* của dòng tương ứng trong experiment log.
+
+## 6. Ghi gì vào đâu
+
+Mỗi loại thông tin chỉ nằm ở một file, để không phải sửa nhiều chỗ:
+
+| Thông tin | File |
+|---|---|
+| Thành viên, vai trò, và tổng quan dự án | [`README.md`](../README.md#thành-viên) |
+| Giá trị giao thức | [`configs/protocol.yaml`](../configs/protocol.yaml) |
+| Lý do và quy tắc của giao thức | [`evaluation_protocol.md`](evaluation_protocol.md) |
+| Cách làm việc, git, Definition of Done | file này |
+| Việc cần làm, người phụ trách, người đọc lại, trạng thái từng việc | [`backlog.md`](backlog.md) |
+| Các mốc, cổng quyết định, tiến độ theo tuần, biên bản họp | [`progress.md`](progress.md) |
+| Rủi ro và biện pháp | [`risks.md`](risks.md) |
+| Kết quả từng run | [`experiment_log.md`](experiment_log.md) |
+| Quyết định đã chốt và đang chờ duyệt | [`decisions.md`](decisions.md) |

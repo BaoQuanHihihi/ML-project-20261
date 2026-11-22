@@ -1,6 +1,9 @@
 # Nhật ký quyết định
 
-Mỗi quyết định gồm: **bối cảnh, lựa chọn, phương án đã loại, lý do**. Trạng thái: *Đã chốt*, *Chờ duyệt*, *Thay thế bởi Dxx*. Không xóa quyết định cũ; đổi ý thì thêm mục mới và đánh dấu mục cũ là đã bị thay thế.
+Cụ thể:
+- Mỗi quyết định gồm: **bối cảnh, lựa chọn, phương án đã loại, lý do**.
+- Trạng thái: *Đã chốt*, *Chờ duyệt*, *Thay thế bởi <ai đó>*.
+- Không xóa quyết định cũ, nếu đổi ý thì thêm mục mới và đánh dấu mục cũ là đã bị thay thế.
 
 | ID | Quyết định | Trạng thái |
 |---|---|---|
@@ -55,7 +58,7 @@ Mỗi quyết định gồm: **bối cảnh, lựa chọn, phương án đã lo�
 
 **Lý do:**
 - XGBoost và CatBoost cùng họ GBDT với LightGBM: không thêm thông tin cho câu hỏi nghiên cứu mà tốn thời gian tinh chỉnh.
-- CNN và LSTM: mỗi dòng là một flow dạng bảng độc lập, không có cột thời gian để dựng chuỗi. Thêm vào dễ làm phạm vi deep learning phình ra (rủi ro R2).
+- CNN và LSTM: mỗi dòng là một flow dạng bảng độc lập, không có cột thời gian để dựng chuỗi. Thêm vào dễ làm phạm vi deep learning phình ra (rủi ro R2 trong [`risks.md`](risks.md)).
 
 ---
 
@@ -64,7 +67,7 @@ Mỗi quyết định gồm: **bối cảnh, lựa chọn, phương án đã lo�
 
 **Bối cảnh:** Mỗi run cần lưu config, commit, checksum, phiên bản thư viện, kết quả và trọng số.
 
-**Lựa chọn:** `run_experiment()` ghi tất cả vào `runs/<YYYYMMDD-HHMM>_<model>_<commit>/`. Bảng so sánh giữa các run do một script nhỏ tổng hợp (backlog B11).
+**Lựa chọn:** `run_experiment()` ghi tất cả vào `runs/<model>/<YYYYMMDD-HHMM>_<model>_<commit>/`. Bảng so sánh giữa các run do một script nhỏ tổng hợp (backlog B11).
 
 **Phương án đã loại:** chạy thêm MLflow trên máy cá nhân.
 
@@ -79,7 +82,7 @@ Mỗi quyết định gồm: **bối cảnh, lựa chọn, phương án đã lo�
 
 **Phương án đã loại:** docs tiếng Việt nhưng comment tiếng Anh; hoặc toàn bộ tiếng Anh.
 
-**Lý do:** Báo cáo nộp bằng tiếng Việt, và mọi thành viên cần đọc hiểu phần của người khác (rủi ro R5). Tên tiếng Anh theo quy ước Python và khớp API thư viện.
+**Lý do:** Báo cáo nộp bằng tiếng Việt, và mọi thành viên cần đọc hiểu phần của người khác (rủi ro R5 trong [`risks.md`](risks.md)). Tên tiếng Anh theo quy ước Python và khớp API thư viện.
 
 ---
 
