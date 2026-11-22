@@ -18,9 +18,6 @@ __pycache__/
 coverage.xml
 htmlcov/
 
-# Notebook
-.ipynb_checkpoints/
-
 # Hệ điều hành / editor
 .DS_Store
 .vscode/

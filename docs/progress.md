@@ -25,7 +25,7 @@ Trạng thái của từng mục nằm ở cột *Trạng thái* trong [`backlog
 ### Cổng 1 — Khóa giao thức
 
 **Điều kiện vào:**
-- B01 xong: mọi câu hỏi trong `notebooks/01_eda.ipynb` đã có trả lời.
+- B01 xong: mọi câu hỏi Q1–Q8 trong `src/eda.py` đã có trả lời, số liệu đã chép sang `decisions.md`.
 - B02 và B03 xong. Nếu B03 phát hiện rò rỉ thì sửa `drop_columns`, rồi chạy lại B02 và B03.
 - Các quyết định #1–#4 đã chốt trong [`decisions.md`](decisions.md).
 - `configs/protocol.yaml` không còn `TBD`, checksum đã ghi, các file đã có trên Drive chung.

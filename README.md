@@ -69,12 +69,12 @@ ML-project-20261/
 │   └── lgbm··· .yaml            Siêu tham số, mỗi mô hình một file
 ├── src/
 │   ├── protocol.py              Đọc giao thức, chặn giá trị chưa chốt, kiểm tra checksum
+│   ├── eda.py                   Phân tích khám phá dữ liệu để chốt giao thức
 │   ├── data.py                  Tiền xử lý một lần và đọc dữ liệu đã chia tập
 │   ├── evaluate.py              Thước đo dùng chung cho mọi mô hình
 │   ├── experiment.py            Chạy một mô hình với mọi seed và ghi lại kết quả
 │   └── models/                  Mỗi mô hình một file, cùng một giao diện
 ├── tests/                       Test cho các file trong src/
-├── notebooks/01_eda.ipynb       Phân tích khám phá dữ liệu
 ├── docs/                        Tài liệu dự án, xem mục Tài liệu
 ├── data/                        Chứa dữ liệu: raw/(CSV gốc), processed/(dữ liệu đã xử lý)
 └── runs/                        Kết quả chạy
@@ -108,6 +108,9 @@ Bước tiền xử lý cần khoảng 16 GB RAM.
 ## Cách chạy
 
 ```bash
+# 0. (Tùy chọn) Phân tích khám phá dữ liệu; thêm q1…q8 để chạy riêng từng câu hỏi
+.venv/bin/python -m src.eda
+
 # 1. Kiểm tra checksum file gốc, phải khớp với configs/protocol.yaml
 .venv/bin/python -m src.data checksum data/raw/NF-ToN-IoT-v2.csv
 
