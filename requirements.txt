@@ -2,6 +2,7 @@
 # Chỉ khóa thư viện dùng trực tiếp; danh sách đầy đủ mỗi lần chạy nằm trong runs/<id>/meta.json.
 
 # Dữ liệu
+duckdb==2.0.1
 numpy==2.5.5
 pandas==3.1.1
 pyarrow==26.0.1

@@ -3,6 +3,11 @@
     python -m src.eda              # chạy mọi câu hỏi Q1–Q8
     python -m src.eda q3 q6        # chỉ chạy Q3 và Q6
     python -m src.eda --list       # xem danh sách câu hỏi, không nạp dữ liệu
+    python -m src.eda --memory-limit 1GB   # máy yếu: giới hạn RAM thấp hơn (mặc định 2GB)
+
+Dùng DuckDB: CSV gốc (17 triệu dòng) được nạp một lần vào bảng `raw` lưu trên đĩa, mỗi câu hỏi
+là một truy vấn SQL. RAM bị giới hạn theo --memory-limit; vượt mức thì DuckDB ghi tạm ra đĩa
+(cần khoảng 2 GB đĩa trống). Đã đo: toàn bộ thao tác chạy được trong giới hạn 1 GB.
 
 Quy tắc:
 - Chỉ dùng cho EDA. Không train hay tinh chỉnh mô hình ở đây; mọi mô hình chạy qua src.experiment.
@@ -26,16 +31,22 @@ Khi xong B01, điền bảng này vào docs/decisions.md:
 from __future__ import annotations
 
 import argparse
+import re
 import sys
+import tempfile
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Callable, Sequence
 
-import pandas as pd
+import duckdb
 
 from src.protocol import PROJECT_ROOT, Protocol, ProtocolError, is_tbd, load_protocol, use_utf8_console
 
 DEFAULT_RAW_FILE = "data/raw/NF-ToN-IoT-v2.csv"  # dùng khi dataset.raw_file còn TBD
+DEFAULT_MEMORY_LIMIT = "2GB"  # vượt mức này DuckDB ghi tạm ra đĩa thay vì làm treo máy
+DEFAULT_THREADS = 4
+MEMORY_LIMIT_PATTERN = re.compile(r"\d+(\.\d+)?(KB|MB|GB|TB)", re.IGNORECASE)
+RAW_TABLE = "raw"
 SUSPECTED_LEAK_COLUMNS = (
     "IPV4_SRC_ADDR",
     "IPV4_DST_ADDR",
@@ -46,12 +57,14 @@ SUSPECTED_LEAK_COLUMNS = (
     "MAX_TTL",
 )
 
+Connection = duckdb.DuckDBPyConnection
+
 
 @dataclass(frozen=True)
 class Question:
     title: str
     checklist: tuple[str, ...]
-    run: Callable[[pd.DataFrame], None]
+    run: Callable[[Connection], None]
 
 
 # ---------------------------------------------------------------------------
@@ -64,59 +77,75 @@ def raw_path(protocol: Protocol) -> Path:
     return protocol.resolve(DEFAULT_RAW_FILE if raw_file is None or is_tbd(raw_file) else raw_file)
 
 
-def load_raw(protocol: Protocol) -> pd.DataFrame:
-    """Đọc toàn bộ CSV gốc (engine pyarrow cho nhanh). Cần nhiều RAM với dữ liệu thật."""
+def load_raw(protocol: Protocol, *, work_dir: Path, memory_limit: str = DEFAULT_MEMORY_LIMIT) -> Connection:
+    """Nạp CSV gốc một lần vào bảng `raw` của DuckDB và trả về kết nối.
+
+    Bảng lưu trong một file DuckDB ở work_dir (trên đĩa, đã nén), nên RAM chỉ dùng tới memory_limit.
+    Thứ tự dòng giữ nguyên như CSV: cột ẩn `rowid` là số thứ tự dòng (bắt đầu từ 0).
+    """
     path = raw_path(protocol)
     if not path.exists():
         raise FileNotFoundError(f"File dữ liệu gốc không tồn tại: {path}")
-    frame = pd.read_csv(path, engine="pyarrow")
-    ram_gb = frame.memory_usage(deep=True).sum() / 1e9
-    print(f"Đã nạp {path.name}: {frame.shape[0]:,} dòng × {frame.shape[1]} cột, RAM {ram_gb:.2f} GB")
-    return frame
+    work_dir.mkdir(parents=True, exist_ok=True)
+    con = duckdb.connect(str(work_dir / "eda.duckdb"))
+    con.execute(f"SET memory_limit = '{memory_limit}'")
+    con.execute(f"SET threads = {DEFAULT_THREADS}")
+    con.execute("SET temp_directory = ?", [str(work_dir / "spill")])
+    con.execute(f"CREATE TABLE {RAW_TABLE} AS SELECT * FROM read_csv(?)", [str(path)])
+    rows, columns = con.execute(
+        f"SELECT (SELECT count(*) FROM {RAW_TABLE}), "
+        f"(SELECT count(*) FROM information_schema.columns WHERE table_name = '{RAW_TABLE}')"
+    ).fetchone()
+    print(f"Đã nạp {path.name} vào bảng '{RAW_TABLE}': {rows:,} dòng × {columns} cột (giới hạn RAM {memory_limit})")
+    return con
 
 
 # ---------------------------------------------------------------------------
 # Các câu hỏi — phần phân tích là việc của B01
+#
+# Mỗi hàm nhận kết nối DuckDB có bảng `raw` (toàn bộ CSV gốc). Ví dụ:
+#     con.sql("SELECT Attack, count(*) AS n FROM raw GROUP BY Attack ORDER BY n DESC").show()
+#     frame = con.sql("SELECT ...").df()      # khi cần pandas, chỉ lấy kết quả đã thu gọn
 # ---------------------------------------------------------------------------
 
 
-def q1_columns(df: pd.DataFrame) -> None:
+def q1_columns(con: Connection) -> None:
+    # TODO (B01): gợi ý DESCRIBE raw
+    pass
+
+
+def q2_class_distribution(con: Connection) -> None:
     # TODO (B01)
     pass
 
 
-def q2_class_distribution(df: pd.DataFrame) -> None:
-    # TODO (B01)
+def q3_duplicates(con: Connection) -> None:
+    # TODO (B01): gợi ý SELECT DISTINCT <các cột còn lại sau khi bỏ cột>
     pass
 
 
-def q3_duplicates(df: pd.DataFrame) -> None:
-    # TODO (B01)
+def q4_conflicting_labels(con: Connection) -> None:
+    # TODO (B01): gợi ý GROUP BY <các đặc trưng> HAVING count(DISTINCT Attack) > 1
     pass
 
 
-def q4_conflicting_labels(df: pd.DataFrame) -> None:
-    # TODO (B01)
+def q5_data_quality(con: Connection) -> None:
+    # TODO (B01): gợi ý SUMMARIZE raw
     pass
 
 
-def q5_data_quality(df: pd.DataFrame) -> None:
-    # TODO (B01)
-    pass
-
-
-def q6_leak_columns(df: pd.DataFrame) -> None:
+def q6_leak_columns(con: Connection) -> None:
     # TODO (B01): dùng SUSPECTED_LEAK_COLUMNS
     pass
 
 
-def q7_row_order(df: pd.DataFrame) -> None:
-    # TODO (B01)
+def q7_row_order(con: Connection) -> None:
+    # TODO (B01): cột ẩn rowid là thứ tự dòng trong CSV
     pass
 
 
-def q8_memory(df: pd.DataFrame) -> None:
-    # TODO (B01)
+def q8_memory(con: Connection) -> None:
+    # TODO (B01): RAM khi prepare (pandas) và khi train; có thể đo trên mẫu rồi nhân lên
     pass
 
 
@@ -206,10 +235,17 @@ def main(argv: Sequence[str] | None = None) -> int:
         help=f"câu hỏi cần chạy ({', '.join(QUESTIONS)}); bỏ trống = chạy tất cả",
     )
     parser.add_argument("--list", action="store_true", help="chỉ in danh sách câu hỏi, không nạp dữ liệu")
+    parser.add_argument(
+        "--memory-limit",
+        default=DEFAULT_MEMORY_LIMIT,
+        help=f"RAM tối đa cho DuckDB, ví dụ 1GB, 4GB (mặc định {DEFAULT_MEMORY_LIMIT})",
+    )
     args = parser.parse_args(argv)
     unknown = [key for key in args.questions if key not in QUESTIONS]
     if unknown:
         parser.error(f"không có câu hỏi: {', '.join(unknown)} (có: {', '.join(QUESTIONS)})")
+    if not MEMORY_LIMIT_PATTERN.fullmatch(args.memory_limit):
+        parser.error(f"--memory-limit phải có dạng số + KB/MB/GB/TB, ví dụ 1GB (nhận: {args.memory_limit})")
 
     selected = args.questions or list(QUESTIONS)
     if args.list:
@@ -217,14 +253,23 @@ def main(argv: Sequence[str] | None = None) -> int:
             _print_header(key, QUESTIONS[key])
         return 0
 
-    try:
-        df = load_raw(load_protocol(PROJECT_ROOT / "configs" / "protocol.yaml", root=PROJECT_ROOT))
-    except (FileNotFoundError, ProtocolError) as error:
-        print(f"LỖI: {error}", file=sys.stderr)
-        return 1
-    for key in selected:
-        _print_header(key, QUESTIONS[key])
-        QUESTIONS[key].run(df)
+    protocol_path = PROJECT_ROOT / "configs" / "protocol.yaml"
+    with tempfile.TemporaryDirectory(prefix="eda_") as work_dir:  # tự xóa khi xong
+        try:
+            con = load_raw(
+                load_protocol(protocol_path, root=PROJECT_ROOT),
+                work_dir=Path(work_dir),
+                memory_limit=args.memory_limit,
+            )
+        except (FileNotFoundError, ProtocolError, duckdb.Error) as error:
+            print(f"LỖI: {error}", file=sys.stderr)
+            return 1
+        try:
+            for key in selected:
+                _print_header(key, QUESTIONS[key])
+                QUESTIONS[key].run(con)
+        finally:
+            con.close()
     return 0
 
 
