@@ -6,16 +6,16 @@
 
 | Mã | Họ và tên | MSSV | Vai trò | Mô tả vai trò |
 |---|---|---|---|---|
-| TV1 | Đặng Bảo Quân | 202416319 | Trưởng nhóm: giao thức, hạ tầng, điều phối | Viết code nền dùng chung, đọc lại phần của người khác, chốt các cổng quyết định, ghép báo cáo. Bảo vệ: giao thức đánh giá và vì sao kết quả đáng tin |
-| TV2 | Nguyễn Hoàng Gia | 202400040 | Dữ liệu, baseline, SHAP | Khám phá dữ liệu (EDA), làm baseline, diễn giải SHAP và chọn top-k đặc trưng. Bảo vệ: phần dữ liệu và phần giải thích mô hình, gồm toán của giá trị Shapley |
-| TV3 | Nguyễn Công Vinh | 202400083 | Mô hình cây (Random Forest, LightGBM) | Huấn luyện, tinh chỉnh siêu tham số, so sánh, xử lý mất cân bằng lớp bằng trọng số lớp, theo dõi RAM và thời gian chạy. Bảo vệ: mô hình chính của đề tài và toán của LightGBM |
-| TV4 | Phạm Văn Sâm | 202400114 | MLP, phép thử rò rỉ, phân tích lỗi | Phép thử rò rỉ bằng cây nông, xây MLP bằng PyTorch (tiền xử lý, kiến trúc, vòng huấn luyện, nhiều seed), phân tích các cặp lớp hay bị nhầm. Bảo vệ: so sánh cây với mạng nơ-ron, backpropagation, vì sao MLP cần chuẩn hóa dữ liệu |
+| TV1 | Đặng Bảo Quân | 202416319 | Quản lý dự án và điều phối | Viết code nền dùng chung, đọc lại phần của người khác, chốt các cổng quyết định và ghép báo cáo. |
+| TV2 | Nguyễn Hoàng Gia | 202400040 | Phân tích dữ liệu và giải thích mô hình | Khám phá dữ liệu, làm baseline, diễn giải SHAP và chọn top-k đặc trưng. |
+| TV3 | Nguyễn Công Vinh | 202400083 | Mô hình cây | Huấn luyện, tinh chỉnh siêu tham số, so sánh, xử lý mất cân bằng lớp bằng trọng số lớp, theo dõi RAM và thời gian chạy. |
+| TV4 | Phạm Văn Sâm | 202400114 | Deep learning | Phép thử rò rỉ bằng cây nông, xây MLP bằng PyTorch gồm tiền xử lý, kiến trúc, vòng huấn luyện, nhiều seed, phân tích các cặp lớp hay bị nhầm. |
 
 ## Bài toán
 
-Hệ thống phát hiện xâm nhập mạng (NIDS) cần biết không chỉ một flow có phải tấn công hay không, mà còn thuộc loại tấn công nào. Đồ án giải bài toán phân loại đa lớp trên **NF-ToN-IoT-v2**: khoảng 16,9 triệu flow NetFlow từ một testbed IoT, gồm benign và 9 loại tấn công.
+Hệ thống phát hiện xâm nhập mạng - NIDS cần biết không chỉ một flow có phải tấn công hay không, mà còn thuộc loại tấn công nào. Đồ án giải bài toán phân loại đa lớp trên **NF-ToN-IoT-v2**: khoảng 16,9 triệu flow NetFlow từ một testbed IoT, gồm benign và 9 loại tấn công.
 
-Dữ liệu **mất cân bằng nặng**: Benign chiếm 36%, trong khi Ransomware chỉ có 3.425 flow (0,02%). Vì vậy độ chính xác (accuracy) không phản ánh được chất lượng mô hình trên các lớp hiếm.
+Dữ liệu **mất cân bằng nặng**: Benign chiếm 36%, trong khi Ransomware chỉ có 3.425 flow (0,02%). Vì vậy độ chính xác không phản ánh được chất lượng mô hình trên các lớp hiếm.
 
 **Câu hỏi nghiên cứu:**
 1. LightGBM có vượt các mô hình đối chứng như tuyến tính, bagging, mạng nơ-ron... trên macro-F1 không?
@@ -31,7 +31,7 @@ Dữ liệu **mất cân bằng nặng**: Benign chiếm 36%, trong khi Ransomwa
 | Baseline | Cây quyết định độ sâu ≤ 3 | Phép thử rò rỉ dữ liệu |
 | Boosting | LightGBM | Mô hình chính, nguồn TreeSHAP |
 | Bagging | Random Forest | Đối chứng trong cùng họ mô hình cây |
-| Neural network | MLP (PyTorch) | Đối chứng ngoài họ mô hình cây |
+| Neural network | MLP (dùng PyTorch) | Đối chứng ngoài họ mô hình cây |
 | Dòng tham chiếu | Lớp đa số | Không phải mô hình, chỉ là mức sàn |
 
 **Đánh giá:**
