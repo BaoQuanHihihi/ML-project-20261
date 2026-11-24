@@ -6,10 +6,10 @@
 
 | Mã | Họ và tên | MSSV | Vai trò | Mô tả vai trò |
 |---|---|---|---|---|
-| TV1 | Đặng Bảo Quân | 202416319 | | |
-| TV2 | Nguyễn Hoàng Gia | 202400040 | | |
-| TV3 | Nguyễn Công Vinh | 202400083 | | |
-| TV4 | Phạm Văn Sâm | 202400114 | | |
+| TV1 | Đặng Bảo Quân | 202416319 | Trưởng nhóm: giao thức, hạ tầng, điều phối | Viết code nền dùng chung, đọc lại phần của người khác, chốt các cổng quyết định, ghép báo cáo. Bảo vệ: giao thức đánh giá và vì sao kết quả đáng tin |
+| TV2 | Nguyễn Hoàng Gia | 202400040 | Dữ liệu, baseline, SHAP | Khám phá dữ liệu (EDA), làm baseline, diễn giải SHAP và chọn top-k đặc trưng. Bảo vệ: phần dữ liệu và phần giải thích mô hình, gồm toán của giá trị Shapley |
+| TV3 | Nguyễn Công Vinh | 202400083 | Mô hình cây (Random Forest, LightGBM) | Huấn luyện, tinh chỉnh siêu tham số, so sánh, xử lý mất cân bằng lớp bằng trọng số lớp, theo dõi RAM và thời gian chạy. Bảo vệ: mô hình chính của đề tài và toán của LightGBM |
+| TV4 | Phạm Văn Sâm | 202400114 | MLP, phép thử rò rỉ, phân tích lỗi | Phép thử rò rỉ bằng cây nông, xây MLP bằng PyTorch (tiền xử lý, kiến trúc, vòng huấn luyện, nhiều seed), phân tích các cặp lớp hay bị nhầm. Bảo vệ: so sánh cây với mạng nơ-ron, backpropagation, vì sao MLP cần chuẩn hóa dữ liệu |
 
 ## Bài toán
 

@@ -16,10 +16,11 @@ Cụ thể:
 | D07 | Quy trình git | Đã chốt |
 | D08 | Cấu trúc dự án và cách tổ chức run | Đã chốt |
 | D09 | Kích thước mẫu (#1) | Chờ duyệt |
-| D10 | Cách chia tập và khử trùng lặp (#2) | Chờ duyệt |
+| D10 | Cách chia tập và khử trùng lặp (#2) | Chờ duyệt (đã chốt một phần) |
 | D11 | Các cột loại bỏ vì nghi rò rỉ (#3) | Chờ duyệt |
-| D12 | Số seed và ngân sách tinh chỉnh (#4) | Chờ duyệt |
-| D13 | Các câu hỏi giao thức nhỏ còn mở | Chờ duyệt |
+| D12 | Số seed và ngân sách tinh chỉnh (#4) | Đã chốt |
+| D13 | Các câu hỏi giao thức nhỏ còn mở | Chờ duyệt (đã chốt một phần) |
+| D14 | Phạm vi MLP | Đã chốt |
 
 ---
 
@@ -145,6 +146,9 @@ Cụ thể:
 **Bối cảnh:**
 - 16,9 triệu flow; máy 16 GB RAM; cần chạy 5 seed kèm tinh chỉnh.
 - Lớp hiếm rất nhỏ: Ransomware có 3.425 dòng, MITM 7.723, Backdoor 16.809.
+- Kinh nghiệm của thành viên từng làm với dataset này: sau khi bỏ 4 cột IP/port và khử trùng lặp, chỉ còn khoảng 2,5 triệu dòng. B01 cần xác nhận lại với đúng tập cột bị bỏ (D11).
+
+**Phương án thay thế (nếu B01 xác nhận khoảng 2,5 triệu dòng):** không lấy mẫu (`train_sampling: null`). Train khi đó khoảng 1,5 triệu dòng, lấy mẫu xuống 1 triệu tiết kiệm không đáng kể. Dự phòng: nếu một lần fit RF trên toàn bộ train lâu hơn 15 phút thì quay lại đề xuất dưới đây.
 
 **Đề xuất:**
 - **Chỉ lấy mẫu tập train**; val và test giữ nguyên.
@@ -161,20 +165,23 @@ Cụ thể:
 ---
 
 ## D10 — Cách chia tập và khử trùng lặp (quyết định #2)
-**Trạng thái:** Chờ duyệt
+**Trạng thái:** Chờ duyệt (đã chốt một phần · 2026-11-24)
 
-**Đề xuất:**
-- Chia ngẫu nhiên, phân tầng theo nhãn đa lớp, tỷ lệ **60/20/20**, seed chia cố định.
-- **Có** khử trùng lặp, làm sau khi bỏ cột và trước khi chia.
+**Đã chốt:**
+- **Có** khử trùng lặp, làm sau khi bỏ cột và trước khi chia (`deduplicate: true`).
+- Chia ngẫu nhiên, phân tầng theo nhãn đa lớp (`split.method: stratified_random`): chia từng lớp theo tỷ lệ rồi gộp lại, nên train/val/test giữ đúng tỷ lệ lớp của dữ liệu **sau khử trùng lặp**.
+- Seed chia: `split.seed: 42`, khác dải seed mô hình 0–4 để khỏi nhầm.
 
-**Phương án đã loại (đề xuất):**
-- Chia theo thời gian: không có cột thời gian (xác nhận ở EDA).
+**Còn chờ (chốt ở Cổng 1, sau B01):** tỷ lệ chia. Đề xuất **60/20/20**; cần xem số dòng lớp hiếm sau khử trùng lặp còn đủ cho val và test không.
+
+**Phương án đã loại:**
+- Chia theo thời gian: vì không có cột thời gian.
 - Tỷ lệ 70/10/20: val chỉ có khoảng 342 dòng Ransomware.
 - Không khử trùng lặp.
 
 **Lý do:**
 - Val cần đủ mẫu lớp hiếm để tinh chỉnh và chọn k ổn định; train của các lớp lớn vốn dư và sẽ bị lấy mẫu.
-- Không khử trùng lặp thì một flow có thể nằm ở cả train lẫn test, làm điểm số cao giả tạo.
+- Không khử trùng lặp thì một flow có thể nằm ở cả train lẫn test, làm điểm số cao giả tạo, và cũng tốn dung lượng lưu trữ.
 
 ---
 
@@ -195,14 +202,16 @@ Cụ thể:
 ---
 
 ## D12 — Số seed và ngân sách tinh chỉnh (quyết định #4)
-**Trạng thái:** Chờ duyệt
+**Trạng thái:** Đã chốt · 2026-11-24
 
-**Đề xuất:**
-- **5 seed (0–4)** cho mỗi cấu hình cuối. Cách chia tập cố định nên seed chỉ đổi phần ngẫu nhiên của mô hình.
-- Tinh chỉnh:
-  - RF, LightGBM, MLP: random search **20 lần thử**, tối ưu macro-F1 trên val, seed 0.
-  - Logistic regression: lưới 5 giá trị C.
-  - Cây quyết định: chỉ thử các độ sâu ≤ 3.
+**Lựa chọn:**
+- **5 seed (0–4)** cho **mọi run** (theo D08, mỗi run chạy đủ các seed), không riêng cấu hình cuối. Cách chia tập cố định nên seed chỉ đổi phần ngẫu nhiên của mô hình.
+- Tinh chỉnh (`tuning_budget` trong `protocol.yaml`):
+  - RF, LightGBM, MLP: random search **20 lần thử**, tối ưu macro-F1 trên val, seed 0. Không gian tìm kiếm của MLP: D14.
+  - Logistic regression: lưới C ∈ {0,01; 0,1; 1; 10; 100}.
+  - Cây quyết định: độ sâu ∈ {1, 2, 3}.
+
+**Còn mở:** ở B11 (train lại với top-k đặc trưng), dùng lại siêu tham số đã tìm với toàn bộ đặc trưng hay tinh chỉnh lại? TBD — cần duyệt.
 
 **Lý do:**
 - Cùng ngân sách thì so sánh mới công bằng.
@@ -216,8 +225,43 @@ Cụ thể:
 
 | Câu hỏi | Đề xuất |
 |---|---|
-| Ở Cổng 3, có gộp train + val để train lại trước khi chạy test không? | Không. Giữ nguyên mô hình đã chọn trên val, nhất quán với early stopping |
-| Xử lý thế nào với các dòng trùng đặc trưng nhưng khác nhãn? | Quyết sau khi EDA đếm được; `prepare` cũng ghi con số này vào `prepare_summary.json` |
-| Xử lý thế nào với giá trị cực lớn (tới khoảng 10³⁰⁴) ở `SRC_TO_DST_SECOND_BYTES` và `DST_TO_SRC_SECOND_BYTES`? | TBD |
+| Ở Cổng 3, có gộp train + val để train lại trước khi chạy test không? | **Đã chốt: không gộp.** Mô hình cuối vẫn train trên train, chấm trên test (đúng như `--test` đang làm). Lý do: LightGBM và MLP cần val để dừng sớm; val không được lấy mẫu nên gộp vào sẽ thêm khoảng 3 triệu dòng, phá cách lấy mẫu của D09; không phải sửa code |
+| Xử lý thế nào với các dòng trùng đặc trưng nhưng khác nhãn? | TBD |
+| Xử lý thế nào với giá trị cực lớn (tới khoảng 10³⁰⁴) ở `SRC_TO_DST_SECOND_BYTES` và `DST_TO_SRC_SECOND_BYTES`? | **Đã chốt (2026-11-24):** chỉ với LR và MLP, trong `fit()`: biến đổi `log1p`, rồi cắt ở phân vị 99,9 tính trên train, sau đó mới chuẩn hóa. Mô hình cây không cần xử lý (cây chỉ dùng thứ tự giá trị). `prepare` không sửa dữ liệu |
 | Độ lệch chuẩn qua các seed tính kiểu gì? | Độ lệch chuẩn mẫu (ddof = 1); code đang tính theo cách này |
-| Khi chọn top-k đặc trưng bằng TreeSHAP (B10), macro-F1 trên val được phép giảm tối đa bao nhiêu so với toàn bộ đặc trưng? | TBD. Chốt ở Cổng 1, **trước** khi xem kết quả B10, để ngưỡng không bị chọn theo kết quả |
+| Khi chọn top-k đặc trưng bằng TreeSHAP (B10), chọn k thế nào? | **Đã chốt:** không đặt ngưỡng giảm macro-F1 cố định. Vẽ biểu đồ macro-F1 trên val (mean ± std qua các seed) theo số đặc trưng k; nhóm xem biểu đồ rồi chọn k phù hợp và ghi lý do vào một mục mới trong file này. Chỉ dùng train/val, test vẫn khóa |
+
+---
+
+## D14 — Phạm vi MLP: dừng ở MLP cơ bản
+**Trạng thái:** Đã chốt · 2026-11-24
+
+**Bối cảnh:** Cổng 2 hỏi có đầu tư thêm cho MLP không. Thời gian còn khoảng 4 tuần, mọi mục backlog đều chưa làm, và rủi ro R2 (phạm vi deep learning phình ra) đang được theo dõi.
+
+**Lựa chọn:** chỉ làm **MLP cơ bản**, tức MLP làm đúng như B08 mô tả, với cùng ngân sách tinh chỉnh như các mô hình khác (D12):
+
+| Thành phần | Nội dung |
+|---|---|
+| Tiền xử lý | Xử lý giá trị cực lớn ở `*_SECOND_BYTES` theo D13, rồi chuẩn hóa (`StandardScaler`); tất cả chỉ fit trên train |
+| Kiến trúc | Mạng truyền thẳng (feed-forward) vài lớp ẩn, ReLU, dropout |
+| Loss | Cross-entropy; thêm trọng số lớp chỉ khi B09 cho thấy có lợi, giống các mô hình cây |
+| Tối ưu | Adam, learning rate cố định |
+| Dừng sớm | Theo macro-F1 trên val, patience 5 epoch, tối đa 50 epoch |
+| Tinh chỉnh | Theo `tuning_budget` (D12), cùng ngân sách với RF và LightGBM |
+
+Không gian tìm kiếm cho 20 lần thử (đã chốt 2026-11-24):
+
+| Siêu tham số | Giá trị |
+|---|---|
+| Số lớp ẩn | {2, 3} |
+| Độ rộng mỗi lớp ẩn | {128, 256, 512} |
+| Dropout | {0; 0,1; 0,3} |
+| Learning rate | log-uniform trong [1e-4, 1e-2] |
+| Batch size | {1024, 4096} |
+| Weight decay | {0; 1e-5; 1e-4} |
+
+**Phương án đã loại:** đầu tư thêm sau Cổng 2: tinh chỉnh nhiều hơn ngân sách chung, learning-rate scheduler, kiến trúc sâu hơn hoặc có residual, focal loss, oversampling/SMOTE cho lớp hiếm, ensemble nhiều MLP, embedding cho cột rời rạc.
+
+**Lý do:**
+- MLP dùng để kiểm chứng giả thuyết "ưu thế trên dữ liệu bảng đến từ cấu trúc cây" (D01). Câu hỏi này cần MLP được tinh chỉnh **cùng ngân sách** với mô hình cây; các kỹ thuật thêm chỉ dành cho MLP sẽ làm so sánh không còn công bằng.
+- Giữ thời gian cho các mục Must (B10, B11, B15) và tránh R2.

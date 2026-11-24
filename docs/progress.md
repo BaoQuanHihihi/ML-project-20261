@@ -15,10 +15,12 @@ Trạng thái của từng mục nằm ở cột *Trạng thái* trong [`backlog
 
 | Mốc | Hạn | Mục backlog cần xong | Trạng thái |
 |---|---|---|---|
-| Cổng 1 — Khóa giao thức | TBD | B01–B03 | Chưa tới |
-| Cổng 2 — Phạm vi deep learning | TBD | B06–B08 | Chưa tới |
-| Cổng 3 — Mở tập test | TBD | B09–B14 (B15 làm tại cổng) | Chưa tới |
-| Nộp báo cáo | TBD | B15 | Chưa tới |
+| Cổng 1 — Khóa giao thức | 2026-12-06 (CN, cuối tuần 13) | B01–B03 | Chưa tới |
+| Cổng 2 — Phạm vi deep learning | 2026-12-16 (T4, giữa tuần 15) | B05–B08 | Chưa tới |
+| Cổng 3 — Mở tập test | 2026-12-23 (T4, giữa tuần 16) | B09–B14 (B15 làm tại cổng) | Chưa tới |
+| Xong báo cáo | 2026-12-31 (T5, tuần 17) | B15 | Chưa tới |
+
+Hạn nộp là 2026-12-31 (T5, tuần 17). Từ Cổng 3 tới hạn nộp còn 8 ngày, nhưng báo cáo vẫn nên viết dần ở mỗi cổng (biện pháp của R4 trong [`risks.md`](risks.md)).
 
 ## Ba cổng quyết định
 
@@ -38,12 +40,10 @@ Trạng thái của từng mục nằm ở cột *Trạng thái* trong [`backlog
 ### Cổng 2 — Phạm vi deep learning
 
 - **Câu hỏi:** đầu tư thêm cho MLP như tinh chỉnh sâu hơn, kỹ thuật cho lớp hiếm... hay dừng ở MLP cơ bản?
-- **Đầu vào:**
-  - kết quả B06–B08 trên val (mean ± std, recall lớp hiếm, thời gian);
-  - thời gian còn lại;
-  - khối lượng việc của từng người.
-- **Tiêu chí:** TBD.
-- **Đầu ra:** một mục trong `decisions.md`, và MoSCoW của các mục MLP được cập nhật.
+- **Đã quyết trước:** dừng ở **MLP cơ bản**, không đầu tư thêm (xem [`decisions.md`](decisions.md) D14, trong đó có định nghĩa MLP cơ bản).
+- **Cổng 2 còn dùng để:** xác nhận B05–B08 đã xong và đạt Definition of Done, trước khi dồn sức cho B09–B14.
+- **Đầu vào:** kết quả B05–B08 trên val (mean ± std, recall lớp hiếm, thời gian).
+- **Đầu ra:** ghi kết quả kiểm tra vào biên bản họp. Chỉ khi nhóm muốn đổi D14 mới thêm mục mới vào `decisions.md`.
 - Ngoài phạm vi: CNN, LSTM (xem `decisions.md` D02).
 
 ### Cổng 3 — Mở tập test một lần và đóng băng thí nghiệm
@@ -51,7 +51,7 @@ Trạng thái của từng mục nằm ở cột *Trạng thái* trong [`backlog
 - **Điều kiện vào:** mọi cấu hình cuối (mô hình × tập đặc trưng) đã commit, đạt Definition of Done (xem [`workflow.md`](workflow.md) §4) và được liệt kê trước khi mở test.
 - **Cách làm:**
   1. Tạo một commit đặt `test_set_open: true`.
-  2. Chạy mỗi cấu hình cuối bằng `python -m src.experiment <tên config> --test`, **mỗi cấu hình đúng một lần**.
+  2. Chạy mỗi cấu hình cuối bằng `python -m src.experiment <tên config> --test`, **mỗi cấu hình đúng một lần**. Mô hình vẫn train trên train, không gộp val (D13).
 - **Sau Cổng 3:**
   - Không sửa mô hình, siêu tham số hay tập đặc trưng dựa trên kết quả test.
   - Phân tích làm thêm phải ghi rõ là "sau khi xem test".

@@ -1,4 +1,4 @@
-# MLP (PyTorch). Phạm vi quyết định ở Cổng 2.
+# MLP (PyTorch). Phạm vi: MLP cơ bản (docs/decisions.md D14).
 # Chạy: python -m src.experiment mlp
 model: mlp
 

@@ -29,11 +29,11 @@ Giao thức gồm dataset, cách chia tập, thước đo và các cột bị lo
 | Quy mô | 16.940.496 flow, 43 đặc trưng NetFlow + 2 cột nhãn (nhãn nhị phân và loại tấn công); CSV 2,68 GB, hơi lệch so với bài báo ghi khoảng 2,47 GB |
 | File gốc | `data/raw/NF-ToN-IoT-v2.csv`, SHA-256 `7751fb955ca50a2c113ec455eddd39ca23fcfa99eb1ab488c4526c43c2a20081` |
 | Dữ liệu đã xử lý | `data/processed/`; checksum: TBD (điền sau khi chạy `prepare`) |
-| Nơi chia sẻ | Drive chung (`shared_drive_url`): TBD |
+| Nơi chia sẻ | Drive chung (`shared_drive_url`) |
 
 Phân bố lớp theo bài báo. Đã đối chiếu với CSV: số liệu khớp từng lớp. Tên lớp trong CSV viết thường, trừ `Benign`.
 
-Kiểm tra dữ liệu thô: không có giá trị thiếu, `inf` hay giá trị âm. Hai cột `SRC_TO_DST_SECOND_BYTES` và `DST_TO_SRC_SECOND_BYTES` có giá trị cực lớn (tối đa khoảng 8,9×10³⁰⁴ và 1,9×10²⁵⁷), cần xử lý trước khi chuẩn hóa cho LR/MLP (xem mục 11).
+Kiểm tra dữ liệu thô: không có giá trị thiếu, `inf` hay giá trị âm. Hai cột `SRC_TO_DST_SECOND_BYTES` và `DST_TO_SRC_SECOND_BYTES` có giá trị cực lớn (tối đa khoảng 8,9×10³⁰⁴ và 1,9×10²⁵⁷), cần xử lý trước khi chuẩn hóa cho LR/MLP (xem mục 9).
 
 | Lớp | Số flow | Tỷ lệ |
 |---|---:|---:|
@@ -51,7 +51,7 @@ Kiểm tra dữ liệu thô: không có giá trị thiếu, `inf` hay giá trị
 ## 3. Nhãn
 
 - Cột nhãn đa lớp (`target`): `Attack`.
-- Tên các lớp trong CSV: `Benign`, `backdoor`, `ddos`, `dos`, `injection`, `mitm`, `password`, `ransomware`, `scanning`, `xss`. Thứ tự (`class_names`): TBD (đề xuất: số dòng giảm dần). Thứ tự này là nhãn số 0..K−1 trong mọi kết quả.
+- Tên các lớp trong CSV: `Benign`, `backdoor`, `ddos`, `dos`, `injection`, `mitm`, `password`, `ransomware`, `scanning`, `xss`. Thứ tự (`class_names`), đã chốt: theo số dòng **gốc** (trước khử trùng lặp) giảm dần, tức `Benign, scanning, xss, ddos, password, dos, injection, backdoor, mitm, ransomware`. Thứ tự này là nhãn số 0..K−1 trong mọi kết quả, không đổi lại sau khi khử trùng lặp.
 - Cột nhãn nhị phân `Label` phải bị loại khỏi đặc trưng: đã xác nhận `Label` = 1 khi `Attack` khác `Benign`.
 
 ## 4. Các bước xử lý dữ liệu
@@ -79,18 +79,21 @@ Quyết định #3 trong [`decisions.md`](decisions.md), đang TBD.
 
 ## 6. Khử trùng lặp và chia tập
 
-Quyết định #2, đang TBD.
+Quyết định #2 (D10), đã chốt một phần.
 
-- **Đề xuất chia tập:** ngẫu nhiên, phân tầng theo nhãn đa lớp, train/val/test = **60/20/20**, seed cố định.
+- **Khử trùng lặp (đã chốt):** có, làm **sau** khi bỏ cột và **trước** khi chia. Không khử thì một flow có thể nằm ở cả train lẫn test, làm điểm số cao giả tạo.
+- **Cách chia (đã chốt):** ngẫu nhiên, phân tầng theo nhãn đa lớp (`stratified_random`), seed chia `42`. Mỗi lớp được chia riêng theo tỷ lệ rồi gộp lại, nên ba tập giữ đúng tỷ lệ lớp của dữ liệu sau khử trùng lặp.
   - Không chia theo thời gian được vì CSV không có cột thời gian (đã xác nhận).
-  - Chọn 60/20/20 thay vì 70/10/20 vì macro-F1 bị lớp hiếm chi phối: val có khoảng 685 dòng Ransomware thay vì khoảng 342, nên tinh chỉnh và chọn k ổn định hơn.
-- **Đề xuất khử trùng lặp:** có, làm **sau** khi bỏ cột và **trước** khi chia. Không khử thì một flow có thể nằm ở cả train lẫn test, làm điểm số cao giả tạo.
+- **Tỷ lệ chia (chốt ở Cổng 1, sau B01):** đề xuất train/val/test = **60/20/20**.
+  - Chọn 60/20/20 thay vì 70/10/20 vì macro-F1 bị lớp hiếm chi phối: val nhiều dòng lớp hiếm gấp đôi (trên dữ liệu gốc: khoảng 685 dòng Ransomware thay vì khoảng 342), nên tinh chỉnh và chọn k ổn định hơn.
+  - Các con số này tính trên dữ liệu gốc; cần đếm lại sau khử trùng lặp.
 - **Còn mở:** xử lý các dòng trùng đặc trưng nhưng khác nhãn. Đếm ở EDA, quyết ở Cổng 1.
 
 ## 7. Lấy mẫu
 
-Quyết định #1, đang TBD.
+Quyết định #1 (D09), chốt ở Cổng 1 sau B01.
 
+- **Phương án thay thế:** nếu sau khử trùng lặp chỉ còn khoảng 2,5 triệu dòng (theo kinh nghiệm của thành viên, B01 cần xác nhận) thì **không lấy mẫu** (`train_sampling: null`), với dự phòng quay lại đề xuất dưới đây nếu một lần fit RF lâu hơn 15 phút.
 - **Đề xuất:**
   - **chỉ lấy mẫu train**, val và test giữ nguyên;
   - train lấy mẫu phân tầng theo tỷ lệ, tổng khoảng **1.000.000** dòng;
@@ -112,12 +115,12 @@ Quyết định #1, đang TBD.
 | Confusion matrix | Theo thứ tự `class_names`; lưu CSV (số đếm) và PNG (màu là tỷ lệ theo hàng) |
 | Thời gian train / infer | Giây, đo theo đồng hồ thực; máy chạy ghi trong `meta.json` |
 
-- **Báo cáo:** trung bình ± độ lệch chuẩn mẫu (ddof = 1) qua các seed. Số seed là quyết định #4 (TBD; đề xuất 5 seed, từ 0 đến 4). Cách chia tập cố định nên seed chỉ đổi phần ngẫu nhiên của mô hình.
+- **Báo cáo:** trung bình ± độ lệch chuẩn mẫu (ddof = 1) qua các seed. Số seed là quyết định #4 (D12, đã chốt): 5 seed, từ 0 đến 4, cho mọi run. Cách chia tập cố định nên seed chỉ đổi phần ngẫu nhiên của mô hình.
 - **Dòng tham chiếu lớp đa số:** dự đoán mọi mẫu là lớp nhiều nhất của train (sau khi lấy mẫu). Không phải mô hình, chỉ là mức sàn; tự ghi vào `metrics.json` của mọi run.
 
 ## 9. Quy tắc chống rò rỉ
 
-1. Tiền xử lý riêng của mô hình (ví dụ chuẩn hóa cho LR/MLP) **chỉ fit trên train** và nằm trong `fit()`.
+1. Tiền xử lý riêng của mô hình **chỉ fit trên train** và nằm trong `fit()`. Với LR/MLP: `log1p` rồi cắt ở phân vị 99,9 của train cho hai cột `*_SECOND_BYTES`, sau đó chuẩn hóa (D13).
 2. Val dùng để tinh chỉnh, early stopping và chọn k.
 3. Chọn đặc trưng bằng TreeSHAP **chỉ dùng train/val**.
 4. Test **khóa tới Cổng 3**. Mở bằng một commit đặt `test_set_open: true`; mỗi cấu hình cuối chạy test **một lần**, sau đó không sửa thí nghiệm dựa trên kết quả test.
@@ -125,17 +128,18 @@ Quyết định #1, đang TBD.
 
 ## 10. Ngân sách tinh chỉnh
 
-Quyết định #4, đang TBD, đề xuất **cùng ngân sách** cho mọi mô hình để so sánh công bằng:
+Quyết định #4 (D12), đã chốt: **cùng ngân sách** cho mọi mô hình để so sánh công bằng. Giá trị nằm ở `tuning_budget` trong `protocol.yaml`.
 
 | Mô hình | Cách tinh chỉnh |
 |---|---|
-| RF, LightGBM, MLP | Random search **20 lần thử**, tối ưu macro-F1 trên val, seed 0 |
-| Logistic regression | Lưới 5 giá trị C |
-| Cây quyết định | Chỉ thử các độ sâu ≤ 3 |
+| RF, LightGBM, MLP | Random search **20 lần thử**, tối ưu macro-F1 trên val, seed 0. Không gian tìm kiếm của MLP: D14 |
+| Logistic regression | Lưới C ∈ {0,01; 0,1; 1; 10; 100} |
+| Cây quyết định | Độ sâu ∈ {1, 2, 3} |
 
 ## 11. Câu hỏi còn mở
 
-- Ở Cổng 3, có gộp train + val để train lại không? Đề xuất: **không**, giữ nguyên mô hình đã chọn trên val (đơn giản, nhất quán với early stopping). (TBD)
+- ~~Ở Cổng 3, có gộp train + val để train lại không?~~ Đã chốt (D13): **không gộp**, mô hình cuối vẫn train trên train rồi chấm trên test.
 - Xử lý các dòng trùng đặc trưng nhưng khác nhãn (mục 6).
-- Xử lý các giá trị cực lớn ở `SRC_TO_DST_SECOND_BYTES` và `DST_TO_SRC_SECOND_BYTES` (mục 2): TBD.
-- Ngưỡng giảm macro-F1 tối đa trên val khi chọn top-k đặc trưng bằng TreeSHAP (B10): TBD. Phải chốt **trước** khi xem kết quả B10.
+- ~~Xử lý các giá trị cực lớn ở `*_SECOND_BYTES`~~: đã chốt (D13), xem mục 9.
+- B11 dùng lại siêu tham số của bản toàn bộ đặc trưng hay tinh chỉnh lại (D12): TBD.
+- ~~Ngưỡng giảm macro-F1 khi chọn top-k (B10)~~: đã chốt (D13) là không đặt ngưỡng; nhóm chọn k dựa trên biểu đồ macro-F1 trên val theo k.
