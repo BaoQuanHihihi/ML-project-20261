@@ -1,0 +1,9 @@
+# LightGBM — mô hình chính, cũng là nguồn TreeSHAP để chọn đặc trưng.
+# Chạy: python -m src.experiment lgbm
+model: lgbm
+
+# "all" hoặc danh sách tên cột (ví dụ top-k từ TreeSHAP)
+features: all
+
+# Siêu tham số, chọn bằng tinh chỉnh trên val theo tuning_budget trong protocol.yaml
+params: "TBD"

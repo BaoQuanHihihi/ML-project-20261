@@ -1,0 +1,144 @@
+# Phân loại các dạng tấn công mạng trong IoT
+
+Đồ án môn **Nhập môn Học máy và Khai phá dữ liệu - IT3190, HUST**.
+
+## Thành viên
+
+| Mã | Họ và tên | MSSV | Vai trò | Mô tả vai trò |
+|---|---|---|---|---|
+| TV1 | Đặng Bảo Quân | 202416319 | Quản lý dự án và điều phối | Viết code nền dùng chung, đọc lại phần của người khác, chốt các cổng quyết định và ghép báo cáo. |
+| TV2 | Nguyễn Hoàng Gia | 202400040 | Phân tích dữ liệu và giải thích mô hình | Khám phá dữ liệu, làm baseline, diễn giải SHAP và chọn top-k đặc trưng. |
+| TV3 | Nguyễn Công Vinh | 202400083 | Mô hình cây | Huấn luyện, tinh chỉnh siêu tham số, so sánh, xử lý mất cân bằng lớp bằng trọng số lớp, theo dõi RAM và thời gian chạy. |
+| TV4 | Phạm Văn Sâm | 202400114 | Deep learning | Phép thử rò rỉ bằng cây nông, xây MLP bằng PyTorch gồm tiền xử lý, kiến trúc, vòng huấn luyện, nhiều seed, phân tích các cặp lớp hay bị nhầm. |
+
+## Bài toán
+
+Hệ thống phát hiện xâm nhập mạng - NIDS cần biết không chỉ một flow có phải tấn công hay không, mà còn thuộc loại tấn công nào. Đồ án giải bài toán phân loại đa lớp trên **NF-ToN-IoT-v2**: khoảng 16,9 triệu flow NetFlow từ một testbed IoT, gồm benign và 9 loại tấn công.
+
+Dữ liệu **mất cân bằng nặng**: Benign chiếm 36%, trong khi Ransomware chỉ có 3.425 flow (0,02%). Vì vậy độ chính xác không phản ánh được chất lượng mô hình trên các lớp hiếm.
+
+**Câu hỏi nghiên cứu:**
+1. LightGBM có vượt các mô hình đối chứng như tuyến tính, bagging, mạng nơ-ron... trên macro-F1 không?
+2. Tập đặc trưng do **TreeSHAP trên LightGBM** chọn có giữ được macro-F1 trong khi giảm thời gian train và infer không, và có dùng tốt cho các mô hình khác không?
+
+## Phương pháp
+
+**Mô hình so sánh**, mỗi mô hình chạy trên toàn bộ đặc trưng và trên tập đặc trưng do SHAP chọn:
+
+| Nhóm | Mô hình | Vai trò trong đồ án |
+|---|---|---|
+| Baseline | Logistic regression | Mức sàn của mô hình tuyến tính |
+| Baseline | Cây quyết định độ sâu ≤ 3 | Phép thử rò rỉ dữ liệu |
+| Boosting | LightGBM | Mô hình chính, nguồn TreeSHAP |
+| Bagging | Random Forest | Đối chứng trong cùng họ mô hình cây |
+| Neural network | MLP (dùng PyTorch) | Đối chứng ngoài họ mô hình cây |
+| Dòng tham chiếu | Lớp đa số | Không phải mô hình, chỉ là mức sàn |
+
+**Đánh giá:**
+- Thước đo chính là **macro-F1**; kèm recall từng lớp, confusion matrix, thời gian train và infer.
+- Kết quả báo cáo dạng trung bình ± độ lệch chuẩn qua nhiều seed.
+- Tập test bị khóa trong code và chỉ được mở một lần ở cuối, sau khi đã chốt mọi cấu hình. Mọi việc tinh chỉnh và chọn đặc trưng chỉ dùng train/val.
+
+**Chống rò rỉ dữ liệu:** bỏ cột nhãn nhị phân và các cột định danh (IP, port), khử trùng lặp trước khi chia tập, tiền xử lý chỉ fit trên train. Danh sách cột bị loại được chốt sau EDA và phép thử bằng cây nông.
+
+Chi tiết xem [`docs/evaluation_protocol.md`](docs/evaluation_protocol.md); lý do của từng lựa chọn xem [`docs/decisions.md`](docs/decisions.md).
+
+## Tái lập kết quả
+
+Mọi thí nghiệm đều chạy qua cùng một lệnh. Mỗi lần chạy tự ghi lại:
+- commit của code;
+- bản sao file config;
+- checksum của dữ liệu và của file chia tập;
+- phiên bản thư viện, cấu hình máy;
+- kết quả của từng seed.
+
+Lệnh từ chối chạy khi code còn thay đổi chưa commit hoặc khi checksum dữ liệu không khớp, nên mọi con số đều truy được về đúng code và dữ liệu đã tạo ra nó.
+
+## Trạng thái
+
+Đang ở giai đoạn EDA và chốt giao thức đánh giá. Các giá trị còn ghi `TBD` trong `configs/` sẽ được điền sau EDA; khi còn `TBD`, script từ chối chạy.
+
+**Kết quả:** chưa có, sẽ cập nhật sau khi đánh giá trên tập test.
+
+## Cấu trúc thư mục
+
+```
+ML-project-20261/
+├── configs/
+│   ├── protocol.yaml            Giao thức đánh giá dùng chung
+│   └── lgbm··· .yaml            Siêu tham số, mỗi mô hình một file
+├── src/
+│   ├── protocol.py              Đọc giao thức, chặn giá trị chưa chốt, kiểm tra checksum
+│   ├── eda.py                   Phân tích khám phá dữ liệu để chốt giao thức
+│   ├── data.py                  Tiền xử lý một lần và đọc dữ liệu đã chia tập
+│   ├── evaluate.py              Thước đo dùng chung cho mọi mô hình
+│   ├── experiment.py            Chạy một mô hình với mọi seed và ghi lại kết quả
+│   └── models/                  Mỗi mô hình một file, cùng một giao diện
+├── tests/                       Test cho các file trong src/
+├── docs/                        Tài liệu dự án, xem mục Tài liệu
+├── data/                        Chứa dữ liệu: raw/(CSV gốc), processed/(dữ liệu đã xử lý)
+└── runs/                        Kết quả chạy
+```
+
+## Cài đặt
+
+Cần **Python 3.12**.
+
+```bash
+# Cách 1: dùng uv
+uv venv --python 3.12 .venv
+uv pip install --python .venv/bin/python -r requirements.txt
+
+# Cách 2: venv + pip
+python3.12 -m venv .venv
+.venv/bin/python -m pip install -r requirements.txt     # Windows: .venv\Scripts\python -m pip ...
+
+# Kiểm tra
+.venv/bin/pytest
+```
+
+**macOS:** LightGBM cần OpenMP. Nếu `import lightgbm` báo lỗi `libomp.dylib` thì chạy `brew install libomp`.
+
+## Dữ liệu
+
+Tải NF-ToN-IoT-v2 từ [trang của University of Queensland](https://www.cyber.uq.edu.au/project/machine-learning-based-nids-datasets) (link trực tiếp: <https://rdm.uq.edu.au/files/a4ad7080-ef9c-11ed-a964-b70596e96ad5>), giải nén và đặt file CSV vào `data/raw/`.
+
+Bước tiền xử lý cần khoảng 16 GB RAM.
+
+## Cách chạy
+
+```bash
+# 0. (Tùy chọn) Phân tích khám phá dữ liệu; thêm q1…q8 để chạy riêng từng câu hỏi
+.venv/bin/python -m src.eda
+
+# 1. Kiểm tra checksum file gốc, phải khớp với configs/protocol.yaml
+.venv/bin/python -m src.data checksum data/raw/NF-ToN-IoT-v2.csv
+
+# 2. Tiền xử lý
+.venv/bin/python -m src.data prepare
+
+# 3. Chạy một mô hình, đánh giá trên val với mọi seed
+#    Tham số là tên mô hình: lgbm, rf, mlp, logreg, dtree
+.venv/bin/python -m src.experiment lgbm
+
+# 4. Đánh giá trên test
+#    Chỉ chạy được khi giao thức đã mở tập test
+.venv/bin/python -m src.experiment lgbm --test
+```
+
+Kết quả nằm trong `runs/<mô hình>/<thời gian>_<mô hình>_<commit>/`: `metrics.json` (macro-F1, recall từng lớp, trung bình ± độ lệch chuẩn), confusion matrix, và `meta.json` (thông tin tái lập).
+
+## Tài liệu
+
+| File | Nội dung |
+|---|---|
+| [`docs/evaluation_protocol.md`](docs/evaluation_protocol.md) | Giao thức đánh giá: dữ liệu, cột bị loại, cách chia tập, thước đo, quy tắc chống rò rỉ |
+| [`docs/decisions.md`](docs/decisions.md) | Các quyết định thiết kế, phương án đã loại và lý do |
+| [`docs/experiment_log.md`](docs/experiment_log.md) | Nhật ký thí nghiệm: mỗi lần chạy một dòng, kèm giả thuyết và diễn giải |
+| [`docs/workflow.md`](docs/workflow.md)<br>[`docs/backlog.md`](docs/backlog.md)<br>[`docs/progress.md`](docs/progress.md)<br>[`docs/risks.md`](docs/risks.md) | Tài liệu quản lý dự án: quy trình làm việc, danh mục công việc, tiến độ và biên bản họp, quản lý rủi ro |
+
+## Trích dẫn dữ liệu
+
+NF-ToN-IoT-v2 chỉ được dùng cho nghiên cứu học thuật và phải trích dẫn từ bài báo gốc, xem danh sách đầy đủ trên trang UQ:
+
+> M. Sarhan, S. Layeghy, M. Portmann. *Towards a Standard Feature Set for Network Intrusion Detection System Datasets.* arXiv:2101.11315.

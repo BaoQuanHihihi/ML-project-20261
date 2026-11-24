@@ -1,0 +1,25 @@
+# Dữ liệu, kết quả chạy và trọng số không vào git
+data/
+runs/
+mlruns/
+*.pt
+*.pth
+*.joblib
+*.pkl
+*.parquet
+*.csv.zip
+
+# Môi trường Python
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.coverage
+coverage.xml
+htmlcov/
+
+# Hệ điều hành / editor
+.DS_Store
+.vscode/
+.idea/
+.claude/settings.local.json

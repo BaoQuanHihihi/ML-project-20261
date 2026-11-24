@@ -1,0 +1,22 @@
+# Python 3.12, phiên bản tra trên PyPI ngày 2026-11-21.
+# Chỉ khóa thư viện dùng trực tiếp; danh sách đầy đủ mỗi lần chạy nằm trong runs/<id>/meta.json.
+
+# Dữ liệu
+duckdb==2.0.1
+numpy==2.5.5
+pandas==3.1.1
+pyarrow==26.0.1
+pyyaml==6.0.3
+
+# Mô hình và giải thích
+scikit-learn==1.9.1
+lightgbm==4.7.0
+shap==0.54.1
+torch==2.15.0
+
+# Hình vẽ
+matplotlib==3.11.2
+
+# Kiểm thử
+pytest==9.2.0
+pytest-cov==7.1.0

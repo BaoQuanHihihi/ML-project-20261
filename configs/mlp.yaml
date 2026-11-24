@@ -1,0 +1,9 @@
+# MLP (PyTorch). Phạm vi: MLP cơ bản (docs/decisions.md D14).
+# Chạy: python -m src.experiment mlp
+model: mlp
+
+# "all" hoặc danh sách tên cột (ví dụ top-k từ TreeSHAP)
+features: all
+
+# Siêu tham số, chọn bằng tinh chỉnh trên val theo tuning_budget trong protocol.yaml
+params: "TBD"

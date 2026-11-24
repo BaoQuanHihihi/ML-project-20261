@@ -1,0 +1,72 @@
+# =============================================================================
+# GIAO THỨC ĐÁNH GIÁ — thỏa thuận chung của mọi mô hình và thí nghiệm
+# =============================================================================
+# - Lý do từng giá trị: docs/evaluation_protocol.md. Lịch sử quyết định: docs/decisions.md.
+# - Khóa sau Cổng 1. Muốn sửa: cả nhóm đồng ý, ghi vào docs/decisions.md, làm trong
+#   một commit riêng.
+# - "TBD" = chưa chốt. Trường cần dùng còn TBD thì code từ chối chạy.
+
+dataset:
+  name: NF-ToN-IoT-v2
+  source_url: https://www.cyber.uq.edu.au/project/machine-learning-based-nids-datasets
+  # Đường dẫn file CSV sau khi giải nén
+  raw_file: data/raw/NF-ToN-IoT-v2.csv
+  # Lấy bằng: python -m src.data checksum data/raw/<file>.csv
+  raw_sha256: "7751fb955ca50a2c113ec455eddd39ca23fcfa99eb1ab488c4526c43c2a20081"
+
+# Thư mục Drive chung
+shared_drive_url: https://drive.google.com/drive/folders/1K7sXIXkpAVWDkqVNsb_wCKd0EnZmxO2q?usp=sharing
+
+# Tên cột nhãn đa lớp (đã xác nhận trên CSV)
+target: Attack
+
+# Tên các lớp, đúng như trong cột nhãn. Thứ tự = nhãn số 0..K-1
+# Đã chốt: theo số dòng GỐC (trước khử trùng lặp) giảm dần. Không đổi lại sau khi khử trùng lặp.
+class_names: [Benign, scanning, xss, ddos, password, dos, injection, backdoor, mitm, ransomware]
+
+# Quyết định #3. Đề xuất:
+#   bắt buộc bỏ: Label (nhãn nhị phân; đã xác nhận Label = 1 khi Attack khác Benign)
+#   bỏ: IPV4_SRC_ADDR, IPV4_DST_ADDR, L4_SRC_PORT, L4_DST_PORT
+#   nghi ngờ, quyết định sau EDA: DNS_QUERY_ID, MIN_TTL, MAX_TTL
+drop_columns: "TBD"
+
+# Quyết định #2 (D10). Đã chốt: khử trùng lặp sau khi bỏ cột, trước khi chia.
+deduplicate: true
+
+split:
+  # Đã chốt (D10): chia ngẫu nhiên phân tầng theo nhãn (không có cột thời gian)
+  method: stratified_random
+  # Quyết định #2 (D10), chốt ở Cổng 1 sau khi B01 đếm số dòng lớp hiếm sau khử trùng lặp.
+  # Đề xuất: {train: 0.6, val: 0.2, test: 0.2}
+  ratios: "TBD"
+  # Đã chốt (D10): khác dải seed mô hình 0–4 để khỏi nhầm
+  seed: 42
+
+# Quyết định #1 (D09), chốt ở Cổng 1 sau B01. null = không lấy mẫu.
+# Hai phương án: null (nếu sau khử trùng lặp chỉ còn khoảng 2,5 triệu dòng), hoặc
+# {max_rows: 1000000, keep_all_below: 50000}: chỉ lấy mẫu train, lớp dưới keep_all_below dòng giữ hết.
+train_sampling: "TBD"
+
+# Dán checksum vào sau khi chạy `python -m src.data prepare`
+processed:
+  dataset_file: data/processed/dataset.parquet
+  dataset_sha256: "TBD — điền sau khi chạy prepare"
+  split_file: data/processed/split.parquet
+  split_sha256: "TBD — điền sau khi chạy prepare"
+
+# Quyết định #4 (D12). Đã chốt: mọi run chạy với đủ các seed này.
+seeds: [0, 1, 2, 3, 4]
+
+# Quyết định #4 (D12). Đã chốt. Công cụ tinh chỉnh (B04) đọc trường này; mọi lần thử dùng seed 0
+# và chấm macro-F1 trên val. Không gian tìm kiếm của MLP: docs/decisions.md D14.
+tuning_budget:
+  rf: {method: random, n_trials: 20}
+  lgbm: {method: random, n_trials: 20}
+  mlp: {method: random, n_trials: 20}
+  logreg: {method: grid, C: [0.01, 0.1, 1, 10, 100]}
+  dtree: {method: grid, max_depth: [1, 2, 3]}
+
+primary_metric: macro_f1
+
+# Cổng 3: đổi thành true trong một commit riêng khi cả nhóm đồng ý mở test.
+test_set_open: false
