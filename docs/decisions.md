@@ -141,63 +141,86 @@ Cụ thể:
 ---
 
 ## D09 — Kích thước mẫu (quyết định #1)
-**Trạng thái:** Chờ duyệt (chốt ở Cổng 1, sau khi có số liệu EDA)
+**Trạng thái:** Chờ duyệt (chốt ở Cổng 1, sau khi có số liệu EDA — đã có bằng chứng B01 ngày 2026-11-26)
 
 **Bối cảnh:**
 - 16,9 triệu flow; máy 16 GB RAM; cần chạy 5 seed kèm tinh chỉnh.
 - Lớp hiếm rất nhỏ: Ransomware có 3.425 dòng, MITM 7.723, Backdoor 16.809.
-- Kinh nghiệm của thành viên từng làm với dataset này: sau khi bỏ 4 cột IP/port và khử trùng lặp, chỉ còn khoảng 2,5 triệu dòng. B01 cần xác nhận lại với đúng tập cột bị bỏ (D11).
+- **Kết quả B01 (Q3, Q8):**
+  - Kịch bản A (bỏ 5 cột cơ bản `Label`, `IPV4_SRC_ADDR`, `IPV4_DST_ADDR`, `L4_SRC_PORT`, `L4_DST_PORT`) và khử trùng lặp: còn **2.477.944 dòng** (bỏ 14.462.552 dòng = 85,37%). Tập train 60% chỉ còn **1.486.767 dòng**.
+  - Kịch bản B (bỏ thêm `DNS_QUERY_ID`, `MIN_TTL`, `MAX_TTL`) và khử trùng lặp: còn **1.048.496 dòng** (bỏ 93,81%). Tập train 60% chỉ còn **629.097 dòng**.
+  - Đo RAM thực tế sau khi bỏ 5 cột và ép kiểu như `src/data.py` (Q8): **128,0 B/dòng** (giảm từ 325,9 B/dòng). Đỉnh `prepare` (~2,5×) ≈ **5,05 GB**; toàn bảng sau khử trùng ≈ **302,5 MB**; tập train không lấy mẫu (~1,49 triệu dòng × 39 đặc trưng) chỉ tốn **181,5 MB** (downcast) / **221,2 MB** (`float32`) / **442,4 MB** (`float64`).
 
-**Phương án thay thế (nếu B01 xác nhận khoảng 2,5 triệu dòng):** không lấy mẫu (`train_sampling: null`). Train khi đó khoảng 1,5 triệu dòng, lấy mẫu xuống 1 triệu tiết kiệm không đáng kể. Dự phòng: nếu một lần fit RF trên toàn bộ train lâu hơn 15 phút thì quay lại đề xuất dưới đây.
+**Đề xuất chốt sau B01 (ưu tiên):** **không lấy mẫu (`train_sampling: null`)**. Tập train chỉ còn 1,49 triệu dòng (Kịch bản A) hoặc 0,63 triệu dòng (Kịch bản B) và tốn dưới 450 MB RAM ở `float64`, nên lấy mẫu xuống 1 triệu không tiết kiệm đáng kể. Dự phòng: nếu một lần fit RF trên toàn bộ train lâu hơn 15 phút thì quay lại phương án lấy mẫu dưới đây.
 
-**Đề xuất:**
+**Phương án dự phòng:**
 - **Chỉ lấy mẫu tập train**; val và test giữ nguyên.
 - Train lấy mẫu phân tầng theo tỷ lệ, tổng khoảng 1.000.000 dòng.
 - Lớp nào có dưới 50.000 dòng trong train thì giữ toàn bộ.
 - Trong `protocol.yaml`: `train_sampling: {max_rows: 1000000, keep_all_below: 50000}`.
 
-**Phương án đã loại (đề xuất):** lấy mẫu toàn bộ dữ liệu trước (ví dụ 10%) rồi mới chia. Test chỉ còn khoảng 70 dòng Ransomware, recall lớp này sẽ dao động rất mạnh.
+**Phương án đã loại (đề xuất):** lấy mẫu toàn bộ dữ liệu trước (ví dụ 10%) rồi mới chia. Test chỉ còn khoảng 70 dòng Ransomware (và sau khử trùng lặp chỉ còn ~11 dòng Ransomware, ~3 dòng Backdoor), recall lớp hiếm sẽ dao động rất mạnh.
 
 **Lý do:**
-- Macro-F1 bị lớp hiếm chi phối. Giữ nguyên test thì test có khoảng 685 dòng Ransomware và đúng phân bố thật.
-- Giữ toàn bộ lớp hiếm trong train để mô hình đủ mẫu học.
+- Macro-F1 bị lớp hiếm chi phối. Giữ nguyên val/test đảm bảo giữ tối đa mẫu lớp hiếm và đúng phân bố sau khử trùng lặp.
+- Không lấy mẫu train giúp tận dụng hết 1,49 triệu dòng với chi phí RAM hoàn toàn nhỏ.
 
 ---
 
 ## D10 — Cách chia tập và khử trùng lặp (quyết định #2)
-**Trạng thái:** Chờ duyệt (đã chốt một phần · 2026-11-24)
+**Trạng thái:** Chờ duyệt (đã chốt một phần · 2026-11-24 · bổ sung bằng chứng B01 ngày 2026-11-26)
 
 **Đã chốt:**
 - **Có** khử trùng lặp, làm sau khi bỏ cột và trước khi chia (`deduplicate: true`).
 - Chia ngẫu nhiên, phân tầng theo nhãn đa lớp (`split.method: stratified_random`): chia từng lớp theo tỷ lệ rồi gộp lại, nên train/val/test giữ đúng tỷ lệ lớp của dữ liệu **sau khử trùng lặp**.
 - Seed chia: `split.seed: 42`, khác dải seed mô hình 0–4 để khỏi nhầm.
 
-**Còn chờ (chốt ở Cổng 1, sau B01):** tỷ lệ chia. Đề xuất **60/20/20**; cần xem số dòng lớp hiếm sau khử trùng lặp còn đủ cho val và test không.
+**Bằng chứng từ B01 (Q1, Q3, Q7):**
+- Không có cột thời gian (`DATE`/`TIME`/`TIMESTAMP` hay tên liên quan) → xác nhận không chia theo thời gian được.
+- Thứ tự dòng có tính gom cụm rõ rệt theo đợt thu thập (tỷ lệ đổi nhãn giữa 2 dòng liên tiếp = **0,0882** so với kỳ vọng ngẫu nhiên **0,7772**; phần 7/10 có tới 90% `xss`) → tuyệt đối không dùng `head()` hay chia theo khối dòng.
+- Trùng hoàn toàn mọi cột: **0 dòng**; sau bỏ 5 cột cơ bản (Kịch bản A), trùng **85,37%** (đặc biệt `scanning` -99,28%, `backdoor` -99,18%, `ransomware` -83,68%). Số dòng các lớp hiếm **sau khử trùng lặp** dưới tỷ lệ **60/20/20**:
+  - Kịch bản A: `backdoor` tổng **137** (train 82 / val **27** / test **28**), `ransomware` tổng **559** (train 335 / val **112** / test **112**), `mitm` tổng **7.646** (val 1.529 / test 1.529), `scanning` tổng **27.188** (val 5.438 / test 5.437).
+  - Kịch bản B (bỏ thêm `DNS_QUERY_ID`, `MIN_TTL`, `MAX_TTL`): `backdoor` còn **122** (val **24** / test **25**), `ransomware` **559** (val 112 / test 112), `mitm` **3.590** (val 718 / test 718), `dos` giảm mạnh từ 278.171 xuống **7.833**.
+
+**Còn chờ (chốt ở Cổng 1):** tỷ lệ chia. **Đề xuất chốt `60/20/20`** (`{train: 0.6, val: 0.2, test: 0.2}`): vì sau khử trùng lặp `backdoor` chỉ còn 137 dòng và `ransomware` còn 559 dòng; nếu dùng 70/10/20 thì val chỉ còn ~14 dòng `backdoor` và ~56 dòng `ransomware`, quá ít để tinh chỉnh và chọn k ổn định.
 
 **Phương án đã loại:**
 - Chia theo thời gian: vì không có cột thời gian.
-- Tỷ lệ 70/10/20: val chỉ có khoảng 342 dòng Ransomware.
+- Tỷ lệ 70/10/20: val chỉ còn ~14 dòng Backdoor và ~56 dòng Ransomware sau khử trùng lặp.
 - Không khử trùng lặp.
 
 **Lý do:**
-- Val cần đủ mẫu lớp hiếm để tinh chỉnh và chọn k ổn định; train của các lớp lớn vốn dư và sẽ bị lấy mẫu.
-- Không khử trùng lặp thì một flow có thể nằm ở cả train lẫn test, làm điểm số cao giả tạo, và cũng tốn dung lượng lưu trữ.
+- Val cần đủ mẫu lớp hiếm để tinh chỉnh và chọn k ổn định; train của các lớp lớn vốn dư.
+- Không khử trùng lặp thì 85,37% dòng trùng đặc trưng sẽ nằm ở cả train lẫn test, làm điểm số cao giả tạo.
 
 ---
 
 ## D11 — Các cột loại bỏ vì nghi rò rỉ (quyết định #3)
-**Trạng thái:** Chờ duyệt (chốt sau EDA và phép thử B03)
+**Trạng thái:** Chờ duyệt (đã có bằng chứng B01 ngày 2026-11-26; chốt sau phép thử B03)
+
+**Bằng chứng từ B01 (Q1, Q4, Q6) trên 16.940.496 dòng (`H(Attack) = 2,4445 bit`):**
+
+| Cột | Số giá trị | Purity (tra 1 cột) | % dòng chỉ 1 lớp | `H(Y\|X)` | Theil's U | Ghi chú đáng chú ý |
+|---|---:|---:|---:|---:|---:|---|
+| `Label` | 2 | — | — | — | — | **0 dòng lệch** `Label = 0 ⇔ Attack = Benign` (bắt buộc bỏ) |
+| `L4_DST_PORT` | 65.536 | 67,80% | 4,41% | 1,1084 | 0,5466 | Cao nhất trong 7 cột; port 21 → 90,99% `password`, port 9197 → 99,91% `Benign` |
+| `IPV4_DST_ADDR` | 6.868 | 60,52% | 0,96% | 1,2968 | 0,4695 | `192.168.1.184` → 89,86% `ddos` |
+| `IPV4_SRC_ADDR` | 23.079 | 57,90% | 1,73% | 1,5236 | 0,3767 | `192.168.1.39` → 94,85% `xss`; `192.168.1.35` → 82,19% `xss` |
+| `L4_SRC_PORT` | 65.536 | 57,44% | 0,56% | 1,5990 | 0,3459 | Port nguồn 443 → 100,00% `Benign` (340k dòng); 80 → 99,98% `Benign` |
+| `MIN_TTL` | 142 | 43,70% | 0,40% | 1,9237 | 0,2131 | `TTL=71` (52k dòng) & `TTL=234` (50,7k dòng) gần như **100% `dos`** |
+| `MAX_TTL` | 109 | 43,70% | 0,40% | 1,9238 | 0,2130 | Tương tự `MIN_TTL` (`71` và `234` đều **100% `dos`**) |
+| `DNS_QUERY_ID` | 65.536 | 40,93% | 0,00% | 2,1735 | 0,1109 | 85,8% dòng bằng 0; một số mã lặp lớn (53421 → 99,88% `Benign`) |
+
+- Khi chỉ bỏ 5 cột cơ bản (Kịch bản A): **0 dòng trùng đặc trưng khác nhãn**. Khi bỏ thêm `DNS_QUERY_ID`, `MIN_TTL`, `MAX_TTL` (Kịch bản B): phát sinh **5.291 nhóm (20.603 dòng sau khử trùng)** trùng đặc trưng nhưng khác nhãn (chủ yếu giữa `Benign`, `dos`, `injection`, `xss`) và `dos` giảm từ 278.171 xuống 7.833 dòng. Điều này cho thấy các cột nghi ngờ này (đặc biệt TTL) thực sự phân tách nhiều flow có hành vi NetFlow giống hệt nhau.
 
 **Đề xuất:**
-- **Bắt buộc:** `Label` (nhãn nhị phân).
-- **Bỏ:** `IPV4_SRC_ADDR`, `IPV4_DST_ADDR`, `L4_SRC_PORT`, `L4_DST_PORT`.
-- **Nghi ngờ:** `DNS_QUERY_ID`, `MIN_TTL`, `MAX_TTL`.
+- **Chắc chắn bỏ (5 cột):** `Label`, `IPV4_SRC_ADDR`, `IPV4_DST_ADDR`, `L4_SRC_PORT`, `L4_DST_PORT`.
+- **Chờ phép thử B03 (cây quyết định độ sâu ≤ 3) để chốt 3 cột nghi ngờ:** `DNS_QUERY_ID`, `MIN_TTL`, `MAX_TTL`. Đề xuất chạy B02 tạm với 5 cột cơ bản để B03 kiểm tra xem luật cây nông có bám vào `MIN_TTL`/`MAX_TTL`/`DNS_QUERY_ID` tạo rò rỉ hay không (đặc biệt lưu ý `DNS_QUERY_ID` là mã giao dịch ngẫu nhiên không có ý nghĩa hành vi, còn `MIN_TTL`/`MAX_TTL` có giá trị 71 và 234 chỉ xuất hiện ở `dos`).
 
 **Lý do:**
-- IP và port là định danh máy hoặc phiên trong testbed. Bài báo gốc cũng bỏ các cột này "to avoid learning bias towards attacking and victim end nodes".
-- `L4_DST_PORT` còn gây tranh cãi vì cũng mang thông tin dịch vụ hợp lệ.
+- IP và port là định danh máy hoặc phiên trong testbed, có Theil's U rất cao (0,35–0,55). Bài báo gốc cũng bỏ 4 cột này "to avoid learning bias towards attacking and victim end nodes".
 - `DNS_QUERY_ID` là mã giao dịch ngẫu nhiên.
-- TTL có thể là "dấu vân tay" hệ điều hành của máy tấn công.
+- TTL có dấu hiệu "dấu vân tay" máy/công cụ tấn công (nhất là lớp `dos`), cần đối chiếu định lượng với B03 trước khi chốt.
 
 ---
 
@@ -226,7 +249,7 @@ Cụ thể:
 | Câu hỏi | Đề xuất |
 |---|---|
 | Ở Cổng 3, có gộp train + val để train lại trước khi chạy test không? | **Đã chốt: không gộp.** Mô hình cuối vẫn train trên train, chấm trên test (đúng như `--test` đang làm). Lý do: LightGBM và MLP cần val để dừng sớm; val không được lấy mẫu nên gộp vào sẽ thêm khoảng 3 triệu dòng, phá cách lấy mẫu của D09; không phải sửa code |
-| Xử lý thế nào với các dòng trùng đặc trưng nhưng khác nhãn? | TBD |
+| Xử lý thế nào với các dòng trùng đặc trưng nhưng khác nhãn? | **Bằng chứng B01 (Q4):** Kịch bản A (bỏ 5 cột cơ bản) có **0 dòng xung đột** (không cần xử lý thêm). Kịch bản B (bỏ thêm `DNS_QUERY_ID`, `MIN_TTL`, `MAX_TTL`) có **5.291 nhóm / 20.603 dòng sau khử trùng** xung đột (1,97% bảng sau dedup, chủ yếu giữa `Benign`, `dos`, `injection`, `xss`). Nếu Cổng 1 chốt Kịch bản B, đề xuất giữ nguyên như `src/data.py` đang làm (khử trùng lặp theo `(đặc trưng, nhãn)` và ghi nhận tỷ lệ xung đột ~2% trong báo cáo như nhiễu Bayes tự nhiên khi không dùng IP/port/TTL) hoặc bỏ nhóm xung đột; cần nhóm duyệt ở Cổng 1 |
 | Xử lý thế nào với giá trị cực lớn (tới khoảng 10³⁰⁴) ở `SRC_TO_DST_SECOND_BYTES` và `DST_TO_SRC_SECOND_BYTES`? | **Đã chốt (2026-11-24):** chỉ với LR và MLP, trong `fit()`: biến đổi `log1p`, rồi cắt ở phân vị 99,9 tính trên train, sau đó mới chuẩn hóa. Mô hình cây không cần xử lý (cây chỉ dùng thứ tự giá trị). `prepare` không sửa dữ liệu |
 | Độ lệch chuẩn qua các seed tính kiểu gì? | Độ lệch chuẩn mẫu (ddof = 1); code đang tính theo cách này |
 | Khi chọn top-k đặc trưng bằng TreeSHAP (B10), chọn k thế nào? | **Đã chốt:** không đặt ngưỡng giảm macro-F1 cố định. Vẽ biểu đồ macro-F1 trên val (mean ± std qua các seed) theo số đặc trưng k; nhóm xem biểu đồ rồi chọn k phù hợp và ghi lý do vào một mục mới trong file này. Chỉ dùng train/val, test vẫn khóa |
@@ -265,3 +288,17 @@ Không gian tìm kiếm cho 20 lần thử (đã chốt 2026-11-24):
 **Lý do:**
 - MLP dùng để kiểm chứng giả thuyết "ưu thế trên dữ liệu bảng đến từ cấu trúc cây" (D01). Câu hỏi này cần MLP được tinh chỉnh **cùng ngân sách** với mô hình cây; các kỹ thuật thêm chỉ dành cho MLP sẽ làm so sánh không còn công bằng.
 - Giữ thời gian cho các mục Must (B10, B11, B15) và tránh R2.
+
+---
+
+## Tổng hợp bằng chứng EDA (B01 — TV2, 2026-11-26)
+
+Chạy `python -m src.eda --memory-limit 1GB` trên `data/raw/NF-ToN-IoT-v2.csv` (16.940.496 dòng × 45 cột, SHA-256 khớp `7751fb95...20081`; không có NULL/NaN/Inf/âm/cột hằng hay gần hằng; xác nhận `*_SECOND_BYTES` tối đa `8,912e304` và `1,872e257`).
+
+| Quyết định | Bằng chứng từ EDA (B01) | Đề xuất chốt |
+|---|---|---|
+| `target`, `class_names` | 43 đặc trưng + 2 nhãn (`Label`, `Attack`); 10 lớp khớp bài báo (+0 chênh lệch); `Label=0 ⇔ Attack='Benign'` (0 dòng lệch) | Giữ nguyên `target: Attack`, `class_names` giảm dần theo số dòng gốc |
+| #1 Kích thước mẫu (D09) | Sau bỏ 5 cột cơ bản + dedup còn **2.477.944 dòng** (train 60% ≈ 1,49M dòng, chỉ tốn 181,5 MB downcast / 442,4 MB `float64`; đỉnh `prepare` ≈ 5,05 GB). Nếu bỏ thêm 3 cột nghi ngờ còn 1.048.496 dòng (train ≈ 0,63M) | `train_sampling: null` (dự phòng quay lại 1M nếu RF fit > 15 phút) |
+| #2 Chia tập, khử trùng lặp (D10) | Không có cột thời gian; thứ tự dòng gom cụm mạnh (tỷ lệ đổi nhãn 0,0882 vs ngẫu nhiên 0,7772). Bỏ 5 cột cơ bản + dedup loại 85,37%; lớp hiếm còn `backdoor` 137 (val 27 / test 28), `ransomware` 559 (val 112 / test 112), `mitm` 7.646 | Giữ `deduplicate: true`, `stratified_random` (`seed: 42`), chốt tỷ lệ `60/20/20` |
+| #3 Cột loại bỏ (D11) | 4 cột IP/port có Theil's U 0,35–0,55 (`L4_DST_PORT` 0,55, `IPV4_DST_ADDR` 0,47, `IPV4_SRC_ADDR` 0,38, `L4_SRC_PORT` 0,35). `MIN_TTL`/`MAX_TTL` có Theil's U 0,21 nhưng giá trị 71 & 234 (102k dòng) là 100% `dos`; `DNS_QUERY_ID` Theil's U 0,11 (mã ngẫu nhiên) | Bỏ chắc chắn 5 cột (`Label`, IP/port); chạy B02/B03 để chốt `DNS_QUERY_ID`, `MIN_TTL`, `MAX_TTL` tại Cổng 1 |
+| D13 Dòng trùng khác nhãn | Kịch bản A (bỏ 5 cột): **0 nhóm / 0 dòng** xung đột. Kịch bản B (bỏ thêm 3 cột nghi ngờ): **5.291 nhóm / 20.603 dòng sau dedup** (1,97%, chủ yếu `Benign/dos/injection/xss`) | Kịch bản A không cần xử lý; nếu chốt Kịch bản B thì quyết định giữ (ghi nhận nhiễu Bayes) hay loại ở Cổng 1 |

@@ -17,7 +17,7 @@ Khi thiếu thời gian, bỏ Could trước rồi mới tới Should; Must khô
 
 | ID | Câu hỏi | Người phụ trách | Người đọc lại | MoSCoW | Cổng | Trạng thái |
 |---|---|---|---|---|---|---|
-| B01 | EDA để chốt giao thức. Câu hỏi chi tiết nằm trong `src/eda.py` (Q1–Q8): tên cột nhãn và tên lớp, phân bố lớp, dòng trùng lặp, dòng trùng nhưng khác nhãn, có cột thời gian không, mức độ "chỉ ra lớp" của các cột nghi rò rỉ | TV2 | TV1 | Must | trước Cổng 1 | Đang làm |
+| B01 | EDA để chốt giao thức. Câu hỏi chi tiết nằm trong `src/eda.py` (Q1–Q8): tên cột nhãn và tên lớp, phân bố lớp, dòng trùng lặp, dòng trùng nhưng khác nhãn, có cột thời gian không, mức độ "chỉ ra lớp" của các cột nghi rò rỉ | TV2 | TV1 | Must | trước Cổng 1 | Chờ đọc lại |
 | B02 | Chạy `prepare` với giao thức tạm, ghi checksum, đưa file parquet lên Drive chung | TV1 | TV2 | Must | trước Cổng 1 | Chưa làm |
 | B03 | **Phép thử rò rỉ:** cây quyết định độ sâu ≤ 3 đạt macro-F1 bao nhiêu? Nếu gần 1 thì luật của cây dựa vào cột nào? Có thể thử thêm các yếu tố khác để đánh giá toàn diện hơn về dữ liệu trước khi đi vào train | TV4 | TV2 | Must | trước Cổng 1 | Chưa làm |
 | B04 | Công cụ tinh chỉnh dùng chung cho B05–B08: chạy N bộ siêu tham số với một seed, chỉ đánh giá trên val, ghi lại từng lần thử và in bộ tốt nhất để chép vào config. Ngân sách theo `tuning_budget` (D12) | TV1 | Cả nhóm | Must | trước Cổng 1 | Chưa làm |
