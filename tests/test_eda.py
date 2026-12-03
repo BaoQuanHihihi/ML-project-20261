@@ -74,3 +74,71 @@ def test_missing_raw_file_reports_error(raw_project, monkeypatch, capsys):
 
     assert eda.main(["q1"]) == 1
     assert "không tồn tại" in capsys.readouterr().err
+
+
+def test_all_questions_run_end_to_end_on_raw_project(raw_project, monkeypatch, capsys):
+    monkeypatch.setattr(eda, "PROJECT_ROOT", raw_project)
+
+    assert eda.main([]) == 0
+
+    out = capsys.readouterr().out
+    for key in [f"Q{i}." for i in range(1, 9)]:
+        assert key in out
+    assert "Benign" in out and "ransomware" in out
+    assert "IPV4_SRC_ADDR" in out
+    assert "100.00%" in out  # IPV4_SRC_ADDR rò rỉ tuyệt đối trong fixture giả
+    assert "BỊ SẮP/GOM THEO LỚP" in out
+
+
+def test_q4_detects_conflicting_labels(raw_project, tmp_path, capsys):
+    raw_path = raw_project / "data" / "raw" / "raw.csv"
+    frame = pd.read_csv(raw_path)
+    conflict = frame.iloc[[0]].copy()
+    conflict["Attack"] = "ddos"
+    conflict["Label"] = 1
+    pd.concat([frame, conflict], ignore_index=True).to_csv(raw_path, index=False)
+
+    protocol = load_protocol(raw_project / "configs" / "protocol.yaml")
+    con = eda.load_raw(protocol, work_dir=tmp_path / "work", memory_limit="1GB")
+    try:
+        eda.q4_conflicting_labels(con)
+    finally:
+        con.close()
+
+    out = capsys.readouterr().out
+    assert "Benign | ddos" in out
+    assert "Số nhóm đặc trưng trùng nhưng khác nhãn: 1" in out
+
+
+def test_q5_detects_constant_and_extreme_columns(raw_project, tmp_path, capsys):
+    raw_path = raw_project / "data" / "raw" / "raw.csv"
+    frame = pd.read_csv(raw_path)
+    frame["CONST_COL"] = 7
+    frame.loc[0, "SRC_TO_DST_SECOND_BYTES"] = 1e200
+    frame.to_csv(raw_path, index=False)
+
+    protocol = load_protocol(raw_project / "configs" / "protocol.yaml")
+    con = eda.load_raw(protocol, work_dir=tmp_path / "work", memory_limit="1GB")
+    try:
+        eda.q5_data_quality(con)
+    finally:
+        con.close()
+
+    out = capsys.readouterr().out
+    assert "CONST_COL" in out
+    assert "SRC_TO_DST_SECOND_BYTES" in out
+
+
+def test_q6_computes_perfect_leakage_metrics(raw_project, tmp_path, capsys):
+    protocol = load_protocol(raw_project / "configs" / "protocol.yaml")
+    con = eda.load_raw(protocol, work_dir=tmp_path / "work", memory_limit="1GB")
+    try:
+        eda.q6_leak_columns(con)
+    finally:
+        con.close()
+
+    out = capsys.readouterr().out
+    # Trong conftest.py, mỗi lớp có đúng một địa chỉ IPV4_SRC_ADDR riêng
+    ipv4_line = next(line for line in out.splitlines() if "IPV4_SRC_ADDR" in line and "100.00%" in line)
+    assert "1.0000" in ipv4_line  # Theil U = 1.0000
+    assert "0.0000" in ipv4_line  # H(Y|X) = 0.0000
