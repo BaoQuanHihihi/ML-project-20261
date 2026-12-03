@@ -15,11 +15,11 @@ Cụ thể:
 | D06 | Thư viện viết MLP | Đã chốt |
 | D07 | Quy trình git | Đã chốt |
 | D08 | Cấu trúc dự án và cách tổ chức run | Đã chốt |
-| D09 | Kích thước mẫu (#1) | Chờ duyệt |
-| D10 | Cách chia tập và khử trùng lặp (#2) | Chờ duyệt (đã chốt một phần) |
-| D11 | Các cột loại bỏ vì nghi rò rỉ (#3) | Chờ duyệt |
+| D09 | Kích thước mẫu (#1) | Đã chốt |
+| D10 | Cách chia tập và khử trùng lặp (#2) | Đã chốt |
+| D11 | Các cột loại bỏ vì nghi rò rỉ (#3) | Đã chốt một phần (3 cột chờ B03) |
 | D12 | Số seed và ngân sách tinh chỉnh (#4) | Đã chốt |
-| D13 | Các câu hỏi giao thức nhỏ còn mở | Chờ duyệt (đã chốt một phần) |
+| D13 | Các câu hỏi giao thức nhỏ còn mở | Đã chốt (một mục phụ thuộc D11) |
 | D14 | Phạm vi MLP | Đã chốt |
 
 ---
@@ -141,7 +141,9 @@ Cụ thể:
 ---
 
 ## D09 — Kích thước mẫu (quyết định #1)
-**Trạng thái:** Chờ duyệt (chốt ở Cổng 1, sau khi có số liệu EDA — đã có bằng chứng B01 ngày 2026-11-26)
+**Trạng thái:** Đã chốt · 2026-12-03 (TV1 duyệt, dựa trên bằng chứng B01 ngày 2026-11-26)
+
+**Đã chốt:** `train_sampling: null` (không lấy mẫu). Dự phòng: nếu một lần fit RF trên toàn bộ train lâu hơn 15 phút thì quay lại phương án lấy mẫu bên dưới.
 
 **Bối cảnh:**
 - 16,9 triệu flow; máy 16 GB RAM; cần chạy 5 seed kèm tinh chỉnh.
@@ -168,7 +170,7 @@ Cụ thể:
 ---
 
 ## D10 — Cách chia tập và khử trùng lặp (quyết định #2)
-**Trạng thái:** Chờ duyệt (đã chốt một phần · 2026-11-24 · bổ sung bằng chứng B01 ngày 2026-11-26)
+**Trạng thái:** Đã chốt · 2026-12-03 (TV1 duyệt; phần đầu chốt 2026-11-24, bổ sung bằng chứng B01 ngày 2026-11-26)
 
 **Đã chốt:**
 - **Có** khử trùng lặp, làm sau khi bỏ cột và trước khi chia (`deduplicate: true`).
@@ -182,7 +184,7 @@ Cụ thể:
   - Kịch bản A: `backdoor` tổng **137** (train 82 / val **27** / test **28**), `ransomware` tổng **559** (train 335 / val **112** / test **112**), `mitm` tổng **7.646** (val 1.529 / test 1.529), `scanning` tổng **27.188** (val 5.438 / test 5.437).
   - Kịch bản B (bỏ thêm `DNS_QUERY_ID`, `MIN_TTL`, `MAX_TTL`): `backdoor` còn **122** (val **24** / test **25**), `ransomware` **559** (val 112 / test 112), `mitm` **3.590** (val 718 / test 718), `dos` giảm mạnh từ 278.171 xuống **7.833**.
 
-**Còn chờ (chốt ở Cổng 1):** tỷ lệ chia. **Đề xuất chốt `60/20/20`** (`{train: 0.6, val: 0.2, test: 0.2}`): vì sau khử trùng lặp `backdoor` chỉ còn 137 dòng và `ransomware` còn 559 dòng; nếu dùng 70/10/20 thì val chỉ còn ~14 dòng `backdoor` và ~56 dòng `ransomware`, quá ít để tinh chỉnh và chọn k ổn định.
+**Đã chốt thêm (2026-12-03):** tỷ lệ chia **`60/20/20`** (`{train: 0.6, val: 0.2, test: 0.2}`), vì sau khử trùng lặp `backdoor` chỉ còn 137 dòng và `ransomware` còn 559 dòng; nếu dùng 70/10/20 thì val chỉ còn ~14 dòng `backdoor` và ~56 dòng `ransomware`, quá ít để tinh chỉnh và chọn k ổn định.
 
 **Phương án đã loại:**
 - Chia theo thời gian: vì không có cột thời gian.
@@ -196,7 +198,7 @@ Cụ thể:
 ---
 
 ## D11 — Các cột loại bỏ vì nghi rò rỉ (quyết định #3)
-**Trạng thái:** Chờ duyệt (đã có bằng chứng B01 ngày 2026-11-26; chốt sau phép thử B03)
+**Trạng thái:** Đã chốt một phần · 2026-12-03 (TV1 duyệt 5 cột chắc chắn; 3 cột nghi ngờ chờ phép thử B03)
 
 **Bằng chứng từ B01 (Q1, Q4, Q6) trên 16.940.496 dòng (`H(Attack) = 2,4445 bit`):**
 
@@ -213,9 +215,9 @@ Cụ thể:
 
 - Khi chỉ bỏ 5 cột cơ bản (Kịch bản A): **0 dòng trùng đặc trưng khác nhãn**. Khi bỏ thêm `DNS_QUERY_ID`, `MIN_TTL`, `MAX_TTL` (Kịch bản B): phát sinh **5.291 nhóm (20.603 dòng sau khử trùng)** trùng đặc trưng nhưng khác nhãn (chủ yếu giữa `Benign`, `dos`, `injection`, `xss`) và `dos` giảm từ 278.171 xuống 7.833 dòng. Điều này cho thấy các cột nghi ngờ này (đặc biệt TTL) thực sự phân tách nhiều flow có hành vi NetFlow giống hệt nhau.
 
-**Đề xuất:**
+**Đã chốt:**
 - **Chắc chắn bỏ (5 cột):** `Label`, `IPV4_SRC_ADDR`, `IPV4_DST_ADDR`, `L4_SRC_PORT`, `L4_DST_PORT`.
-- **Chờ phép thử B03 (cây quyết định độ sâu ≤ 3) để chốt 3 cột nghi ngờ:** `DNS_QUERY_ID`, `MIN_TTL`, `MAX_TTL`. Đề xuất chạy B02 tạm với 5 cột cơ bản để B03 kiểm tra xem luật cây nông có bám vào `MIN_TTL`/`MAX_TTL`/`DNS_QUERY_ID` tạo rò rỉ hay không (đặc biệt lưu ý `DNS_QUERY_ID` là mã giao dịch ngẫu nhiên không có ý nghĩa hành vi, còn `MIN_TTL`/`MAX_TTL` có giá trị 71 và 234 chỉ xuất hiện ở `dos`).
+- **Còn chờ phép thử B03 (cây quyết định độ sâu ≤ 3) để chốt 3 cột nghi ngờ (TBD — cần duyệt sau B03):** `DNS_QUERY_ID`, `MIN_TTL`, `MAX_TTL`. Đề xuất chạy B02 tạm với 5 cột cơ bản để B03 kiểm tra xem luật cây nông có bám vào `MIN_TTL`/`MAX_TTL`/`DNS_QUERY_ID` tạo rò rỉ hay không (đặc biệt lưu ý `DNS_QUERY_ID` là mã giao dịch ngẫu nhiên không có ý nghĩa hành vi, còn `MIN_TTL`/`MAX_TTL` có giá trị 71 và 234 chỉ xuất hiện ở `dos`).
 
 **Lý do:**
 - IP và port là định danh máy hoặc phiên trong testbed, có Theil's U rất cao (0,35–0,55). Bài báo gốc cũng bỏ 4 cột này "to avoid learning bias towards attacking and victim end nodes".
@@ -244,7 +246,7 @@ Cụ thể:
 ---
 
 ## D13 — Các câu hỏi giao thức nhỏ còn mở
-**Trạng thái:** Chờ duyệt
+**Trạng thái:** Đã chốt · 2026-12-03 (TV1 duyệt; mục dòng trùng khác nhãn: Kịch bản B chỉ áp dụng nếu D11 bỏ thêm 3 cột)
 
 | Câu hỏi | Đề xuất |
 |---|---|
