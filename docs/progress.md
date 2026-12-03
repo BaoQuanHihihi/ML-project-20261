@@ -16,11 +16,11 @@ Trạng thái của từng mục nằm ở cột *Trạng thái* trong [`backlog
 | Mốc | Hạn | Mục backlog cần xong | Trạng thái |
 |---|---|---|---|
 | Cổng 1 — Khóa giao thức | 2026-12-06 (CN, cuối tuần 13) | B01–B03 | Chưa tới |
-| Cổng 2 — Phạm vi deep learning | 2026-12-16 (T4, giữa tuần 15) | B05–B08 | Chưa tới |
-| Cổng 3 — Mở tập test | 2026-12-23 (T4, giữa tuần 16) | B09–B14 (B15 làm tại cổng) | Chưa tới |
+| Cổng 2 — Phạm vi deep learning | 2026-12-11 (T6, cuối tuần 14) | B05–B08 | Chưa tới |
+| Cổng 3 — Mở tập test | 2026-12-17 (T5, giữa tuần 15) | B09–B14 (B15 làm tại cổng) | Chưa tới |
 | Xong báo cáo | 2026-12-31 (T5, tuần 17) | B15 | Chưa tới |
 
-Hạn nộp là 2026-12-31 (T5, tuần 17). Từ Cổng 3 tới hạn nộp còn 8 ngày, nhưng báo cáo vẫn nên viết dần ở mỗi cổng (biện pháp của R4 trong [`risks.md`](risks.md)).
+Hạn nộp là 2026-12-31 (T5, tuần 17). Từ Cổng 3 tới hạn nộp còn 14 ngày, nhưng báo cáo vẫn nên viết dần ở mỗi cổng (biện pháp của R4 trong [`risks.md`](risks.md)).
 
 ## Ba cổng quyết định
 

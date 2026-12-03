@@ -33,6 +33,9 @@ from src.protocol import (
 )
 
 ROW_ID_COLUMN = "row_id"
+# Số dòng gốc mà mỗi dòng đại diện (1 nếu không khử trùng lặp). KHÔNG phải đặc trưng: chỉ dùng làm trọng số.
+DUP_COUNT_COLUMN = "dup_count"
+METADATA_COLUMNS = (ROW_ID_COLUMN, DUP_COUNT_COLUMN)
 FOLD_COLUMN = "fold"
 FOLD_NAMES = ("train", "val", "test", "unused")
 FOLDS = FOLD_NAMES[:3]
@@ -115,9 +118,9 @@ def prepare_data(protocol: Protocol, *, overwrite: bool = False) -> dict[str, An
     _check_label_leakage(frame, features, target, len(class_names))
 
     rows_before = len(frame)
-    if cfg["deduplicate"]:
-        frame = frame.drop_duplicates(ignore_index=True)
+    frame, dup_count = _collapse_duplicates(frame, deduplicate=cfg["deduplicate"])
     conflicting = int(frame.duplicated(subset=features, keep=False).sum())
+    frame.insert(0, DUP_COUNT_COLUMN, dup_count)
     frame.insert(0, ROW_ID_COLUMN, np.arange(len(frame), dtype=np.int64))
 
     labels = frame[target].cat.codes.to_numpy()
@@ -140,6 +143,7 @@ def prepare_data(protocol: Protocol, *, overwrite: bool = False) -> dict[str, An
         "rows_before_dedup": rows_before,
         "rows_after_dedup": rows_after,
         "rows_with_conflicting_labels": conflicting,
+        "class_counts_before_dedup": _weighted_class_counts(labels, dup_count, class_names),
         "fold_counts": _fold_counts(labels, folds, class_names),
         "checksums": {
             "dataset_sha256": sha256_file(dataset_path),
@@ -150,6 +154,33 @@ def prepare_data(protocol: Protocol, *, overwrite: bool = False) -> dict[str, An
         json.dumps(summary, ensure_ascii=False, indent=2), encoding="utf-8"
     )
     return summary
+
+
+def _collapse_duplicates(frame: pd.DataFrame, *, deduplicate: bool) -> tuple[pd.DataFrame, np.ndarray]:
+    """Khử trùng lặp (giữ dòng xuất hiện đầu tiên, giữ nguyên thứ tự) và đếm số dòng gốc mỗi dòng đại diện.
+
+    Trả về (bảng, dup_count). Không khử trùng lặp thì giữ mọi dòng và dup_count = 1.
+    Tổng dup_count luôn bằng số dòng trước khi khử trùng lặp.
+    """
+    if not deduplicate:
+        return frame, np.ones(len(frame), dtype=np.int64)
+    group_ids = (
+        frame.groupby(list(frame.columns), sort=False, observed=True, dropna=False).ngroup().to_numpy()
+    )
+    counts = np.bincount(group_ids)
+    first_rows = np.sort(np.unique(group_ids, return_index=True)[1])
+    dup_count = counts[group_ids[first_rows]].astype(np.int64)
+    if int(dup_count.sum()) != len(frame):
+        raise RuntimeError("Đếm dòng trùng bị sai: tổng dup_count khác số dòng trước khi khử trùng lặp.")
+    return frame.iloc[first_rows].reset_index(drop=True), dup_count
+
+
+def _weighted_class_counts(
+    labels: np.ndarray, weights: np.ndarray, class_names: tuple[str, ...]
+) -> dict[str, int]:
+    """Số dòng của từng lớp trước khi khử trùng lặp (tổng dup_count theo lớp)."""
+    totals = np.bincount(labels, weights=weights, minlength=len(class_names))
+    return {name: int(round(total)) for name, total in zip(class_names, totals)}
 
 
 def validate_class_names(class_names: Any) -> tuple[str, ...]:
@@ -361,7 +392,7 @@ def load_split(
 
     split = pd.read_parquet(protocol.resolve(data["split_file"]))
     fold_codes = _validated_fold_codes(split)
-    all_features = [c for c in pq.read_schema(dataset_path).names if c not in (ROW_ID_COLUMN, target)]
+    all_features = [c for c in pq.read_schema(dataset_path).names if c not in (*METADATA_COLUMNS, target)]
     features = _select_features(all_features, columns)
 
     table = pq.read_table(dataset_path, columns=[ROW_ID_COLUMN, *features, target], memory_map=True)
