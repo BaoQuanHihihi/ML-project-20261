@@ -58,8 +58,44 @@ def test_prepare_drops_columns_and_removes_duplicates(raw_project):
     assert not set(DROP_COLUMNS) & set(dataset.columns)
     assert result["rows_before_dedup"] > result["rows_after_dedup"]
     assert result["rows_after_dedup"] == sum(ROWS_PER_CLASS.values())
-    feature_cols = [c for c in dataset.columns if c != "row_id"]
+    feature_cols = [c for c in dataset.columns if c not in ("row_id", "dup_count")]
     assert not dataset.duplicated(subset=feature_cols).any()
+
+
+def test_prepare_dup_count_matches_number_of_raw_rows_merged_into_each_row(raw_project):
+    raw = make_raw_frame()
+    prepare_data(_protocol(raw_project))
+    dataset, _ = _read_outputs(raw_project)
+
+    kept = raw.drop(columns=DROP_COLUMNS)
+    expected = kept.groupby(list(kept.columns), sort=False).size().to_numpy()
+
+    assert list(dataset.columns).count("dup_count") == 1
+    assert dataset["dup_count"].to_numpy().tolist() == expected.tolist()
+    assert dataset["dup_count"].min() >= 1 and dataset["dup_count"].max() > 1
+
+
+def test_prepare_dup_count_sums_to_raw_rows_and_class_counts_before_dedup(raw_project):
+    raw = make_raw_frame()
+    result = prepare_data(_protocol(raw_project))
+    dataset, _ = _read_outputs(raw_project)
+
+    assert int(dataset["dup_count"].sum()) == result["rows_before_dedup"] == len(raw)
+    by_class = dataset.groupby("Attack", observed=True)["dup_count"].sum()
+    assert result["class_counts_before_dedup"] == {
+        name: int(by_class[name]) for name in CLASS_NAMES
+    }
+    assert result["class_counts_before_dedup"] == raw["Attack"].value_counts().to_dict()
+
+
+def test_prepare_without_deduplicate_keeps_every_row_with_dup_count_one(raw_project):
+    update_protocol(raw_project, deduplicate=False)
+
+    result = prepare_data(_protocol(raw_project))
+    dataset, _ = _read_outputs(raw_project)
+
+    assert result["rows_after_dedup"] == result["rows_before_dedup"] == len(make_raw_frame())
+    assert (dataset["dup_count"] == 1).all()
 
 
 def test_prepare_folds_are_disjoint_and_cover_every_row(raw_project):
@@ -212,6 +248,15 @@ def test_load_split_returns_train_val_and_hides_test(ready_project):
     assert len(split.X_val) == len(split.y_val) > 0
     assert "Attack" not in split.X_train.columns and "row_id" not in split.X_train.columns
     assert set(np.unique(split.y_train)) == {0, 1, 2}
+
+
+def test_load_split_never_exposes_dup_count_as_a_feature(ready_project):
+    split = load_split(_protocol(ready_project), include_test=False)
+
+    assert "dup_count" not in split.feature_names
+    assert "dup_count" not in split.X_train.columns and "dup_count" not in split.X_val.columns
+    with pytest.raises(ProtocolError, match="dup_count"):
+        load_split(_protocol(ready_project), columns=["dup_count"])
 
 
 def test_load_split_refuses_test_while_locked(ready_project):

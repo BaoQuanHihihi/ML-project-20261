@@ -28,7 +28,7 @@ Giao thức gồm dataset, cách chia tập, thước đo và các cột bị lo
 | Nguồn | https://www.cyber.uq.edu.au/project/machine-learning-based-nids-datasets |
 | Quy mô | 16.940.496 flow, 43 đặc trưng NetFlow + 2 cột nhãn (nhãn nhị phân và loại tấn công); CSV 2,68 GB, hơi lệch so với bài báo ghi khoảng 2,47 GB |
 | File gốc | `data/raw/NF-ToN-IoT-v2.csv`, SHA-256 `7751fb955ca50a2c113ec455eddd39ca23fcfa99eb1ab488c4526c43c2a20081` |
-| Dữ liệu đã xử lý | `data/processed/`; 2.477.944 dòng, 39 đặc trưng. SHA-256 `dataset.parquet` = `d92ca64b0d939b4ad8b4f260a9d0613a1b6680cac4a64f20d78c5a13b5008401`, `split.parquet` = `027fea4384728986195d23814be3be52c2e9e3928b3b907d9f66ec8ece2becb0` (giao thức tạm, bỏ 5 cột; sẽ đổi nếu B03 chốt bỏ thêm cột) |
+| Dữ liệu đã xử lý | `data/processed/`; 2.477.944 dòng, 39 đặc trưng + `row_id` + `dup_count` (không phải đặc trưng, xem §4). SHA-256 `dataset.parquet` = `caea116b0957f2f31cb388da22bb845e49a5a7b44fbbfde2a109382175e57474`, `split.parquet` = `027fea4384728986195d23814be3be52c2e9e3928b3b907d9f66ec8ece2becb0` (giao thức tạm, bỏ 5 cột; sẽ đổi nếu B03 chốt bỏ thêm cột) |
 | Nơi chia sẻ | Drive chung (`shared_drive_url`) |
 
 Phân bố lớp theo bài báo. Đã đối chiếu với CSV: số liệu khớp từng lớp. Tên lớp trong CSV viết thường, trừ `Benign`.
@@ -60,7 +60,7 @@ Lệnh `python -m src.data prepare`, thứ tự cố định như sau:
 1. Kiểm tra checksum file gốc.
 2. Bỏ cột theo `drop_columns`.
 3. **Chặn rò rỉ nhãn:** còn cột nào suy ra trực tiếp từ nhãn (mỗi lớp chỉ có một giá trị, ví dụ quên bỏ `Label`) thì `prepare` dừng và báo lỗi.
-4. Khử trùng lặp nếu `deduplicate: true`. Số dòng trùng đặc trưng nhưng khác nhãn được ghi vào `prepare_summary.json` (`rows_with_conflicting_labels`).
+4. Khử trùng lặp nếu `deduplicate: true`, giữ dòng xuất hiện đầu tiên. Mỗi dòng giữ lại mang cột `dup_count` = số dòng gốc nó đại diện (bằng 1 nếu không khử trùng lặp), nên tổng `dup_count` luôn bằng số dòng gốc và `prepare_summary.json` ghi `class_counts_before_dedup` (số dòng gốc từng lớp). `dup_count` **không phải đặc trưng**: `load_split()` loại nó khỏi `X`, chỉ dùng làm trọng số khi muốn mô phỏng dữ liệu chưa khử trùng lặp. Số dòng trùng đặc trưng nhưng khác nhãn được ghi vào `prepare_summary.json` (`rows_with_conflicting_labels`).
 5. Chia tập ngẫu nhiên, phân tầng theo nhãn (mục 6).
 6. Lấy mẫu **chỉ tập train** (mục 7). Dòng train không được chọn ghi là `unused`.
 7. Ghi `dataset.parquet` và `split.parquet`, in checksum để ghi vào giao thức.

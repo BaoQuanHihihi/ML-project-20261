@@ -50,7 +50,7 @@ train_sampling: null
 # Dán checksum vào sau khi chạy `python -m src.data prepare`
 processed:
   dataset_file: data/processed/dataset.parquet
-  dataset_sha256: "d92ca64b0d939b4ad8b4f260a9d0613a1b6680cac4a64f20d78c5a13b5008401"
+  dataset_sha256: "caea116b0957f2f31cb388da22bb845e49a5a7b44fbbfde2a109382175e57474"
   split_file: data/processed/split.parquet
   split_sha256: "027fea4384728986195d23814be3be52c2e9e3928b3b907d9f66ec8ece2becb0"
 
