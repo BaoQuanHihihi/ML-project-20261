@@ -28,7 +28,7 @@ Giao thức gồm dataset, cách chia tập, thước đo và các cột bị lo
 | Nguồn | https://www.cyber.uq.edu.au/project/machine-learning-based-nids-datasets |
 | Quy mô | 16.940.496 flow, 43 đặc trưng NetFlow + 2 cột nhãn (nhãn nhị phân và loại tấn công); CSV 2,68 GB, hơi lệch so với bài báo ghi khoảng 2,47 GB |
 | File gốc | `data/raw/NF-ToN-IoT-v2.csv`, SHA-256 `7751fb955ca50a2c113ec455eddd39ca23fcfa99eb1ab488c4526c43c2a20081` |
-| Dữ liệu đã xử lý | `data/processed/`; checksum: TBD (điền sau khi chạy `prepare`) |
+| Dữ liệu đã xử lý | `data/processed/`; 2.477.944 dòng, 39 đặc trưng. SHA-256 `dataset.parquet` = `d92ca64b0d939b4ad8b4f260a9d0613a1b6680cac4a64f20d78c5a13b5008401`, `split.parquet` = `027fea4384728986195d23814be3be52c2e9e3928b3b907d9f66ec8ece2becb0` (giao thức tạm, bỏ 5 cột; sẽ đổi nếu B03 chốt bỏ thêm cột) |
 | Nơi chia sẻ | Drive chung (`shared_drive_url`) |
 
 Phân bố lớp theo bài báo. Đã đối chiếu với CSV: số liệu khớp từng lớp. Tên lớp trong CSV viết thường, trừ `Benign`.

@@ -6,7 +6,6 @@ File này mô tả **cách làm**: một mục backlog đi từ lúc nhận đ�
 
 1. Cài môi trường theo mục *Cài đặt* trong [README](../README.md#cài-đặt).
 2. **Không tự chạy `prepare`.** Tải `dataset.parquet` và `split.parquet` từ Drive chung (`shared_drive_url` trong `configs/protocol.yaml`) và đặt vào `data/processed/`. `prepare` chỉ chạy một lần (backlog B02), để mọi người dùng đúng một bộ dữ liệu có checksum.
-3. RAM khi chạy `prepare` (cho người làm B02): `prepare` đọc CSV theo khúc và ép kiểu số xuống kiểu nhỏ nhất. Đo trên 1 triệu dòng tổng hợp, mỗi bước dùng tối đa khoảng **2,5 lần** kích thước bảng sau khi ép kiểu. Chưa đo trên dữ liệu thật (16,9 triệu dòng): chạy trên máy ≥ 16 GB RAM, đóng bớt ứng dụng khác, rồi ghi con số thực tế vào B02.
 
 Trong code, mọi mô hình lấy dữ liệu qua `src.data.load_split()`, tính thước đo qua `src.evaluate.evaluate()`, và **bắt buộc** chạy qua `src.experiment` (không chạy mô hình bằng cách khác). Khi giao thức hoặc config còn `TBD`, script từ chối chạy và liệt kê những trường cần chốt.
 
