@@ -9,7 +9,7 @@
 
 | ID | Rủi ro | Dấu hiệu sớm | Biện pháp | Người theo dõi | Trạng thái |
 |---|---|---|---|---|---|
-| R1 | Phát hiện rò rỉ dữ liệu muộn | macro-F1 gần 1 bất thường; cây độ sâu ≤ 3 đã rất tốt; đặc trưng SHAP đứng đầu là định danh (IP, port, mã ngẫu nhiên) | EDA và phép thử cây (B03) làm **trước** Cổng 1; khử trùng lặp; bỏ cột định danh; test khóa tới Cổng 3; `load_split()` kiểm tra checksum | TV4 | Đang theo dõi |
+| R1 | Phát hiện rò rỉ dữ liệu muộn | Cây nông dùng cột định danh hoặc điểm của một lớp giảm mạnh khi loại cột nghi vấn. Đặc trưng SHAP đứng đầu là định danh (IP, port, mã ngẫu nhiên) | EDA và phép thử cây (B03) làm **trước** Cổng 1; khử trùng lặp; bỏ cột định danh; test khóa tới Cổng 3; `load_split()` kiểm tra checksum | TV4 | Đang theo dõi |
 | R2 | Phạm vi deep learning phình ra | MLP chiếm phần lớn thời gian; có đề xuất kiến trúc mới | Chỉ làm MLP cơ bản (D14 trong `decisions.md`); CNN/LSTM thuộc nhóm Won't | TV1 | Đang theo dõi |
 | R3 | Dồn việc vào một người | Một người giữ nhiều mục "Đang làm"; người khác phải chờ | Mỗi mục có một người phụ trách và một người đọc lại khác nhau; xem lại phân công mỗi tuần | TV1 | Đang theo dõi |
 | R4 | Dồn viết báo cáo vào cuối | Experiment log thiếu diễn giải; `decisions.md` không cập nhật | Viết diễn giải ngay khi run xong (Definition of Done); mỗi cổng kèm bản nháp một phần báo cáo | TV1 | Đang theo dõi |
