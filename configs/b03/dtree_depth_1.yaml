@@ -1,0 +1,5 @@
+# B03 — Độ sâu 1, giữ toàn bộ đặc trưng của B02.
+model: dtree
+features: all
+params:
+  max_depth: 1

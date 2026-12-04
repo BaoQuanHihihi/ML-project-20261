@@ -17,7 +17,7 @@ Cụ thể:
 | D08 | Cấu trúc dự án và cách tổ chức run | Đã chốt |
 | D09 | Kích thước mẫu (#1) | Đã chốt |
 | D10 | Cách chia tập và khử trùng lặp (#2) | Đã chốt |
-| D11 | Các cột loại bỏ vì nghi rò rỉ (#3) | Đã chốt một phần (3 cột chờ B03) |
+| D11 | Các cột loại bỏ vì nghi rò rỉ (#3) | Đã chốt một phần (có kết quả B03, chờ đọc lại và duyệt) |
 | D12 | Số seed và ngân sách tinh chỉnh (#4) | Đã chốt |
 | D13 | Các câu hỏi giao thức nhỏ còn mở | Đã chốt (một mục phụ thuộc D11) |
 | D14 | Phạm vi MLP | Đã chốt |
@@ -198,7 +198,7 @@ Cụ thể:
 ---
 
 ## D11 — Các cột loại bỏ vì nghi rò rỉ (quyết định #3)
-**Trạng thái:** Đã chốt một phần · 2026-12-03 (TV1 duyệt 5 cột chắc chắn; 3 cột nghi ngờ chờ phép thử B03)
+**Trạng thái:** Đã chốt một phần · TV1 duyệt 5 cột ngày 2026-12-03. Kết quả B03 ngày 2026-12-04 chờ TV2 đọc lại và nhóm duyệt đề xuất.
 
 **Bằng chứng từ B01 (Q1, Q4, Q6) trên 16.940.496 dòng (`H(Attack) = 2,4445 bit`):**
 
@@ -217,12 +217,31 @@ Cụ thể:
 
 **Đã chốt:**
 - **Chắc chắn bỏ (5 cột):** `Label`, `IPV4_SRC_ADDR`, `IPV4_DST_ADDR`, `L4_SRC_PORT`, `L4_DST_PORT`.
-- **Còn chờ phép thử B03 (cây quyết định độ sâu ≤ 3) để chốt 3 cột nghi ngờ (TBD — cần duyệt sau B03):** `DNS_QUERY_ID`, `MIN_TTL`, `MAX_TTL`. Đề xuất chạy B02 tạm với 5 cột cơ bản để B03 kiểm tra xem luật cây nông có bám vào `MIN_TTL`/`MAX_TTL`/`DNS_QUERY_ID` tạo rò rỉ hay không (đặc biệt lưu ý `DNS_QUERY_ID` là mã giao dịch ngẫu nhiên không có ý nghĩa hành vi, còn `MIN_TTL`/`MAX_TTL` có giá trị 71 và 234 chỉ xuất hiện ở `dos`).
+- **Chờ nhóm duyệt đề xuất sau B03.** Ba cột đang xét là `DNS_QUERY_ID`, `MIN_TTL` và `MAX_TTL`.
 
 **Lý do:**
 - IP và port là định danh máy hoặc phiên trong testbed, có Theil's U rất cao (0,35–0,55). Bài báo gốc cũng bỏ 4 cột này "to avoid learning bias towards attacking and victim end nodes".
 - `DNS_QUERY_ID` là mã giao dịch ngẫu nhiên.
 - TTL có dấu hiệu "dấu vân tay" máy/công cụ tấn công (nhất là lớp `dos`), cần đối chiếu định lượng với B03 trước khi chốt.
+
+### Bằng chứng B03 ngày 2026-12-04
+
+Sáu cấu hình chạy qua `src.experiment` từ commit `95e662a` với seed 0–4, dùng cùng dữ liệu và split B02 đã kiểm tra SHA-256. Train có 1.486.766 dòng, val có 495.589 dòng. Các lượt bỏ cột dùng danh sách đặc trưng trong `configs/b03/` trên đúng các dòng train/val của lượt gốc. Mọi lượt đều chấm trên val. [Run ID và diễn giải](experiment_log.md)
+
+| Cấu hình | Số đặc trưng | Macro-F1 val (mean ± std) | Recall `dos` |
+|---|---:|---:|---:|
+| Độ sâu 1, đủ cột | 39 | 0,1203 ± 0,0000 | 0,00% |
+| Độ sâu 2, đủ cột | 39 | 0,1951 ± 0,0000 | 0,00% |
+| Độ sâu 3, đủ cột | 39 | 0,2820 ± 0,0000 | 57,73% |
+| Độ sâu 3, bỏ `DNS_QUERY_ID` | 38 | 0,2820 ± 0,0000 | 57,73% |
+| Độ sâu 3, bỏ `MIN_TTL` và `MAX_TTL` | 37 | 0,2820 ± 0,0000 | 57,73% |
+| Độ sâu 3, bỏ cả ba cột | 36 | 0,2820 ± 0,0000 | 57,73% |
+
+- Dòng tham chiếu lớp đa số đạt macro-F1 0,0556. Cây sâu 3 dự đoán bốn lớp gồm `Benign`, `xss`, `ddos` và `dos`. Cây sâu tối đa 3 chỉ có tối đa 8 lá và dự đoán tối đa 8 nhãn, nên macro-F1 trên 10 lớp có trần 0,80.
+- Nút đầu dùng `SRC_TO_DST_SECOND_BYTES` trên thang `log1p` với ngưỡng 4,241301. Các nút còn lại dùng tốc độ byte, độ dài gói, cửa sổ TCP, throughput và số gói theo khoảng kích thước. Ba lượt bỏ cột có cùng biến chia, ngưỡng, cấu trúc, phân bố nhãn ở các lá và confusion matrix như lượt đủ 39 cột ở từng seed. Luật chi tiết nằm trong `seed_<n>/tree_rules.txt` của mỗi run.
+- Kiểm tra trực tiếp trên val cho thấy 258/260 dòng có `MIN_TTL` hoặc `MAX_TTL` bằng 71 hoặc 234 thuộc `dos`. Các dòng này chỉ chiếm 258/55.634 mẫu `dos` (0,46%). Đây là dấu hiệu tập trung vào một nhóm nhỏ trong split hiện tại. Giá trị `DNS_QUERY_ID=53421` cũng gắn với `Benign` ở 3.095/3.097 dòng val, phù hợp với dấu hiệu B01.
+
+**Đề xuất để nhóm duyệt.** Bỏ `DNS_QUERY_ID` vì đây là mã giao dịch và cây B03 giữ nguyên kết quả khi bỏ cột. Tạm giữ `MIN_TTL` và `MAX_TTL` vì B03 chưa thấy cây nông dựa vào chúng. Hai dấu hiệu trên xuất phát từ cùng testbed và split ngẫu nhiên, nên cần bằng chứng từ một đợt thu thập độc lập nếu muốn kết luận về khả năng tổng quát hóa. Nếu nhóm duyệt bỏ cột, cập nhật `drop_columns` rồi chạy lại B02 và B03. So sánh trên cùng split ở đây đo tác động của việc bỏ đặc trưng. Lần `prepare` mới có thể thay đổi cả số dòng sau khử trùng lặp và thành phần các tập. [Điều kiện Cổng 1](progress.md#cổng-1--khóa-giao-thức)
 
 ---
 
@@ -252,7 +271,7 @@ Cụ thể:
 |---|---|
 | Ở Cổng 3, có gộp train + val để train lại trước khi chạy test không? | **Đã chốt: không gộp.** Mô hình cuối vẫn train trên train, chấm trên test (đúng như `--test` đang làm). Lý do: LightGBM và MLP cần val để dừng sớm; val không được lấy mẫu nên gộp vào sẽ thêm khoảng 3 triệu dòng, phá cách lấy mẫu của D09; không phải sửa code |
 | Xử lý thế nào với các dòng trùng đặc trưng nhưng khác nhãn? | **Bằng chứng B01 (Q4):** Kịch bản A (bỏ 5 cột cơ bản) có **0 dòng xung đột** (không cần xử lý thêm). Kịch bản B (bỏ thêm `DNS_QUERY_ID`, `MIN_TTL`, `MAX_TTL`) có **5.291 nhóm / 20.603 dòng sau khử trùng** xung đột (1,97% bảng sau dedup, chủ yếu giữa `Benign`, `dos`, `injection`, `xss`). Nếu Cổng 1 chốt Kịch bản B, đề xuất giữ nguyên như `src/data.py` đang làm (khử trùng lặp theo `(đặc trưng, nhãn)` và ghi nhận tỷ lệ xung đột ~2% trong báo cáo như nhiễu Bayes tự nhiên khi không dùng IP/port/TTL) hoặc bỏ nhóm xung đột; cần nhóm duyệt ở Cổng 1 |
-| Xử lý thế nào với giá trị cực lớn (tới khoảng 10³⁰⁴) ở `SRC_TO_DST_SECOND_BYTES` và `DST_TO_SRC_SECOND_BYTES`? | **Đã chốt (2026-11-24):** chỉ với LR và MLP, trong `fit()`: biến đổi `log1p`, rồi cắt ở phân vị 99,9 tính trên train, sau đó mới chuẩn hóa. Mô hình cây không cần xử lý (cây chỉ dùng thứ tự giá trị). `prepare` không sửa dữ liệu |
+| Xử lý thế nào với giá trị cực lớn (tới khoảng 10³⁰⁴) ở `SRC_TO_DST_SECOND_BYTES` và `DST_TO_SRC_SECOND_BYTES`? | Với LR và MLP, giữ quy tắc đã chốt ngày 2026-11-24. Dùng `log1p`, cắt ở phân vị 99,9 tính trên train rồi chuẩn hóa. B03 xác nhận cả hai cột có giá trị vượt miền `float32` trong train và val. Cây scikit-learn chuyển đầu vào sang kiểu này nên pipeline B03 áp dụng `log1p` cho hai cột trước khi fit và predict. Parquet B02 giữ nguyên. [DecisionTreeClassifier](https://scikit-learn.org/1.9/modules/generated/sklearn.tree.DecisionTreeClassifier.html#sklearn.tree.DecisionTreeClassifier.fit) |
 | Độ lệch chuẩn qua các seed tính kiểu gì? | Độ lệch chuẩn mẫu (ddof = 1); code đang tính theo cách này |
 | Khi chọn top-k đặc trưng bằng TreeSHAP (B10), chọn k thế nào? | **Đã chốt:** không đặt ngưỡng giảm macro-F1 cố định. Vẽ biểu đồ macro-F1 trên val (mean ± std qua các seed) theo số đặc trưng k; nhóm xem biểu đồ rồi chọn k phù hợp và ghi lý do vào một mục mới trong file này. Chỉ dùng train/val, test vẫn khóa |
 
