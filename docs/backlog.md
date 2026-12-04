@@ -19,7 +19,7 @@ Khi thiếu thời gian, bỏ Could trước rồi mới tới Should; Must khô
 |---|---|---|---|---|---|---|
 | B01 | EDA để chốt giao thức. Câu hỏi chi tiết nằm trong `src/eda.py` (Q1–Q8): tên cột nhãn và tên lớp, phân bố lớp, dòng trùng lặp, dòng trùng nhưng khác nhãn, có cột thời gian không, mức độ "chỉ ra lớp" của các cột nghi rò rỉ | TV2 | TV1 | Must | trước Cổng 1 | Xong |
 | B02 | Chạy `prepare` với giao thức tạm, ghi checksum, đưa file parquet lên Drive chung | TV1 | TV2 | Must | trước Cổng 1 | Xong |
-| B03 | **Phép thử rò rỉ:** đo macro-F1 và recall từng lớp trên val với cây quyết định độ sâu 1–3. Đọc luật cây và so sánh khi lần lượt bỏ `DNS_QUERY_ID`, cặp TTL và cả ba cột trên cùng split B02 để đề xuất chốt D11 | TV4 | TV2 | Must | trước Cổng 1 | Đang làm |
+| B03 | **Phép thử rò rỉ:** đo macro-F1 và recall từng lớp trên val với cây quyết định độ sâu 1–3. Đọc luật cây và so sánh khi lần lượt bỏ `DNS_QUERY_ID`, cặp TTL và cả ba cột trên cùng split B02 để đề xuất chốt D11 | TV4 | TV2 | Must | trước Cổng 1 | Chờ đọc lại |
 | B04 | Công cụ tinh chỉnh dùng chung cho B05–B08: chạy N bộ siêu tham số với một seed, chỉ đánh giá trên val, ghi lại từng lần thử và in bộ tốt nhất để chép vào config. Ngân sách theo `tuning_budget` (D12) | TV1 | Cả nhóm | Must | trước Cổng 1 | Chưa làm |
 | B05 | Logistic regression trên toàn bộ đặc trưng đạt macro-F1 bao nhiêu (mức sàn của mô hình tuyến tính)? | TV2 | TV4 | Must | sau Cổng 1 | Chưa làm |
 | B06 | Random Forest trên toàn bộ đặc trưng: macro-F1, recall lớp hiếm, thời gian? | TV3 | TV1 | Must | sau Cổng 1 | Chưa làm |
