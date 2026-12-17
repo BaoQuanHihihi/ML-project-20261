@@ -9,6 +9,8 @@ Cách điền từng cột:
 - **Diễn giải:** một câu nói kết quả xác nhận hay bác bỏ giả thuyết, và giải thích vì sao.
 - **Người đọc lại:** người khác người chạy (theo Definition of Done trong [`workflow.md`](workflow.md) §4).
 
+Các dòng ngày 2026-12-04 chạy trên B02 cũ (39 đặc trưng, chưa sửa lỗi nProbe), **không so sánh được** với các run từ 2026-12-17 (B02 chạy lại theo D11, D15).
+
 | Run ID | Ngày | Giả thuyết | Kết quả | Diễn giải | Người chạy | Người đọc lại |
 |---|---|---|---|---|---|---|
 | `20261204-0804_dtree_95e662a` | 2026-12-04 | B03 · Cây sâu 1 có thể dùng cột nghi vấn ngay ở nút gốc | Val macro-F1 0,1203 ± 0,0000 · recall `dos` 0% | Nút gốc dùng `SRC_TO_DST_SECOND_BYTES` và cây dự đoán hai lớp | Codex | Chờ TV2 |
@@ -17,3 +19,10 @@ Cách điền từng cột:
 | `20261204-0805_dtree_95e662a_2` | 2026-12-04 | B03 · Bỏ `DNS_QUERY_ID` có thể làm đổi luật cây hoặc điểm val | Val macro-F1 0,2820 ± 0,0000 · recall `dos` 57,73% | Luật chia và confusion matrix giống lượt 39 đặc trưng ở cả 5 seed | Codex | Chờ TV2 |
 | `20261204-0805_dtree_95e662a_3` | 2026-12-04 | B03 · Bỏ cặp TTL có thể làm giảm recall `dos` | Val macro-F1 0,2820 ± 0,0000 · recall `dos` 57,73% | Luật chia và confusion matrix giống lượt 39 đặc trưng ở cả 5 seed | Codex | Chờ TV2 |
 | `20261204-0806_dtree_95e662a` | 2026-12-04 | B03 · Bỏ cả ba cột có thể làm giảm macro-F1 | Val macro-F1 0,2820 ± 0,0000 · recall `dos` 57,73% | Cây sâu 3 giữ nguyên luật chia, phân bố nhãn ở các lá và confusion matrix | Codex | Chờ TV2 |
+| `20261217-2124_dtree_f186be9` | 2026-12-17 | B03 · Cây sâu 1 trên dữ liệu mới có thể dùng cột nghi vấn ở nút gốc | Val macro-F1 0,1235 ± 0,0000 · dự đoán 2 lớp (`Benign`, `ddos`) | Nút gốc là `TCP_WIN_MAX_IN ≤ 29197`; không dùng TTL. Không có dấu hiệu rò rỉ | TV4 (Claude Code) | Chờ TV2 |
+| `20261217-2125_dtree_f186be9` | 2026-12-17 | B03 · Cây sâu 2 tăng số lớp dự đoán được | Val macro-F1 0,2072 ± 0,0000 · thêm `xss` (recall 92,9%) | Dùng `TCP_WIN_MAX_IN` và `NUM_PKTS_128_TO_256_BYTES`; điểm thấp, không có cột nào tự tách gần trọn lớp | TV4 (Claude Code) | Chờ TV2 |
+| `20261217-2125_dtree_f186be9_2` | 2026-12-17 | B03 · Cây sâu 3, đủ 33 đặc trưng: macro-F1 gần 1 thì có rò rỉ | Val macro-F1 0,2989 ± 0,0000 · recall `password` 73,7%, `dos`/lớp hiếm 0% | Bác bỏ rò rỉ mạnh: điểm xa trần 0,80 của cây 8 lá; luật dùng cửa sổ TCP, cờ TCP, kích thước gói, throughput | TV4 (Claude Code) | Chờ TV2 |
+| `20261217-2126_dtree_f186be9` | 2026-12-17 | B03 · Bỏ `MIN_TTL`, `MAX_TTL` có thể đổi luật cây sâu 3 | Val macro-F1 0,2989 ± 0,0000 · giống hệt lượt đủ cột | Cây sâu 3 không dùng TTL nên bỏ TTL không đổi gì (cùng luật, ngưỡng ở cả 5 seed) | TV4 (Claude Code) | Chờ TV2 |
+| `20261217-2126_dtree_f186be9_2` | 2026-12-17 | B03 · Cân bằng trọng số lớp: cây nông có tách gần trọn lớp hiếm không | Val macro-F1 0,2138 ± 0,0000 · recall `password` 98,9%, `dos` 71,8%, `backdoor` 68,0%, `mitm` 62,5%, `ransomware` 2,7% | Lớp hiếm tách được một phần nhưng không lớp nào gần 100%; `MIN_TTL > 126` (TTL Windows) gom phần lớn `backdoor` | TV4 (Claude Code) | Chờ TV2 |
+| `20261217-2126_dtree_f186be9_3` | 2026-12-17 | B03 · Cân bằng trọng số, bỏ TTL: recall lớp hiếm có giảm không | Val macro-F1 0,2137 ± 0,0000 · `backdoor` 56,0% (14/25 dòng val, so với 17/25) | `L7_PROTO` thay chỗ `MIN_TTL`, các lớp khác gần như không đổi; TTL chỉ đóng góp ít cho `backdoor` | TV4 (Claude Code) | Chờ TV2 |
+| `20261217-2127_leakage_f186be9` | 2026-12-17 | B03 · Chẩn đoán bổ sung (`python -m src.leakage`, train/val): có cột đơn lẻ hay giá trị 'dấu vân tay' nào quá mạnh không | Cột đơn tốt nhất: macro-F1 val 0,29 (`TCP_WIN_MAX_OUT`); 17,8% dòng `dos` train có TTL 71/234, cũng chính là các dòng có `TCP_WIN_MAX_IN` 74/1641; `mitm` lệch quy tắc throughput ở 41,0% dòng train (lớp khác ≤ 8,7%) | Không có cột rò rỉ nhãn; có dấu vân tay công cụ/máy tấn công (TTL, cửa sổ TCP) và dấu vết lỗi nProbe ở `mitm`, cần theo dõi ở B10, B13 | TV4 (Claude Code) | Chờ TV2 |
