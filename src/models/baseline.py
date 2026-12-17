@@ -16,8 +16,8 @@ class LogisticRegressionModel(ModelSkeleton):
     """Logistic regression đa lớp.
 
     Cần cài đặt:
-    - Pipeline(log1p + cắt phân vị 99,9 cho hai cột *_SECOND_BYTES (D13) → StandardScaler
-      → LogisticRegression), mọi bước chỉ fit trên X_train.
+    - Pipeline(StandardScaler → LogisticRegression), mọi bước chỉ fit trên X_train. Hai cột *_SECOND_BYTES
+      đã bỏ ở prepare (D15); có log1p cho các cột đuôi dài còn lại không: TBD — cần duyệt (D15).
     - random_state = seed; siêu tham số từ configs/logreg.yaml.
     - save(): joblib.dump(pipeline, out_dir / "model.joblib").
     """

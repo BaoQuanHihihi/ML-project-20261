@@ -24,12 +24,24 @@ target: Attack
 # Đã chốt: theo số dòng GỐC (trước khử trùng lặp) giảm dần. Không đổi lại sau khi khử trùng lặp.
 class_names: [Benign, scanning, xss, ddos, password, dos, injection, backdoor, mitm, ransomware]
 
-# Quyết định #3 (D11). Đã chốt 5 cột chắc chắn bỏ (giao thức TẠM cho B02/B03):
-#   Label (nhãn nhị phân), IPV4_SRC_ADDR, IPV4_DST_ADDR, L4_SRC_PORT, L4_DST_PORT
-# Còn chờ phép thử B03 mới chốt có bỏ thêm hay không (TBD — cần duyệt):
-#   DNS_QUERY_ID, MIN_TTL, MAX_TTL
-# Nếu B03 quyết định bỏ thêm thì sửa danh sách này, rồi chạy lại B02 và B03 (progress.md, Cổng 1).
-drop_columns: [Label, IPV4_SRC_ADDR, IPV4_DST_ADDR, L4_SRC_PORT, L4_DST_PORT]
+# Quyết định #3 (D11) và D15. Đã chốt (2026-12-17, TV1 duyệt):
+#   - Định danh và nhãn nhị phân (D11): Label, IPV4_SRC_ADDR, IPV4_DST_ADDR, L4_SRC_PORT, L4_DST_PORT
+#   - Mã giao dịch ngẫu nhiên (D11, sau B03): DNS_QUERY_ID. Giữ MIN_TTL, MAX_TTL; theo dõi ở B10.
+#   - Rác không sửa được (D15): SRC_TO_DST_SECOND_BYTES, DST_TO_SRC_SECOND_BYTES
+#   - Bản sao 100% của cột khác (D15): MAX_IP_PKT_LEN (= LONGEST_FLOW_PKT), ICMP_IPV4_TYPE (= ICMP_TYPE // 256),
+#     MIN_IP_PKT_LEN (= SHORTEST_FLOW_PKT khi khác 0). Giữ TCP_FLAGS cho LR.
+drop_columns:
+  [Label, IPV4_SRC_ADDR, IPV4_DST_ADDR, L4_SRC_PORT, L4_DST_PORT, DNS_QUERY_ID,
+   SRC_TO_DST_SECOND_BYTES, DST_TO_SRC_SECOND_BYTES, MAX_IP_PKT_LEN, ICMP_IPV4_TYPE, MIN_IP_PKT_LEN]
+
+# D15. Đã chốt (2026-12-17, TV1 duyệt): sửa giá trị lỗi của nProbe trong prepare, trước khử trùng lặp.
+# Luôn chạy theo thứ tự cố định trong src/repair.py. Bỏ khóa này = không sửa dữ liệu.
+repairs:
+  - flow_duration_wraparound    # FLOW_DURATION_MILLISECONDS tràn uint32: 4.294.967 − x
+  - icmp_type_non_icmp          # ICMP_TYPE rác trên flow không phải ICMP → 0
+  - throughput_uint32_overflow  # *_AVG_THROUGHPUT tràn uint32 khi thời lượng = 0 → bytes × 8000
+  - in_bytes_lower_bound        # IN_BYTES vô lý → IN_PKTS × max(SHORTEST_FLOW_PKT, 20)
+  - packet_histogram_rescale    # NUM_PKTS_* có tổng vượt số gói → co tỷ lệ về đúng tổng
 
 # Quyết định #2 (D10). Đã chốt: khử trùng lặp sau khi bỏ cột, trước khi chia.
 deduplicate: true
@@ -50,9 +62,9 @@ train_sampling: null
 # Dán checksum vào sau khi chạy `python -m src.data prepare`
 processed:
   dataset_file: data/processed/dataset.parquet
-  dataset_sha256: "caea116b0957f2f31cb388da22bb845e49a5a7b44fbbfde2a109382175e57474"
+  dataset_sha256: "460c7ffd0ff139cdd3afef56a3711d120baddd5ec87fa4adab0d9a8022bb0501"
   split_file: data/processed/split.parquet
-  split_sha256: "027fea4384728986195d23814be3be52c2e9e3928b3b907d9f66ec8ece2becb0"
+  split_sha256: "a85ab9f953556292cd0de5275316499bb409d35afc1b32865d2b3cced2e58d15"
 
 # Quyết định #4 (D12). Đã chốt: mọi run chạy với đủ các seed này.
 seeds: [0, 1, 2, 3, 4]
