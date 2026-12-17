@@ -9,8 +9,8 @@ class MLPModel(ModelSkeleton):
     """MLP đa lớp viết bằng PyTorch.
 
     Cần cài đặt:
-    - Tiền xử lý chỉ fit trên X_train: log1p rồi cắt ở phân vị 99,9 cho hai cột *_SECOND_BYTES (D13),
-      sau đó StandardScaler.
+    - Tiền xử lý chỉ fit trên X_train: StandardScaler. Hai cột *_SECOND_BYTES đã bỏ ở prepare (D15);
+      có log1p cho các cột đuôi dài còn lại không: TBD — cần duyệt (D15).
     - Không gian tìm kiếm và dừng sớm: docs/decisions.md D14.
     - torch.manual_seed(seed); thiết bị: mps → cuda → cpu.
     - Loss cross-entropy (trọng số lớp theo kết quả B09).
