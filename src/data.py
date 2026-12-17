@@ -31,6 +31,7 @@ from src.protocol import (
     use_utf8_console,
     verify_checksum,
 )
+from src.repair import apply_repairs, validate_repairs
 
 ROW_ID_COLUMN = "row_id"
 # Số dòng gốc mà mỗi dòng đại diện (1 nếu không khử trùng lặp). KHÔNG phải đặc trưng: chỉ dùng làm trọng số.
@@ -102,6 +103,8 @@ def prepare_data(protocol: Protocol, *, overwrite: bool = False) -> dict[str, An
     _check_split_method(cfg["split.method"])
     ratios = _validate_ratios(cfg["split.ratios"])
     class_names = validate_class_names(cfg["class_names"])
+    # Không khai báo = không sửa dữ liệu (D15)
+    repairs = validate_repairs(protocol.get("repairs", default=[]))
     if not isinstance(cfg["deduplicate"], bool):
         raise ProtocolError("deduplicate phải là true hoặc false.")
     if not overwrite and (dataset_path.exists() or split_path.exists()):
@@ -114,6 +117,7 @@ def prepare_data(protocol: Protocol, *, overwrite: bool = False) -> dict[str, An
     target = cfg["target"]
     # Sửa tại chỗ có chủ ý để tiết kiệm RAM.
     frame = _read_raw(raw_path, drop_columns=cfg["drop_columns"], target=target, class_names=class_names)
+    repaired = apply_repairs(frame, repairs)  # trước khử trùng lặp, để dòng chỉ khác phần lỗi được gộp
     features = [c for c in frame.columns if c != target]
     _check_label_leakage(frame, features, target, len(class_names))
 
@@ -143,6 +147,7 @@ def prepare_data(protocol: Protocol, *, overwrite: bool = False) -> dict[str, An
         "rows_before_dedup": rows_before,
         "rows_after_dedup": rows_after,
         "rows_with_conflicting_labels": conflicting,
+        "repairs": repaired,
         "class_counts_before_dedup": _weighted_class_counts(labels, dup_count, class_names),
         "fold_counts": _fold_counts(labels, folds, class_names),
         "checksums": {

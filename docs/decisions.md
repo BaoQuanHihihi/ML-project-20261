@@ -17,10 +17,11 @@ Cụ thể:
 | D08 | Cấu trúc dự án và cách tổ chức run | Đã chốt |
 | D09 | Kích thước mẫu (#1) | Đã chốt |
 | D10 | Cách chia tập và khử trùng lặp (#2) | Đã chốt |
-| D11 | Các cột loại bỏ vì nghi rò rỉ (#3) | Đã chốt một phần (có kết quả B03, chờ đọc lại và duyệt) |
+| D11 | Các cột loại bỏ vì nghi rò rỉ (#3) | Đã chốt |
 | D12 | Số seed và ngân sách tinh chỉnh (#4) | Đã chốt |
-| D13 | Các câu hỏi giao thức nhỏ còn mở | Đã chốt (một mục phụ thuộc D11) |
+| D13 | Các câu hỏi giao thức nhỏ còn mở | Đã chốt (một mục phụ thuộc D11; mục `*_SECOND_BYTES` thay thế bởi D15) |
 | D14 | Phạm vi MLP | Đã chốt |
+| D15 | Sửa dữ liệu lỗi của nProbe trong `prepare`, bỏ cột rác và cột trùng | Đã chốt |
 
 ---
 
@@ -198,7 +199,7 @@ Cụ thể:
 ---
 
 ## D11 — Các cột loại bỏ vì nghi rò rỉ (quyết định #3)
-**Trạng thái:** Đã chốt một phần · TV1 duyệt 5 cột ngày 2026-12-03. Kết quả B03 ngày 2026-12-04 chờ TV2 đọc lại và nhóm duyệt đề xuất.
+**Trạng thái:** Đã chốt · 2026-12-17 (TV1 duyệt 5 cột ngày 2026-12-03; 3 cột nghi ngờ ngày 2026-12-17, dựa trên kết quả B03)
 
 **Bằng chứng từ B01 (Q1, Q4, Q6) trên 16.940.496 dòng (`H(Attack) = 2,4445 bit`):**
 
@@ -217,7 +218,8 @@ Cụ thể:
 
 **Đã chốt:**
 - **Chắc chắn bỏ (5 cột):** `Label`, `IPV4_SRC_ADDR`, `IPV4_DST_ADDR`, `L4_SRC_PORT`, `L4_DST_PORT`.
-- **Chờ nhóm duyệt đề xuất sau B03.** Ba cột đang xét là `DNS_QUERY_ID`, `MIN_TTL` và `MAX_TTL`.
+- **Đã chốt thêm (2026-12-17, TV1 duyệt):** bỏ `DNS_QUERY_ID`; **giữ** `MIN_TTL`, `MAX_TTL` và kiểm tra lại đóng góp của chúng ở TreeSHAP (B10). Theo đề xuất B03 (nhánh `feat/b03-leakage-check`): cây sâu 3 giữ nguyên luật và điểm khi bỏ từng cột; `DNS_QUERY_ID` là mã giao dịch, giữ lại thì khoảng 1,42 triệu dòng chỉ khác mã này không được gộp khi khử trùng lặp (`dos` từ 7.829 thành khoảng 278 nghìn dòng). Các cột bỏ vì lỗi dữ liệu: D15.
+- *(Trước 2026-12-17)* **Còn chờ phép thử B03 (cây quyết định độ sâu ≤ 3) để chốt 3 cột nghi ngờ:** `DNS_QUERY_ID`, `MIN_TTL`, `MAX_TTL`. Đề xuất chạy B02 tạm với 5 cột cơ bản để B03 kiểm tra xem luật cây nông có bám vào `MIN_TTL`/`MAX_TTL`/`DNS_QUERY_ID` tạo rò rỉ hay không (đặc biệt lưu ý `DNS_QUERY_ID` là mã giao dịch ngẫu nhiên không có ý nghĩa hành vi, còn `MIN_TTL`/`MAX_TTL` có giá trị 71 và 234 chỉ xuất hiện ở `dos`).
 
 **Lý do:**
 - IP và port là định danh máy hoặc phiên trong testbed, có Theil's U rất cao (0,35–0,55). Bài báo gốc cũng bỏ 4 cột này "to avoid learning bias towards attacking and victim end nodes".
@@ -271,7 +273,7 @@ Sáu cấu hình chạy qua `src.experiment` từ commit `95e662a` với seed 0�
 |---|---|
 | Ở Cổng 3, có gộp train + val để train lại trước khi chạy test không? | **Đã chốt: không gộp.** Mô hình cuối vẫn train trên train, chấm trên test (đúng như `--test` đang làm). Lý do: LightGBM và MLP cần val để dừng sớm; val không được lấy mẫu nên gộp vào sẽ thêm khoảng 3 triệu dòng, phá cách lấy mẫu của D09; không phải sửa code |
 | Xử lý thế nào với các dòng trùng đặc trưng nhưng khác nhãn? | **Bằng chứng B01 (Q4):** Kịch bản A (bỏ 5 cột cơ bản) có **0 dòng xung đột** (không cần xử lý thêm). Kịch bản B (bỏ thêm `DNS_QUERY_ID`, `MIN_TTL`, `MAX_TTL`) có **5.291 nhóm / 20.603 dòng sau khử trùng** xung đột (1,97% bảng sau dedup, chủ yếu giữa `Benign`, `dos`, `injection`, `xss`). Nếu Cổng 1 chốt Kịch bản B, đề xuất giữ nguyên như `src/data.py` đang làm (khử trùng lặp theo `(đặc trưng, nhãn)` và ghi nhận tỷ lệ xung đột ~2% trong báo cáo như nhiễu Bayes tự nhiên khi không dùng IP/port/TTL) hoặc bỏ nhóm xung đột; cần nhóm duyệt ở Cổng 1 |
-| Xử lý thế nào với giá trị cực lớn (tới khoảng 10³⁰⁴) ở `SRC_TO_DST_SECOND_BYTES` và `DST_TO_SRC_SECOND_BYTES`? | Với LR và MLP, giữ quy tắc đã chốt ngày 2026-11-24. Dùng `log1p`, cắt ở phân vị 99,9 tính trên train rồi chuẩn hóa. B03 xác nhận cả hai cột có giá trị vượt miền `float32` trong train và val. Cây scikit-learn chuyển đầu vào sang kiểu này nên pipeline B03 áp dụng `log1p` cho hai cột trước khi fit và predict. Parquet B02 giữ nguyên. [DecisionTreeClassifier](https://scikit-learn.org/1.9/modules/generated/sklearn.tree.DecisionTreeClassifier.html#sklearn.tree.DecisionTreeClassifier.fit) |
+| Xử lý thế nào với giá trị cực lớn (tới khoảng 10³⁰⁴) ở `SRC_TO_DST_SECOND_BYTES` và `DST_TO_SRC_SECOND_BYTES`? | **Thay thế bởi D15 (2026-12-17):** hai cột đã bỏ khỏi dữ liệu. *Nội dung cũ:* **Đã chốt (2026-11-24):** chỉ với LR và MLP, trong `fit()`: biến đổi `log1p`, rồi cắt ở phân vị 99,9 tính trên train, sau đó mới chuẩn hóa. Mô hình cây không cần xử lý (cây chỉ dùng thứ tự giá trị). `prepare` không sửa dữ liệu |
 | Độ lệch chuẩn qua các seed tính kiểu gì? | Độ lệch chuẩn mẫu (ddof = 1); code đang tính theo cách này |
 | Khi chọn top-k đặc trưng bằng TreeSHAP (B10), chọn k thế nào? | **Đã chốt:** không đặt ngưỡng giảm macro-F1 cố định. Vẽ biểu đồ macro-F1 trên val (mean ± std qua các seed) theo số đặc trưng k; nhóm xem biểu đồ rồi chọn k phù hợp và ghi lý do vào một mục mới trong file này. Chỉ dùng train/val, test vẫn khóa |
 
@@ -286,7 +288,7 @@ Sáu cấu hình chạy qua `src.experiment` từ commit `95e662a` với seed 0�
 
 | Thành phần | Nội dung |
 |---|---|
-| Tiền xử lý | Xử lý giá trị cực lớn ở `*_SECOND_BYTES` theo D13, rồi chuẩn hóa (`StandardScaler`); tất cả chỉ fit trên train |
+| Tiền xử lý | Chuẩn hóa (`StandardScaler`), chỉ fit trên train. Hai cột `*_SECOND_BYTES` đã bỏ (D15) nên bước xử lý riêng của D13 không còn dùng. Có áp `log1p` cho các cột đuôi dài còn lại không: TBD — cần duyệt (D15) |
 | Kiến trúc | Mạng truyền thẳng (feed-forward) vài lớp ẩn, ReLU, dropout |
 | Loss | Cross-entropy; thêm trọng số lớp chỉ khi B09 cho thấy có lợi, giống các mô hình cây |
 | Tối ưu | Adam, learning rate cố định |
@@ -309,6 +311,59 @@ Không gian tìm kiếm cho 20 lần thử (đã chốt 2026-11-24):
 **Lý do:**
 - MLP dùng để kiểm chứng giả thuyết "ưu thế trên dữ liệu bảng đến từ cấu trúc cây" (D01). Câu hỏi này cần MLP được tinh chỉnh **cùng ngân sách** với mô hình cây; các kỹ thuật thêm chỉ dành cho MLP sẽ làm so sánh không còn công bằng.
 - Giữ thời gian cho các mục Must (B10, B11, B15) và tránh R2.
+
+---
+
+## D15 — Sửa dữ liệu lỗi của nProbe trong `prepare`, bỏ cột rác và cột trùng
+**Trạng thái:** Đã chốt · 2026-12-17 (TV1 duyệt; thay thế mục `*_SECOND_BYTES` của D13)
+
+**Bối cảnh:** Kiểm tra chéo các cột trên CSV gốc (TV2, sau B01; kiểm chứng lại bằng DuckDB ngày 2026-12-17) cho thấy bộ trích xuất nProbe ghi sai nhiều cột: tràn số `uint32`, ghi rác bộ nhớ, và cột trùng 100% với cột khác. Giữ nguyên thì cây scikit-learn lỗi vì giá trị vượt `float32`, thứ tự giá trị bị đảo, và các dòng chỉ khác nhau ở phần lỗi không được gộp khi khử trùng lặp.
+
+**Nguyên tắc:**
+- Chỉ sửa khi biết chắc giá trị đúng, hoặc cận hợp lệ về vật lý. Không biết thì giữ nguyên.
+- Chỉ bỏ cột khi không còn cách khác: rác không sửa được, hoặc trùng 100% với một cột đang giữ.
+- Không bỏ dòng.
+- Sửa **trước** khử trùng lặp. Phép sửa bật bằng khóa `repairs` trong `protocol.yaml`, code ở `src/repair.py`, chạy theo thứ tự cố định.
+
+**Sửa giá trị:**
+
+| Cột | Lỗi (bằng chứng trên 16.940.496 dòng gốc) | Cách sửa | Dòng gốc bị đổi |
+|---|---|---|---:|
+| `FLOW_DURATION_MILLISECONDS` | Tràn `uint32`, lưu thời lượng âm. Không có giá trị nào trong 1–120.000 ms; mọi giá trị > 0 nằm trong 4.175.393–4.294.966; 90,6% trong số đó khớp `4.294.967 − max(DURATION_IN, DURATION_OUT)` | `4.294.967 − x` khi `x ≥ 4.174.967`. Sau sửa nằm trong 0–119.574 ms và không dòng nào nhỏ hơn `max(DURATION_IN, DURATION_OUT)` | 3.127.422 |
+| `ICMP_TYPE` | 262.689 flow TCP có giá trị ≠ 0, trùng 100% với `RETRANSMITTED_IN_PKTS > 0` (rác bộ nhớ). ICMP type chỉ có nghĩa với `PROTOCOL` 1 và 58 | Đưa về 0 ở flow không phải ICMP | 262.689 |
+| `SRC_TO_DST_AVG_THROUGHPUT`, `DST_TO_SRC_AVG_THROUGHPUT` | Giá trị gốc luôn là bội của 8000 bps; khi thời lượng = 0 thì bằng `bytes × 8000`. Tràn `uint32` ở 16 dòng SRC và 205 dòng DST có thời lượng = 0 (khớp 100% `bytes × 8000 mod 2³²`) | Ghi lại `bytes × 8000` cho các dòng này. Giữ nguyên số 0 (tốc độ < 8000 bps bị làm tròn xuống: 407.588/407.645 dòng có `bytes ≤ thời lượng ms`) và 16 dòng tràn khi thời lượng > 0 (không biết cách nProbe tính) | 221 |
+| `IN_BYTES` | 66.652 dòng nhỏ hơn mức tối thiểu `IN_PKTS × max(SHORTEST_FLOW_PKT, 20)`, ví dụ 4 byte cho một gói (`password` 64.954, `Benign` 1.584, `scanning` 114). Không suy ngược được giá trị thật | Nâng lên đúng cận dưới. Đây là cận dưới, **không phải** giá trị thật | 66.652 |
+| `NUM_PKTS_*` (5 cột histogram) | 96.818 dòng có tổng các bin lớn hơn `IN_PKTS + OUT_PKTS` | Co tỷ lệ về đúng tổng số gói: làm tròn xuống từng bin, phần dư dồn vào bin lớn nhất. Tổng nhỏ hơn số gói là hợp lệ (gói > 1514 byte) nên giữ nguyên | 96.818 |
+
+**Bỏ cột (thêm vào `drop_columns`):**
+
+| Cột | Lý do |
+|---|---|
+| `SRC_TO_DST_SECOND_BYTES`, `DST_TO_SRC_SECOND_BYTES` | 95,5% số dòng bằng đúng `IN_BYTES`/`OUT_BYTES`; phần còn lại là danh sách byte từng giây bị nối thành một số, tới `8,9×10³⁰⁴`. Không khôi phục được; phần dùng được chỉ là bản sao |
+| `MAX_IP_PKT_LEN` | Bằng `LONGEST_FLOW_PKT` ở 100% số dòng |
+| `ICMP_IPV4_TYPE` | Bằng `ICMP_TYPE // 256` ở 100% số dòng |
+| `MIN_IP_PKT_LEN` | Bằng `SHORTEST_FLOW_PKT` ở 100% số dòng khác 0; bằng 0 khi `OUT_PKTS = 0` (lệch 89 dòng) |
+| `DNS_QUERY_ID` | D11 |
+
+**Giữ nguyên:** `TCP_FLAGS` (= `CLIENT_TCP_FLAGS | SERVER_TCP_FLAGS` ở 100% dòng, nhưng phép OR phi tuyến với LR; ghi chú điểm SHAP bị chia ở B10). `MIN_TTL`, `MAX_TTL` (D11). `L7_PROTO`: làm tròn 4 chữ số không gộp giá trị nào (213 giá trị trước và sau), nên không sửa.
+
+**Phương án đã loại:**
+- Thay số 0 ở `*_AVG_THROUGHPUT` bằng `bytes × 8000 / thời lượng`: số 0 là giá trị đúng; công thức này chỉ khớp giá trị gốc ở 0,12% dòng có thời lượng > 0; và tạo khoảng 521 nghìn dòng mang giá trị không phải bội 8000, vốn không bao giờ có trong dữ liệu gốc. Đó là dấu hiệu "dòng đã bị vá" lệch theo lớp (`ddos` 15,7%, `dos` 0%).
+- Bỏ `FLOW_DURATION_MILLISECONDS`: sau sửa, cột có thông tin riêng ở 282.214 dòng có `DURATION_IN = DURATION_OUT = 0`. 99,3% trong số này là flow 1 gói đi, 1 gói về, nên thời lượng từng chiều bằng 0 nhưng thời lượng cả flow (từ gói đi tới gói về) thì khác 0.
+- Bỏ dòng lỗi: mất mẫu theo cách lệch lớp.
+- Giữ `prepare` không sửa dữ liệu (D13 cũ): còn lỗi `float32` ở mô hình cây và thứ tự giá trị bị đảo.
+
+**Kết quả `prepare` (2026-12-17):** 1.038.096 dòng sau khử trùng lặp, 33 đặc trưng. 19.983 dòng trùng đặc trưng nhưng khác nhãn (1,92%). Lớp hiếm sau khử trùng lặp: `backdoor` 122 (train 73 / val 25 / test 24), `ransomware` 559 (335 / 112 / 112), `mitm` 3.466 (2.080 / 693 / 693), `dos` 7.829 (4.697 / 1.566 / 1.566). Giá trị lớn nhất toàn bảng là 7,96×10¹⁰ (`DST_TO_SRC_AVG_THROUGHPUT`), dưới ngưỡng `float32`. Checksum trong `configs/protocol.yaml`.
+
+**Rủi ro còn lại (kiểm tra ở B10, B13):**
+- Khi `DURATION_IN = 0`, throughput gốc phải bằng `IN_BYTES × 8000`. Sau khi sửa `IN_BYTES`, `password` vẫn lệch quy tắc này ở 64.717/686.907 dòng (9,4%), so với `Benign` 0,5%. Mô hình kết hợp nhiều cột vẫn có thể nhận ra các dòng lỗi này.
+- `mitm` (lớp hiếm) lệch quy tắc trên ở 1.507/6.926 dòng (21,8%), dù không có lỗi `IN_BYTES`.
+- Co tỷ lệ histogram giả định tỷ lệ giữa các bin vẫn đúng; chưa kiểm chứng được. Mức vượt rất khác nhau giữa các lớp (trung vị: `password` ×4, `mitm` ×41, `Benign` ×1.400).
+- Kết quả trên dữ liệu đã sửa không so sánh trực tiếp được với các bài báo dùng NF-ToN-IoT-v2 gốc; ghi rõ trong báo cáo.
+
+**Còn mở:**
+- LR và MLP có áp `log1p` cho các cột đuôi dài còn lại (bytes, throughput, thời lượng) trước `StandardScaler` không? TBD — cần duyệt (B05, B08).
+- 1,92% dòng trùng đặc trưng nhưng khác nhãn: giữ (như code hiện tại) hay bỏ (D13)? TBD — cần duyệt.
 
 ---
 

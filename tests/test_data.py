@@ -203,6 +203,54 @@ def test_prepare_reports_rows_with_conflicting_labels(raw_project):
     assert result["rows_with_conflicting_labels"] == 2
 
 
+def _frame_with_icmp_garbage() -> tuple[pd.DataFrame, int]:
+    """Bảng gốc có thêm PROTOCOL/ICMP_TYPE; vài dòng chép lại chỉ khác rác ICMP_TYPE trên TCP."""
+    frame = make_raw_frame().assign(PROTOCOL=6, ICMP_TYPE=0)
+    garbage = frame.drop_duplicates().head(10).assign(ICMP_TYPE=768)
+    return pd.concat([frame, garbage], ignore_index=True), len(garbage)
+
+
+def test_prepare_without_repairs_keeps_raw_values(raw_project):
+    frame, n_garbage = _frame_with_icmp_garbage()
+    replace_raw(raw_project, frame)
+
+    result = prepare_data(_protocol(raw_project))
+
+    assert result["rows_after_dedup"] == sum(ROWS_PER_CLASS.values()) + n_garbage
+    assert result["repairs"] == {}
+
+
+def test_prepare_applies_repairs_before_deduplication(raw_project):
+    frame, n_garbage = _frame_with_icmp_garbage()
+    replace_raw(raw_project, frame)
+    update_protocol(raw_project, repairs=["icmp_type_non_icmp"])
+
+    result = prepare_data(_protocol(raw_project))
+    dataset, _ = _read_outputs(raw_project)
+
+    # Sửa trước khi khử trùng lặp nên các dòng chỉ khác rác được gộp lại
+    assert result["rows_after_dedup"] == sum(ROWS_PER_CLASS.values())
+    assert result["repairs"] == {"icmp_type_non_icmp": n_garbage}
+    assert (dataset["ICMP_TYPE"] == 0).all()
+    assert int(dataset["dup_count"].sum()) == len(frame)
+
+
+def test_prepare_rejects_unknown_repair_before_reading_raw(raw_project):
+    update_protocol(raw_project, repairs=["fix_everything"])
+
+    with pytest.raises(ProtocolError, match="fix_everything"):
+        prepare_data(_protocol(raw_project))
+
+
+def test_prepare_rejects_repair_whose_column_is_dropped(raw_project):
+    frame, _ = _frame_with_icmp_garbage()
+    replace_raw(raw_project, frame)
+    update_protocol(raw_project, repairs=["icmp_type_non_icmp"], drop_columns=[*DROP_COLUMNS, "ICMP_TYPE"])
+
+    with pytest.raises(ProtocolError, match="ICMP_TYPE"):
+        prepare_data(_protocol(raw_project))
+
+
 def test_prepare_with_sampling_is_deterministic_and_seed_is_used(raw_project):
     update_protocol(raw_project, train_sampling={"max_rows": 150, "keep_all_below": 50})
     first = prepare_data(_protocol(raw_project))

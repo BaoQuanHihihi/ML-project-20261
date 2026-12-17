@@ -28,12 +28,12 @@ Giao thức gồm dataset, cách chia tập, thước đo và các cột bị lo
 | Nguồn | https://www.cyber.uq.edu.au/project/machine-learning-based-nids-datasets |
 | Quy mô | 16.940.496 flow, 43 đặc trưng NetFlow + 2 cột nhãn (nhãn nhị phân và loại tấn công); CSV 2,68 GB, hơi lệch so với bài báo ghi khoảng 2,47 GB |
 | File gốc | `data/raw/NF-ToN-IoT-v2.csv`, SHA-256 `7751fb955ca50a2c113ec455eddd39ca23fcfa99eb1ab488c4526c43c2a20081` |
-| Dữ liệu đã xử lý | `data/processed/`; 2.477.944 dòng, 39 đặc trưng + `row_id` + `dup_count` (không phải đặc trưng, xem §4). SHA-256 `dataset.parquet` = `caea116b0957f2f31cb388da22bb845e49a5a7b44fbbfde2a109382175e57474`, `split.parquet` = `027fea4384728986195d23814be3be52c2e9e3928b3b907d9f66ec8ece2becb0` (giao thức tạm, bỏ 5 cột; sẽ đổi nếu B03 chốt bỏ thêm cột) |
+| Dữ liệu đã xử lý | `data/processed/`; 1.038.096 dòng, 33 đặc trưng + `row_id` + `dup_count` (không phải đặc trưng, xem §4). SHA-256 `dataset.parquet` = `460c7ffd0ff139cdd3afef56a3711d120baddd5ec87fa4adab0d9a8022bb0501`, `split.parquet` = `a85ab9f953556292cd0de5275316499bb409d35afc1b32865d2b3cced2e58d15` (chạy lại 2026-12-17: bỏ 11 cột theo D11 và D15, sửa giá trị lỗi theo D15) |
 | Nơi chia sẻ | Drive chung (`shared_drive_url`) |
 
 Phân bố lớp theo bài báo. Đã đối chiếu với CSV: số liệu khớp từng lớp. Tên lớp trong CSV viết thường, trừ `Benign`.
 
-Kiểm tra dữ liệu thô: không có giá trị thiếu, `inf` hay giá trị âm. Hai cột `SRC_TO_DST_SECOND_BYTES` và `DST_TO_SRC_SECOND_BYTES` có giá trị cực lớn (tối đa khoảng 8,9×10³⁰⁴ và 1,9×10²⁵⁷), cần xử lý trước khi chuẩn hóa cho LR/MLP (xem mục 9).
+Kiểm tra dữ liệu thô: không có giá trị thiếu, `inf` hay giá trị âm. Hai cột `SRC_TO_DST_SECOND_BYTES` và `DST_TO_SRC_SECOND_BYTES` có giá trị cực lớn (tối đa khoảng 8,9×10³⁰⁴ và 1,9×10²⁵⁷), cần xử lý trước khi chuẩn hóa cho LR/MLP (xem mục 9). Đã chốt bỏ hai cột này; các cột khác bị nProbe ghi sai (tràn số, rác bộ nhớ) được sửa trong `prepare` (D15).
 
 | Lớp | Số flow | Tỷ lệ |
 |---|---:|---:|
@@ -59,23 +59,27 @@ Kiểm tra dữ liệu thô: không có giá trị thiếu, `inf` hay giá trị
 Lệnh `python -m src.data prepare`, thứ tự cố định như sau:
 1. Kiểm tra checksum file gốc.
 2. Bỏ cột theo `drop_columns`.
-3. **Chặn rò rỉ nhãn:** còn cột nào suy ra trực tiếp từ nhãn (mỗi lớp chỉ có một giá trị, ví dụ quên bỏ `Label`) thì `prepare` dừng và báo lỗi.
-4. Khử trùng lặp nếu `deduplicate: true`, giữ dòng xuất hiện đầu tiên. Mỗi dòng giữ lại mang cột `dup_count` = số dòng gốc nó đại diện (bằng 1 nếu không khử trùng lặp), nên tổng `dup_count` luôn bằng số dòng gốc và `prepare_summary.json` ghi `class_counts_before_dedup` (số dòng gốc từng lớp). `dup_count` **không phải đặc trưng**: `load_split()` loại nó khỏi `X`, chỉ dùng làm trọng số khi muốn mô phỏng dữ liệu chưa khử trùng lặp. Số dòng trùng đặc trưng nhưng khác nhãn được ghi vào `prepare_summary.json` (`rows_with_conflicting_labels`).
-5. Chia tập ngẫu nhiên, phân tầng theo nhãn (mục 6).
-6. Lấy mẫu **chỉ tập train** (mục 7). Dòng train không được chọn ghi là `unused`.
-7. Ghi `dataset.parquet` và `split.parquet`, in checksum để ghi vào giao thức.
+3. **Sửa giá trị lỗi của nProbe** theo danh sách `repairs` (D15, `src/repair.py`), trước khi khử trùng lặp để các dòng chỉ khác nhau ở phần lỗi được gộp lại. Số dòng mỗi phép sửa đã đổi được ghi vào `prepare_summary.json` (`repairs`). Không khai báo `repairs` thì không sửa gì.
+4. **Chặn rò rỉ nhãn:** còn cột nào suy ra trực tiếp từ nhãn (mỗi lớp chỉ có một giá trị, ví dụ quên bỏ `Label`) thì `prepare` dừng và báo lỗi.
+5. Khử trùng lặp nếu `deduplicate: true`, giữ dòng xuất hiện đầu tiên. Mỗi dòng giữ lại mang cột `dup_count` = số dòng gốc nó đại diện (bằng 1 nếu không khử trùng lặp), nên tổng `dup_count` luôn bằng số dòng gốc và `prepare_summary.json` ghi `class_counts_before_dedup` (số dòng gốc từng lớp). `dup_count` **không phải đặc trưng**: `load_split()` loại nó khỏi `X`, chỉ dùng làm trọng số khi muốn mô phỏng dữ liệu chưa khử trùng lặp. Số dòng trùng đặc trưng nhưng khác nhãn được ghi vào `prepare_summary.json` (`rows_with_conflicting_labels`).
+6. Chia tập ngẫu nhiên, phân tầng theo nhãn (mục 6).
+7. Lấy mẫu **chỉ tập train** (mục 7). Dòng train không được chọn ghi là `unused`.
+8. Ghi `dataset.parquet` và `split.parquet`, in checksum để ghi vào giao thức.
 
 `prepare` chỉ chạy **một lần**. Hai file kết quả đưa lên Drive chung, các thành viên khác tải về chứ không chạy lại.
 
 ## 5. Cột bị loại
 
-Quyết định #3 trong [`decisions.md`](decisions.md), đang TBD.
+Quyết định #3 (D11) và D15 trong [`decisions.md`](decisions.md), đã chốt 2026-12-17.
 
 | Nhóm | Cột | Lý do |
 |---|---|---|
 | Bắt buộc | `Label` (nhãn nhị phân) | Suy ra trực tiếp từ nhãn đa lớp, giữ lại là rò rỉ nhãn |
-| Đề xuất bỏ | `IPV4_SRC_ADDR`, `IPV4_DST_ADDR`, `L4_SRC_PORT`, `L4_DST_PORT` | Định danh máy hoặc phiên trong testbed: mô hình sẽ học "ai" thay vì "hành vi". Bài báo gốc cũng bỏ các cột này "to avoid learning bias towards attacking and victim end nodes". `L4_DST_PORT` còn gây tranh cãi vì cũng mang thông tin dịch vụ hợp lệ |
-| Nghi ngờ (quyết sau EDA và phép thử cây độ sâu ≤ 3) | `DNS_QUERY_ID`, `MIN_TTL`, `MAX_TTL` | `DNS_QUERY_ID` là mã giao dịch ngẫu nhiên. TTL có thể là "dấu vân tay" hệ điều hành của máy tấn công (bài báo chỉ bỏ TTL ở UNSW-NB15) |
+| Bỏ (D11) | `IPV4_SRC_ADDR`, `IPV4_DST_ADDR`, `L4_SRC_PORT`, `L4_DST_PORT` | Định danh máy hoặc phiên trong testbed: mô hình sẽ học "ai" thay vì "hành vi". Bài báo gốc cũng bỏ các cột này "to avoid learning bias towards attacking and victim end nodes". `L4_DST_PORT` còn gây tranh cãi vì cũng mang thông tin dịch vụ hợp lệ |
+| Bỏ sau B03 (D11) | `DNS_QUERY_ID` | Mã giao dịch ngẫu nhiên, không mang hành vi; giữ lại thì các dòng chỉ khác mã này không được gộp khi khử trùng lặp |
+| Giữ, theo dõi ở B10 (D11) | `MIN_TTL`, `MAX_TTL` | TTL có thể là "dấu vân tay" hệ điều hành của máy tấn công (bài báo chỉ bỏ TTL ở UNSW-NB15), nhưng cây nông ở B03 không dùng tới |
+| Rác không sửa được (D15) | `SRC_TO_DST_SECOND_BYTES`, `DST_TO_SRC_SECOND_BYTES` | 95,5% là bản sao `IN_BYTES`/`OUT_BYTES`, phần còn lại là rác tới 8,9×10³⁰⁴ |
+| Trùng 100% cột khác (D15) | `MAX_IP_PKT_LEN`, `ICMP_IPV4_TYPE`, `MIN_IP_PKT_LEN` | Lần lượt bằng `LONGEST_FLOW_PKT`, `ICMP_TYPE // 256`, `SHORTEST_FLOW_PKT` (khi khác 0) |
 
 ## 6. Khử trùng lặp và chia tập
 
@@ -120,7 +124,7 @@ Quyết định #1 (D09), chốt ở Cổng 1 sau B01.
 
 ## 9. Quy tắc chống rò rỉ
 
-1. Tiền xử lý riêng của mô hình **chỉ fit trên train** và nằm trong `fit()`. Với LR/MLP: `log1p` rồi cắt ở phân vị 99,9 của train cho hai cột `*_SECOND_BYTES`, sau đó chuẩn hóa (D13).
+1. Tiền xử lý riêng của mô hình **chỉ fit trên train** và nằm trong `fit()`. Với LR/MLP: chuẩn hóa (`StandardScaler`). Hai cột `*_SECOND_BYTES` đã bỏ (D15) nên bước `log1p` và cắt phân vị của D13 không còn dùng; có áp `log1p` cho các cột đuôi dài còn lại không: TBD — cần duyệt (D15).
 2. Val dùng để tinh chỉnh, early stopping và chọn k.
 3. Chọn đặc trưng bằng TreeSHAP **chỉ dùng train/val**.
 4. Test **khóa tới Cổng 3**. Mở bằng một commit đặt `test_set_open: true`; mỗi cấu hình cuối chạy test **một lần**, sau đó không sửa thí nghiệm dựa trên kết quả test.
@@ -140,6 +144,6 @@ Quyết định #4 (D12), đã chốt: **cùng ngân sách** cho mọi mô hình
 
 - ~~Ở Cổng 3, có gộp train + val để train lại không?~~ Đã chốt (D13): **không gộp**, mô hình cuối vẫn train trên train rồi chấm trên test.
 - Xử lý các dòng trùng đặc trưng nhưng khác nhãn (mục 6).
-- ~~Xử lý các giá trị cực lớn ở `*_SECOND_BYTES`~~: đã chốt (D13), xem mục 9.
+- ~~Xử lý các giá trị cực lớn ở `*_SECOND_BYTES`~~: đã chốt (D13), sau đó thay thế bởi D15: bỏ hai cột.
 - B11 dùng lại siêu tham số của bản toàn bộ đặc trưng hay tinh chỉnh lại (D12): TBD.
 - ~~Ngưỡng giảm macro-F1 khi chọn top-k (B10)~~: đã chốt (D13) là không đặt ngưỡng; nhóm chọn k dựa trên biểu đồ macro-F1 trên val theo k.
