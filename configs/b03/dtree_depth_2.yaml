@@ -1,4 +1,4 @@
-# B03 — Độ sâu 2, giữ toàn bộ đặc trưng của B02.
+# B03 — Độ sâu 2, đủ 33 đặc trưng của B02 ngày 2026-12-17.
 model: dtree
 features: all
 params:

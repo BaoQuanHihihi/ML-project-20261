@@ -5,30 +5,20 @@ Lớp đa số không phải mô hình, mà là dòng tham chiếu do run_experi
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
 from typing import Any, Mapping
 
 import joblib
 import numpy as np
 import pandas as pd
-from sklearn.pipeline import Pipeline
-from sklearn.preprocessing import FunctionTransformer
 from sklearn.tree import DecisionTreeClassifier, export_text
 
 from src.models.base import ModelSkeleton
 
 DTREE_MAX_DEPTH_LIMIT = 3
-_TREE_RATE_COLUMNS = ("SRC_TO_DST_SECOND_BYTES", "DST_TO_SRC_SECOND_BYTES")
-
-
-def _transform_tree_rates(frame: pd.DataFrame) -> pd.DataFrame:
-    """Đưa tốc độ byte về miền float32 bằng log1p trước khi sklearn ép kiểu."""
-    transformed = {
-        column: np.log1p(frame[column].astype(np.float64))
-        for column in _TREE_RATE_COLUMNS
-        if column in frame
-    }
-    return frame.assign(**transformed) if transformed else frame
+TREE_RULES_FILE = "tree_rules.txt"
+TREE_SUMMARY_FILE = "tree_summary.json"
 
 
 class LogisticRegressionModel(ModelSkeleton):
@@ -45,7 +35,12 @@ class LogisticRegressionModel(ModelSkeleton):
 
 
 class DecisionTreeModel(ModelSkeleton):
-    """Cây quyết định độ sâu ≤ 3 để kiểm tra luật chia và cột nghi rò rỉ."""
+    """Cây quyết định độ sâu ≤ 3, dùng làm phép thử rò rỉ (B03).
+
+    Nếu macro-F1 gần 1 thì nhiều khả năng có cột rò rỉ; đọc luật của cây để tìm cột đó.
+    Mọi tham số trong config (trừ random_state) chuyển thẳng cho DecisionTreeClassifier,
+    ví dụ class_weight: balanced. Không dùng X_val.
+    """
 
     backlog_item = "B03"
 
@@ -55,26 +50,50 @@ class DecisionTreeModel(ModelSkeleton):
             raise ValueError(
                 f"dtree: max_depth phải là số nguyên trong 1..{DTREE_MAX_DEPTH_LIMIT} (quyết định đã chốt)."
             )
+        if "random_state" in params:
+            raise ValueError("dtree: random_state lấy từ seed của giao thức, không đặt trong config.")
         super().__init__(params, seed)
-        tree_options = {**self.params, "max_depth": depth, "random_state": self.seed}
-        self._pipeline = Pipeline([
-            ("rate_transform", FunctionTransformer(_transform_tree_rates)),
-            ("tree", DecisionTreeClassifier(**tree_options)),
-        ])
+        self._tree = DecisionTreeClassifier(**{**self.params, "max_depth": depth, "random_state": self.seed})
 
     def fit(
         self, X_train: pd.DataFrame, y_train: np.ndarray, X_val: pd.DataFrame, y_val: np.ndarray
     ) -> None:
-        self._pipeline.fit(X_train, y_train)
+        self._tree.fit(X_train, y_train)
 
     def predict(self, X: pd.DataFrame) -> np.ndarray:
-        return self._pipeline.predict(X)
+        return self._tree.predict(X).astype(np.int64)
 
     def save(self, out_dir: Path) -> None:
-        tree = self._pipeline.named_steps["tree"]
-        rules = export_text(tree, feature_names=list(tree.feature_names_in_), decimals=6)
-        rate_columns = [column for column in _TREE_RATE_COLUMNS if column in tree.feature_names_in_]
-        if rate_columns:
-            rules = f"Ngưỡng của {', '.join(rate_columns)} dùng thang log1p.\n\n{rules}"
-        joblib.dump(self._pipeline, out_dir / "model.joblib")
-        (out_dir / "tree_rules.txt").write_text(rules, encoding="utf-8")
+        """Ghi model.joblib, luật dạng văn bản (kèm số mẫu train mỗi lớp ở từng nút) và tóm tắt cây."""
+        joblib.dump(self._tree, out_dir / "model.joblib")
+        names = list(self._tree.feature_names_in_)
+        rules = export_text(self._tree, feature_names=names, decimals=6, show_weights=True)
+        header = f"Thứ tự lớp trong weights: nhãn số {list(map(int, self._tree.classes_))}\n\n"
+        (out_dir / TREE_RULES_FILE).write_text(header + rules, encoding="utf-8")
+        (out_dir / TREE_SUMMARY_FILE).write_text(
+            json.dumps(tree_summary(self._tree), ensure_ascii=False, indent=2), encoding="utf-8"
+        )
+
+
+def tree_summary(tree: DecisionTreeClassifier) -> dict[str, Any]:
+    """Cột được dùng (kèm ngưỡng, importance) và nhãn dự đoán ở các lá, để so sánh giữa các run."""
+    structure = tree.tree_
+    names = list(tree.feature_names_in_)
+    splits = [
+        {"node": node, "feature": names[structure.feature[node]], "threshold": float(structure.threshold[node])}
+        for node in range(structure.node_count)
+        if structure.children_left[node] != structure.children_right[node]
+    ]
+    leaves = [node for node in range(structure.node_count) if structure.children_left[node] == -1]
+    importance = {
+        names[i]: float(value) for i, value in enumerate(tree.feature_importances_) if value > 0
+    }
+    return {
+        "depth": int(tree.get_depth()),
+        "n_leaves": int(tree.get_n_leaves()),
+        "splits": splits,
+        "feature_importance": dict(sorted(importance.items(), key=lambda item: -item[1])),
+        "leaf_predictions": sorted(
+            {int(tree.classes_[int(np.argmax(structure.value[leaf][0]))]) for leaf in leaves}
+        ),
+    }

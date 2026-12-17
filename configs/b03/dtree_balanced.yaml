@@ -1,0 +1,8 @@
+# B03 — Độ sâu 3, trọng số lớp cân bằng, đủ 33 đặc trưng.
+# Cây thường bỏ qua lớp hiếm; cân bằng trọng số buộc cây tìm luật cho dos/backdoor/mitm/ransomware.
+# Nếu vài ngưỡng đã tách gần trọn một lớp hiếm thì cần đọc lại cột đó.
+model: dtree
+features: all
+params:
+  max_depth: 3
+  class_weight: balanced
