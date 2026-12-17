@@ -247,7 +247,7 @@ Sáu cấu hình chạy qua `src.experiment` từ commit `95e662a` với seed 0�
 
 ### Bằng chứng B03 ngày 2026-12-17 (chạy lại trên B02 mới)
 
-Chạy lại vì B02 đã chạy lại theo D11 và D15 (bỏ 11 cột, sửa lỗi nProbe): 33 đặc trưng, train 622.857 dòng, val 207.619 dòng; checksum `dataset.parquet`/`split.parquet` khớp `protocol.yaml`. Đã kiểm tra lại file tải từ Drive: không có giá trị thiếu, nhỏ nhất 0, lớn nhất 7,96×10¹⁰ (dưới ngưỡng `float32`, nên cây không cần `log1p` như lượt 2026-12-04), tổng `dup_count` = 16.940.496, số dòng mỗi lớp mỗi tập khớp `prepare_summary.json`, mọi bất biến sau sửa của D15 đều đúng. Mọi lượt chạy từ commit `f186be9`, seed 0–4, chấm trên val. `DNS_QUERY_ID` đã bỏ ở `prepare` nên không còn lượt "bỏ DNS". [Run ID và diễn giải](experiment_log.md)
+Chạy lại vì B02 đã chạy lại theo D11 và D15 (bỏ 11 cột, sửa lỗi nProbe): 33 đặc trưng, train 622.857 dòng, val 207.619 dòng; checksum `dataset.parquet`/`split.parquet` khớp `protocol.yaml`. Đã kiểm tra lại file tải từ Drive: không có giá trị thiếu, nhỏ nhất 0, lớn nhất 7,96×10¹⁰ (dưới ngưỡng `float32`, nên cây không cần `log1p` như lượt 2026-12-04), tổng `dup_count` = 16.940.496, số dòng mỗi lớp mỗi tập khớp `prepare_summary.json`, mọi bất biến sau sửa của D15 đều đúng. Mọi lượt chạy từ commit `1f71087`, seed 0–4, chấm trên val. `DNS_QUERY_ID` đã bỏ ở `prepare` nên không còn lượt "bỏ DNS". [Run ID và diễn giải](experiment_log.md)
 
 | Cấu hình (`configs/b03/`, `configs/dtree.yaml`) | Số đặc trưng | Macro-F1 val | Lớp được dự đoán |
 |---|---:|---:|---|
@@ -261,7 +261,7 @@ Chạy lại vì B02 đã chạy lại theo D11 và D15 (bỏ 11 cột, sửa l�
 Dòng tham chiếu lớp đa số: 0,0421. Độ lệch chuẩn bằng 0 vì cây xét mọi cột ở mỗi nút; seed chỉ đổi thứ tự xét cột, nên chỉ ảnh hưởng khi hai cách chia hòa điểm. Ở đây luật cây giống hệt ở cả 5 seed.
 
 **Kết luận về rò rỉ:**
-- **Không thấy rò rỉ nhãn.** Cây sâu 3 đạt 0,30, xa trần 0,80 (8 lá, 10 lớp). Nút gốc là `TCP_WIN_MAX_IN`, các nút sau dùng cờ TCP, kích thước gói, histogram gói và throughput, đều là hành vi flow. Chẩn đoán từng cột riêng lẻ (`python -m src.leakage`, run `20261217-2127_leakage_f186be9`): cột mạnh nhất chỉ đạt macro-F1 val 0,29 (`TCP_WIN_MAX_OUT`), Theil's U trên train tối đa 0,57 (`OUT_BYTES`, cột liên tục nhiều giá trị nên U bị thổi phồng).
+- **Không thấy rò rỉ nhãn.** Cây sâu 3 đạt 0,30, xa trần 0,80 (8 lá, 10 lớp). Nút gốc là `TCP_WIN_MAX_IN`, các nút sau dùng cờ TCP, kích thước gói, histogram gói và throughput, đều là hành vi flow. Chẩn đoán từng cột riêng lẻ (`python -m src.leakage`, run `20261217-2136_leakage_1f71087`): cột mạnh nhất chỉ đạt macro-F1 val 0,29 (`TCP_WIN_MAX_OUT`), Theil's U trên train tối đa 0,57 (`OUT_BYTES`, cột liên tục nhiều giá trị nên U bị thổi phồng).
 - **Cây sâu 3 không dùng TTL**: bỏ TTL không đổi luật, ngưỡng hay điểm. Đúng như đề xuất lượt 2026-12-04 và D11 đã chốt.
 - **Dấu vân tay của máy/công cụ tấn công (theo dõi ở B10):**
   - Sau khử trùng lặp `dos` chỉ còn 4.697 dòng train, nên TTL 71/234 giờ phủ **17,8%** `dos` train (17,3% val), so với 0,46% ở lượt 2026-12-04. Đúng 836 dòng này cũng có `TCP_WIN_MAX_IN` = 74 hoặc 1641 (100% `dos`). Nghĩa là bỏ TTL **không** xóa được dấu vân tay này: cửa sổ TCP mang cùng thông tin.
