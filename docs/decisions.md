@@ -258,7 +258,7 @@ Chạy lại vì B02 đã chạy lại theo D11 và D15 (bỏ 11 cột, sửa l�
 | Độ sâu 3, `class_weight: balanced` | 33 | 0,2138 ± 0,0000 | 7 lớp, gồm `dos`, `backdoor`, `mitm`, `ransomware` |
 | Độ sâu 3, `balanced`, bỏ TTL | 31 | 0,2137 ± 0,0000 | 7 lớp |
 
-Dòng tham chiếu lớp đa số: 0,0421. Độ lệch chuẩn bằng 0 vì cây không có phần ngẫu nhiên khi dùng mọi cột (luật giống hệt ở cả 5 seed).
+Dòng tham chiếu lớp đa số: 0,0421. Độ lệch chuẩn bằng 0 vì cây xét mọi cột ở mỗi nút; seed chỉ đổi thứ tự xét cột, nên chỉ ảnh hưởng khi hai cách chia hòa điểm. Ở đây luật cây giống hệt ở cả 5 seed.
 
 **Kết luận về rò rỉ:**
 - **Không thấy rò rỉ nhãn.** Cây sâu 3 đạt 0,30, xa trần 0,80 (8 lá, 10 lớp). Nút gốc là `TCP_WIN_MAX_IN`, các nút sau dùng cờ TCP, kích thước gói, histogram gói và throughput, đều là hành vi flow. Chẩn đoán từng cột riêng lẻ (`python -m src.leakage`, run `20261217-2127_leakage_f186be9`): cột mạnh nhất chỉ đạt macro-F1 val 0,29 (`TCP_WIN_MAX_OUT`), Theil's U trên train tối đa 0,57 (`OUT_BYTES`, cột liên tục nhiều giá trị nên U bị thổi phồng).
