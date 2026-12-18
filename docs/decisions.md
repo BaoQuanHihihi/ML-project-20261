@@ -302,7 +302,7 @@ Dòng tham chiếu lớp đa số: 0,0421. Độ lệch chuẩn bằng 0 vì câ
 - Không gian random search của RF (B06): TBD — cần duyệt. Hiện `configs/rf.yaml` ghi `search_space: "TBD"` nên công cụ từ chối chạy.
 - Không gian random search của LightGBM (B07): đề xuất bên dưới, chờ TV2 duyệt cùng B07.
 
-**Không gian random search của LightGBM (B07, đề xuất, chờ duyệt):** nằm ở `configs/lgbm.yaml`. B07 đã chạy với đề xuất này (run `20261218-2327_lgbm_tune_0bfc8a2`). Nếu nhóm đổi khoảng hoặc tham số cố định thì phải chạy lại cả lượt tinh chỉnh và lượt 5 seed, rồi thay hai dòng B07 trong experiment log.
+**Không gian random search của LightGBM (B07, đề xuất, chờ duyệt):** nằm ở `configs/lgbm.yaml`. B07 đã chạy với đề xuất này (run `20261219-0048_lgbm_tune_4d64917`). Nếu nhóm đổi khoảng hoặc tham số cố định thì phải chạy lại cả lượt tinh chỉnh và lượt 5 seed, rồi thay hai dòng B07 trong experiment log.
 
 Cơ sở là kích thước dữ liệu: train có 622.857 dòng × 33 đặc trưng, 10 lớp, nhưng lớp hiếm rất nhỏ (`backdoor` 73 dòng, `ransomware` 335, `mitm` 2.080, `dos` 4.697). Đo trên máy nhóm: một lần fit với `learning_rate` 0,1 mất khoảng 10–30 giây, nên 20 lần thử, kể cả với `learning_rate` nhỏ, vẫn nằm trong khoảng một giờ. Ngân sách 20 lần thử không bị giới hạn bởi thời gian, mà bởi số chiều: chỉ tinh chỉnh 7 tham số ảnh hưởng mạnh.
 
