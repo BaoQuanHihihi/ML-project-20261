@@ -5,5 +5,10 @@ model: rf
 # "all" hoặc danh sách tên cột (ví dụ top-k từ TreeSHAP)
 features: all
 
-# Siêu tham số, chọn bằng tinh chỉnh trên val theo tuning_budget trong protocol.yaml
+# Siêu tham số, chọn bằng tinh chỉnh trên val theo tuning_budget trong protocol.yaml:
+#   python -m src.tune rf   rồi chép khối params in ra vào đây
 params: "TBD"
+
+# Không gian random search: TBD — cần duyệt (D12), chốt trước B06.
+# Cách viết: xem docstring của src/tune.py.
+search_space: "TBD"

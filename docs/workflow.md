@@ -57,6 +57,27 @@ Mở [`experiment_log.md`](experiment_log.md) và ghi run ID, giả thuyết, k�
 ### Bước 4: Dữ liệu dùng chung
 Dataset và file chia tập đặt trên Drive chung, checksum ghi vào giao thức đánh giá. Từ đó về sau bước 2 tự kiểm tra checksum. Nếu lệch, nghĩa là có người đang dùng sai dữ liệu, và script sẽ báo.
 
+### Tinh chỉnh siêu tham số (B04)
+
+Trước khi chạy một mô hình với đủ seed, tìm siêu tham số bằng công cụ chung:
+
+```bash
+.venv/bin/python -m src.tune rf
+```
+
+- Cách tinh chỉnh lấy từ `tuning_budget` trong `configs/protocol.yaml` (D12). `grid` thử mọi tổ hợp của lưới ghi trong giao thức; `random` thử `n_trials` bộ lấy ngẫu nhiên trong `search_space` của config mô hình. Cách viết `search_space`: docstring của `src/tune.py`.
+- Mỗi lần thử train trên train với **một seed** (seed đầu tiên của giao thức, tức seed 0) và chấm macro-F1 trên **val**. Công cụ không bao giờ đọc tập test.
+- `params` trong config là tham số cố định, được ghép với tham số của từng lần thử. `params: "TBD"` nghĩa là chưa có tham số cố định nào.
+- Giống `src.experiment`, công cụ từ chối chạy nếu code hoặc config chưa commit. Một lần thử lỗi thì dừng cả lượt; các lần thử đã xong vẫn còn trong `trials.jsonl`.
+- Với mô hình có `max_epochs` (MLP): nếu 5 lần thử chạy hết `max_epochs` mà dừng sớm chưa kích hoạt, công cụ dừng cả lượt (`status: stopped`) vì mô hình có thể chưa train xong. Xem `epochs_trained` trong `trials.jsonl`, rồi đưa nhóm duyệt việc nới `max_epochs` (D14) trước khi chạy lại.
+
+Chạy xong, công cụ in khối `params:` của lần thử tốt nhất. Các bước tiếp theo:
+1. Chép khối đó vào config mô hình, thay cho `params` cũ, rồi commit.
+2. Chạy `python -m src.experiment <mô hình>` để có kết quả đủ mọi seed.
+3. Ghi vào experiment log một dòng cho run tinh chỉnh và một dòng cho run đủ seed.
+
+Run tinh chỉnh nằm trong `runs/<mô hình>/<thời gian>_<mô hình>_tune_<commit>/`, gồm `meta.json`, `config.yaml`, `trials.jsonl` (mỗi lần thử một dòng: params, macro-F1, recall từng lớp, thời gian) và `best.json`. Run tinh chỉnh không lưu trọng số.
+
 ### Thư mục run
 
 Mỗi mô hình một thư mục con trong `runs/`, mỗi lần chạy một thư mục bên trong:

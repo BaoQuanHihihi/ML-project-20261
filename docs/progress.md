@@ -65,10 +65,11 @@ Mỗi mục backlog một dòng. Cột *Người làm* và *Người đọc lạ
 | Dựng khung | `chore/project-scaffold` | #1 | TV1 | Không có review trên PR | Code nền, config, docs, D01–D14 |
 | B01 | `feat/b01-eda` | #2 | TV2 | TV1 | Trả lời Q1–Q8; chốt D09, D10, D13 và 5 cột của D11 |
 | B02 (lần 1) | `feat/b02-prepare` | #3 | TV1 | Không có review trên PR; TV1 tự đóng mục | 2.477.944 dòng, 39 đặc trưng, thêm `dup_count` |
-| B02 (lần 2) | `feat/b02-data-repair` | #5 | TV1 | Chưa đọc lại | Sửa lỗi nProbe (D15), bỏ 11 cột: 1.038.096 dòng, 33 đặc trưng |
+| B02 (lần 2) | `feat/b02-data-repair` | #5 | TV1 | TV2 | Sửa lỗi nProbe (D15), bỏ 11 cột: 1.038.096 dòng, 33 đặc trưng |
 | B03 (lần 1) | `feat/b03-leakage-check` | #4 (đóng, không merge) | TV4 | — | Cây sâu 3 đạt 0,2820 trên B02 lần 1; không dùng 3 cột nghi vấn |
 | B03 (lần 2) | `feat/b03-leakage-check` | #6 | TV4 | TV2 | Chạy lại trên B02 lần 2: cây sâu 3 đạt 0,2989; không thấy rò rỉ nhãn |
-| B04–B15 | — | — | — | — | Chưa có commit nào |
+| B04 | `feat/b04-tuning` | — | TV1 | Cả nhóm (chưa đọc) | Công cụ `python -m src.tune`: lưới hoặc random search trên val, một seed |
+| B05–B15 | — | — | — | — | Chưa có commit nào |
 
 ## Nhật ký từng bước
 
@@ -93,9 +94,30 @@ Ghi lại **những gì đã làm** ở từng mục backlog, để người kh�
 - …
 -->
 
-### B04–B15 — Chưa bắt đầu
+### B05–B15 — Chưa bắt đầu
 
 Chưa có commit hay nhánh nào cho các mục này.
+
+### B04 — Công cụ tinh chỉnh dùng chung
+
+**Nhánh:** `feat/b04-tuning`
+**Người làm:** TV1 · **Người đọc lại:** cả nhóm
+
+**Đã làm:**
+- Thêm `src/tune.py` (`python -m src.tune <mô hình>`) và `tests/test_tune.py` (52 test).
+- Cách tinh chỉnh lấy từ `tuning_budget` (D12): `grid` thử mọi tổ hợp của lưới trong `protocol.yaml` (LR: C, cây quyết định: độ sâu); `random` thử `n_trials` bộ lấy ngẫu nhiên, tái lập được, không trùng nhau, trong trường `search_space` của config mô hình. Kiểu giá trị: danh sách, `uniform`, `log_uniform`, `int_uniform`; số thực làm tròn 4 chữ số có nghĩa.
+- Mỗi lần thử train trên train với seed đầu tiên của giao thức (seed 0), chấm trên val; không bao giờ đọc test, không lưu trọng số.
+- Ghi `trials.jsonl` (mỗi lần thử một dòng), `best.json`, `meta.json` vào `runs/<mô hình>/<thời gian>_<mô hình>_tune_<commit>/`. Chạy xong in khối `params:` để chép vào config.
+- Giữ các quy tắc của `src.experiment`: từ chối chạy khi code hoặc config chưa commit, khi giao thức còn TBD, khi tham số không hợp lệ; kiểm tra hết trước khi tạo thư mục run. Một lần thử lỗi thì dừng cả lượt và ghi `status: failed`.
+- Mô hình có `max_epochs` (MLP) phải báo `epochs_trained` sau `fit()`; mỗi lần thử ghi `epochs_trained` và `hit_max_epochs`. Đủ 5 lần thử chạy hết `max_epochs` thì dừng cả lượt, ghi `status: stopped`, không có `best.json`. `configs/mlp.yaml` ghi `max_epochs: 50`, `patience: 5` theo D14.
+- `make_run_dir` trong `src/experiment.py` nhận thêm `tag` để tên run tinh chỉnh có chữ `tune`.
+- `configs/mlp.yaml`: thêm `search_space` theo D14. `configs/rf.yaml`, `configs/lgbm.yaml`: `search_space: "TBD"`.
+- Cập nhật `workflow.md` (mục tinh chỉnh), README, D12, `evaluation_protocol.md` §10.
+
+**Còn mở / chuyển cho mục sau:**
+- Không gian random search của RF và LightGBM: TBD — cần duyệt, phải chốt trước B06 và B07.
+- Tên tham số trong `search_space` của `configs/mlp.yaml` phải khớp `MLPModel` ở B08; B08 đổi tên thì sửa config theo.
+- D12: B11 dùng lại hay tinh chỉnh lại siêu tham số: TBD — cần duyệt.
 
 ### B03 — Phép thử rò rỉ
 
@@ -141,7 +163,7 @@ Chưa có commit hay nhánh nào cho các mục này.
 - Kết quả: 1.038.096 dòng, 33 đặc trưng, hết lỗi `float32`; 1,92% dòng trùng đặc trưng nhưng khác nhãn. File mới đã đưa lên Drive chung.
 
 **Còn mở:**
-- Lần 2 đang *Chờ đọc lại*, chưa có người đọc lại.
+- TV2 đã đọc lại lần 2; B02 chuyển sang *Xong*.
 - D15 còn hai câu hỏi: LR và MLP có áp `log1p` cho các cột đuôi dài không (B05, B08); giữ hay bỏ 1,92% dòng trùng khác nhãn.
 
 ### B01 — EDA để chốt giao thức
