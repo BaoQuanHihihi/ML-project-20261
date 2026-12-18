@@ -193,14 +193,18 @@ def _seeds(protocol: Protocol) -> tuple[int, ...]:
 # ---------------------------------------------------------------------------
 
 
-def make_run_dir(runs_dir: Path, model: str, commit: str, now: datetime) -> Path:
-    """Tạo runs/<model>/<YYYYMMDD-HHMM>_<model>_<commit7>/; trùng tên thì thêm _2, _3, …
+def make_run_dir(
+    runs_dir: Path, model: str, commit: str, now: datetime, *, tag: str | None = None
+) -> Path:
+    """Tạo runs/<model>/<YYYYMMDD-HHMM>_<model>[_<tag>]_<commit7>/; trùng tên thì thêm _2, _3, …
 
-    Tên run vẫn giữ <model> để run ID trong experiment log tự đủ nghĩa.
+    Tên run vẫn giữ <model> để run ID trong experiment log tự đủ nghĩa. `tag` phân biệt loại run
+    khác, ví dụ "tune" cho run tinh chỉnh (src/tune.py).
     """
     model_dir = runs_dir / model
     model_dir.mkdir(parents=True, exist_ok=True)
-    base = f"{now.strftime(RUN_TIME_FORMAT)}_{model}_{commit[:COMMIT_SHORT_LENGTH]}"
+    label = f"{model}_{tag}" if tag else model
+    base = f"{now.strftime(RUN_TIME_FORMAT)}_{label}_{commit[:COMMIT_SHORT_LENGTH]}"
     candidate, suffix = model_dir / base, 2
     while True:
         try:
