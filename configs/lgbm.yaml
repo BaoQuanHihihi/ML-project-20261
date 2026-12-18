@@ -7,8 +7,25 @@ features: all
 
 # Siêu tham số, chọn bằng tinh chỉnh trên val theo tuning_budget trong protocol.yaml:
 #   python -m src.tune lgbm   rồi chép khối params in ra vào đây
-params: "TBD"
+# Tham số cố định (không tinh chỉnh), lý do ở docs/decisions.md D12 "Không gian random search của LightGBM":
+#   n_estimators          trần số vòng; dừng sớm theo macro-F1 val chọn số vòng thật
+#   early_stopping_rounds 100 vòng không tăng macro-F1 val thì dừng
+#   min_child_weight      1.0 thay cho mặc định 0.001: mặc định làm train phân kỳ (logloss train lên ~8)
+#   subsample_freq        1 để subsample có tác dụng
+params:
+  n_estimators: 3000
+  early_stopping_rounds: 100
+  min_child_weight: 1.0
+  subsample_freq: 1
+  n_jobs: -1
 
-# Không gian random search: TBD — cần duyệt (D12), chốt trước B07.
+# Không gian random search (20 lần thử theo tuning_budget), lý do ở docs/decisions.md D12.
 # Cách viết: xem docstring của src/tune.py.
-search_space: "TBD"
+search_space:
+  learning_rate: {log_uniform: [0.02, 0.2]}
+  num_leaves: {int_uniform: [15, 255]}
+  min_child_samples: [5, 10, 20, 50, 100]
+  subsample: {uniform: [0.6, 1.0]}
+  colsample_bytree: {uniform: [0.5, 1.0]}
+  reg_lambda: {log_uniform: [0.01, 10.0]}
+  class_weight: [null, balanced]
