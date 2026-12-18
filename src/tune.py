@@ -27,6 +27,9 @@ Mô hình có dừng sớm theo epoch (MLP) ghi `max_epochs` trong params và sa
 chưa kịp kích hoạt, tức mô hình chưa train xong. Đủ MAX_EPOCH_HITS_TO_STOP lần chạm trần thì dừng cả
 lượt (`status: stopped`, không có best.json), để nhóm xem lại max_epochs trước khi tốn hết ngân sách.
 
+Mô hình có thể đặt thuộc tính `trial_info` (mapping) sau fit(), ví dụ số vòng boosting tốt nhất của
+LightGBM; các trường này được ghi thêm vào dòng của lần thử trong trials.jsonl.
+
 Bước 1 giống src.experiment: code và config phải đã commit.
 """
 
@@ -89,6 +92,7 @@ SAMPLE_ATTEMPTS_PER_TRIAL = 100
 DISTRIBUTIONS = ("uniform", "log_uniform", "int_uniform")
 MAX_EPOCHS_PARAM = "max_epochs"
 EPOCHS_TRAINED_ATTR = "epochs_trained"
+TRIAL_INFO_ATTR = "trial_info"
 MAX_EPOCH_HITS_TO_STOP = 5  # đã duyệt: 5 lần thử chạm trần max_epochs thì dừng cả lượt
 _PROCESSED_KEYS = ("dataset_file", "dataset_sha256", "split_file", "split_sha256")
 
@@ -350,6 +354,16 @@ def _epoch_fields(plan: TuningPlan, trial: Mapping[str, Any], model: Model) -> d
     return {EPOCHS_TRAINED_ATTR: epochs, "hit_max_epochs": epochs >= max_epochs}
 
 
+def _trial_info(model: Model) -> dict[str, Any]:
+    """Thông tin thêm mô hình tự báo sau fit() (thuộc tính trial_info), rỗng nếu không có."""
+    info = getattr(model, TRIAL_INFO_ATTR, None)
+    if info is None:
+        return {}
+    if not isinstance(info, Mapping):
+        raise TuningConfigError(f"Thuộc tính {TRIAL_INFO_ATTR} của mô hình phải là một mapping.")
+    return dict(info)
+
+
 def count_epoch_hits(rows: Sequence[Mapping[str, Any]]) -> int:
     return sum(1 for row in rows if row.get("hit_max_epochs"))
 
@@ -370,7 +384,14 @@ def _run_all(plan: TuningPlan, split: Split, run_dir: Path) -> list[dict[str, An
     for index, (trial, model) in enumerate(zip(plan.trials, plan.models)):
         result = _run_trial(model, split)
         epoch_fields = _epoch_fields(plan, trial, model)
-        row = {"trial": index, "params": dict(trial), "evaluated_on": EVALUATED_ON, **epoch_fields, **result}
+        row = {
+            "trial": index,
+            "params": dict(trial),
+            "evaluated_on": EVALUATED_ON,
+            **epoch_fields,
+            **_trial_info(model),
+            **result,
+        }
         with (run_dir / TRIALS_FILE).open("a", encoding="utf-8") as handle:
             handle.write(json.dumps(row, ensure_ascii=False) + "\n")
         rows.append(row)
