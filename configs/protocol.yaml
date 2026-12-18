@@ -24,7 +24,7 @@ target: Attack
 # Đã chốt: theo số dòng GỐC (trước khử trùng lặp) giảm dần. Không đổi lại sau khi khử trùng lặp.
 class_names: [Benign, scanning, xss, ddos, password, dos, injection, backdoor, mitm, ransomware]
 
-# Quyết định #3 (D11) và D15. Đã chốt (2026-12-17, TV1 duyệt):
+# Quyết định #3 (D11) và D15. Đã chốt (TV1 duyệt):
 #   - Định danh và nhãn nhị phân (D11): Label, IPV4_SRC_ADDR, IPV4_DST_ADDR, L4_SRC_PORT, L4_DST_PORT
 #   - Mã giao dịch ngẫu nhiên (D11, sau B03): DNS_QUERY_ID. Giữ MIN_TTL, MAX_TTL; theo dõi ở B10.
 #   - Rác không sửa được (D15): SRC_TO_DST_SECOND_BYTES, DST_TO_SRC_SECOND_BYTES
@@ -34,7 +34,7 @@ drop_columns:
   [Label, IPV4_SRC_ADDR, IPV4_DST_ADDR, L4_SRC_PORT, L4_DST_PORT, DNS_QUERY_ID,
    SRC_TO_DST_SECOND_BYTES, DST_TO_SRC_SECOND_BYTES, MAX_IP_PKT_LEN, ICMP_IPV4_TYPE, MIN_IP_PKT_LEN]
 
-# D15. Đã chốt (2026-12-17, TV1 duyệt): sửa giá trị lỗi của nProbe trong prepare, trước khử trùng lặp.
+# D15. Đã chốt (TV1 duyệt): sửa giá trị lỗi của nProbe trong prepare, trước khử trùng lặp.
 # Luôn chạy theo thứ tự cố định trong src/repair.py. Bỏ khóa này = không sửa dữ liệu.
 repairs:
   - flow_duration_wraparound    # FLOW_DURATION_MILLISECONDS tràn uint32: 4.294.967 − x
@@ -49,12 +49,12 @@ deduplicate: true
 split:
   # Đã chốt (D10): chia ngẫu nhiên phân tầng theo nhãn (không có cột thời gian)
   method: stratified_random
-  # Đã chốt (D10, 2026-12-03): 60/20/20, vì sau khử trùng lặp backdoor chỉ còn 137 dòng, ransomware 559 dòng
+  # Đã chốt (D10): 60/20/20, vì sau khử trùng lặp backdoor chỉ còn 137 dòng, ransomware 559 dòng
   ratios: {train: 0.6, val: 0.2, test: 0.2}
   # Đã chốt (D10): khác dải seed mô hình 0–4 để khỏi nhầm
   seed: 42
 
-# Quyết định #1 (D09). Đã chốt (2026-12-03): không lấy mẫu train (null).
+# Quyết định #1 (D09). Đã chốt: không lấy mẫu train (null).
 # Dự phòng: nếu một lần fit RF trên toàn bộ train lâu hơn 15 phút thì đổi thành
 # {max_rows: 1000000, keep_all_below: 50000}: chỉ lấy mẫu train, lớp dưới keep_all_below dòng giữ hết.
 train_sampling: null

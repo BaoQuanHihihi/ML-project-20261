@@ -4,23 +4,23 @@ File này gồm bốn phần:
 
 | Phần | Trả lời câu hỏi | Cập nhật khi nào |
 |---|---|---|
-| [Các mốc](#các-mốc) | Dự án phải xong gì, trước hạn nào? | Khi đổi hạn hoặc qua một cổng |
+| [Các mốc](#các-mốc) | Mỗi mốc cần xong những mục backlog nào? | Khi qua một cổng |
 | [Ba cổng quyết định](#ba-cổng-quyết-định) | Điều kiện để qua mỗi cổng là gì? | Hiếm khi đổi |
-| [Bảng tiến độ](#bảng-tiến-độ) | Công việc đang nhanh hay chậm so với kế hoạch? | Cuối mỗi tuần |
-| [Biên bản họp](#biên-bản-họp) | Buổi họp đã bàn gì, chốt gì, giao việc gì? | Sau mỗi buổi họp |
+| [Bảng tiến độ](#bảng-tiến-độ) | Mỗi mục backlog đã làm ở nhánh và PR nào, ai làm, ai đọc lại? | Khi merge một PR |
+| [Nhật ký từng bước](#nhật-ký-từng-bước) | Ở mỗi mục backlog, nhóm đã làm gì, ra kết quả gì, còn gì mở? | Khi merge một PR |
 
 Trạng thái của từng mục nằm ở cột *Trạng thái* trong [`backlog.md`](backlog.md), không ghi lại ở đây.
 
 ## Các mốc
 
-| Mốc | Hạn | Mục backlog cần xong | Trạng thái |
-|---|---|---|---|
-| Cổng 1 — Khóa giao thức | 2026-12-06 (CN, cuối tuần 13) | B01–B03 | Chưa tới |
-| Cổng 2 — Phạm vi deep learning | 2026-12-11 (T6, cuối tuần 14) | B05–B08 | Chưa tới |
-| Cổng 3 — Mở tập test | 2026-12-17 (T5, giữa tuần 15) | B09–B14 (B15 làm tại cổng) | Chưa tới |
-| Xong báo cáo | 2026-12-31 (T5, tuần 17) | B15 | Chưa tới |
+| Mốc | Mục backlog cần xong | Trạng thái |
+|---|---|---|
+| Cổng 1 — Khóa giao thức | B01–B03 | Chưa tới |
+| Cổng 2 — Phạm vi deep learning | B05–B08 | Chưa tới |
+| Cổng 3 — Mở tập test | B09–B14 (B15 làm tại cổng) | Chưa tới |
+| Xong báo cáo | B15 | Chưa tới |
 
-Hạn nộp là 2026-12-31 (T5, tuần 17). Từ Cổng 3 tới hạn nộp còn 14 ngày, nhưng báo cáo vẫn nên viết dần ở mỗi cổng (biện pháp của R4 trong [`risks.md`](risks.md)).
+Báo cáo nên viết dần ở mỗi cổng, không dồn tới cuối (biện pháp của R4 trong [`risks.md`](risks.md)).
 
 ## Ba cổng quyết định
 
@@ -43,7 +43,7 @@ Hạn nộp là 2026-12-31 (T5, tuần 17). Từ Cổng 3 tới hạn nộp còn
 - **Đã quyết trước:** dừng ở **MLP cơ bản**, không đầu tư thêm (xem [`decisions.md`](decisions.md) D14, trong đó có định nghĩa MLP cơ bản).
 - **Cổng 2 còn dùng để:** xác nhận B05–B08 đã xong và đạt Definition of Done, trước khi dồn sức cho B09–B14.
 - **Đầu vào:** kết quả B05–B08 trên val (mean ± std, recall lớp hiếm, thời gian).
-- **Đầu ra:** ghi kết quả kiểm tra vào biên bản họp. Chỉ khi nhóm muốn đổi D14 mới thêm mục mới vào `decisions.md`.
+- **Đầu ra:** ghi kết quả kiểm tra vào [nhật ký từng bước](#nhật-ký-từng-bước). Chỉ khi nhóm muốn đổi D14 mới thêm mục mới vào `decisions.md`.
 - Ngoài phạm vi: CNN, LSTM (xem `decisions.md` D02).
 
 ### Cổng 3 — Mở tập test một lần và đóng băng thí nghiệm
@@ -58,39 +58,117 @@ Hạn nộp là 2026-12-31 (T5, tuần 17). Từ Cổng 3 tới hạn nộp còn
 
 ## Bảng tiến độ
 
-So sánh **kế hoạch với thực tế** theo tuần, để phát hiện sớm việc bị chậm. Mỗi tuần một dòng, ghi vào cuối tuần.
+Mỗi mục backlog một dòng. Cột *Người làm* và *Người đọc lại* ghi theo commit thực tế, có thể khác phân công trong `backlog.md`.
 
-- **Kế hoạch:** các mục backlog dự kiến xong trong tuần, chốt ở đầu tuần.
-- **Thực tế:** các mục đã chuyển sang *Xong* trong tuần.
-
-| Tuần | Thời gian | Kế hoạch | Thực tế | Chênh lệch và nguyên nhân | Hướng xử lý |
+| Mục | Nhánh | PR | Người làm | Người đọc lại | Kết quả chính |
 |---|---|---|---|---|---|
+| Dựng khung | `chore/project-scaffold` | #1 | TV1 | Không có review trên PR | Code nền, config, docs, D01–D14 |
+| B01 | `feat/b01-eda` | #2 | TV2 | TV1 | Trả lời Q1–Q8; chốt D09, D10, D13 và 5 cột của D11 |
+| B02 (lần 1) | `feat/b02-prepare` | #3 | TV1 | Không có review trên PR; TV1 tự đóng mục | 2.477.944 dòng, 39 đặc trưng, thêm `dup_count` |
+| B02 (lần 2) | `feat/b02-data-repair` | #5 | TV1 | Chưa đọc lại | Sửa lỗi nProbe (D15), bỏ 11 cột: 1.038.096 dòng, 33 đặc trưng |
+| B03 (lần 1) | `feat/b03-leakage-check` | #4 (đóng, không merge) | TV4 | — | Cây sâu 3 đạt 0,2820 trên B02 lần 1; không dùng 3 cột nghi vấn |
+| B03 (lần 2) | `feat/b03-leakage-check` | #6 | TV4 | TV2 | Chạy lại trên B02 lần 2: cây sâu 3 đạt 0,2989; không thấy rò rỉ nhãn |
+| B04–B15 | — | — | — | — | Chưa có commit nào |
 
-## Biên bản họp
+## Nhật ký từng bước
 
-Ghi lại **những gì đã bàn và đã chốt** trong từng buổi họp. Biên bản không đánh giá tiến độ, việc đó thuộc bảng tiến độ ở trên.
+Ghi lại **những gì đã làm** ở từng mục backlog, để người không tham gia vẫn nắm được mà không cần họp. Mục mới nhất ở trên cùng.
 
-- Quyết định ảnh hưởng tới dự án thì ghi thêm một mục vào [`decisions.md`](decisions.md); biên bản chỉ ghi mã quyết định.
-- Việc được giao thì cập nhật luôn cột *Người phụ trách* trong [`backlog.md`](backlog.md).
-- Buổi họp mới nhất ở trên cùng, chép theo mẫu bên dưới.
+- Số liệu chi tiết nằm ở [`decisions.md`](decisions.md) và [`experiment_log.md`](experiment_log.md); ở đây chỉ tóm tắt và trỏ tới đó.
+- Một mục làm nhiều lần (ví dụ chạy lại sau khi đổi giao thức) thì ghi từng lần, nói rõ vì sao phải làm lại.
+- Những gì git không cho biết thì ghi "TBD — cần duyệt", không đoán.
 
-<!-- Mẫu biên bản: chép khối dưới đây, bỏ dấu comment
-### Họp ngày YYYY-MM-DD
+<!-- Mẫu: chép khối dưới đây, bỏ dấu comment
+### Bxx — <tên ngắn>
 
-- **Thành phần:** TV1, TV2, TV3, TV4 (vắng: …)
-- **Người ghi biên bản:** TVx
+**Nhánh / PR:** `<nhánh>` · #N · commit `abc1234`…
+**Người làm:** TVx · **Người đọc lại:** TVy
 
-**Nội dung thảo luận:**
-1. …
+**Đã làm:**
+- …
 
-**Kết luận:**
-- … (quyết định: Dxx)
+**Kết quả:** … (chi tiết: Dxx, run trong experiment_log)
 
-**Rủi ro cần chú ý:** Rx — … (xem risks.md)
-
-**Việc được giao:**
-
-| Việc | Mục backlog | Người phụ trách | Hạn |
-|---|---|---|---|
-| … | Bxx | TVx | YYYY-MM-DD |
+**Còn mở / chuyển cho mục sau:**
+- …
 -->
+
+### B04–B15 — Chưa bắt đầu
+
+Chưa có commit hay nhánh nào cho các mục này.
+
+### B03 — Phép thử rò rỉ
+
+**Người làm:** TV4 · **Người đọc lại:** TV2
+
+**Lần 1** (commit `95e662a`, `c4cb84d`; PR #4 đóng, không merge):
+- Sửa `DecisionTreeModel` trong `src/models/baseline.py` và thêm các config `configs/b03/`: cây độ sâu 1, 2, 3; bỏ `DNS_QUERY_ID`; bỏ cặp TTL; bỏ cả ba cột nghi vấn.
+- Chạy trên B02 lần 1 (39 đặc trưng). Cây sâu 3 đạt macro-F1 val 0,2820 và không dùng `DNS_QUERY_ID`, `MIN_TTL`, `MAX_TTL` ở seed nào; bỏ các cột này không đổi luật cây.
+- Đề xuất: bỏ `DNS_QUERY_ID` (mã giao dịch), tạm giữ TTL. TV1 duyệt đề xuất này vào D11.
+- PR #4 đóng vì B02 phải chạy lại để sửa lỗi nProbe (PR #5), nên kết quả lần 1 không còn dùng được. Hai commit này vẫn nằm trên nhánh và được merge cùng PR #6.
+
+**Lần 2** (commit `0ab2d31`, `8900869`, `93bab89`, `1f71087`, `8c1ee52`, `700a520`, `8b6ac32`; PR #6):
+- **Vì sao làm lại:** B02 đã chạy lại theo D11 và D15, nên kết quả lần 1 không còn so sánh được.
+- Merge `main` vào nhánh để lấy dữ liệu B02 lần 2; xử lý conflict ở `backlog.md`, `decisions.md`.
+- `DecisionTreeModel`: bỏ bước `log1p` cho `*_SECOND_BYTES` vì hai cột đã bỏ; nhận thêm tham số sklearn như `class_weight`; ghi `tree_rules.txt` kèm số mẫu từng lớp và `tree_summary.json`.
+- `configs/b03/`: bỏ lượt "bỏ `DNS_QUERY_ID`", thêm hai lượt `class_weight: balanced` (có và không có TTL).
+- Thêm `src/leakage.py` và `tests/test_leakage.py`: đo sức dự đoán từng cột, "dấu vân tay" lớp hiếm, dấu vết lỗi nProbe; chỉ dùng train/val.
+- Ghi 7 run vào `experiment_log.md`, ghi bằng chứng dưới D11; bổ sung precision cho hai lượt cân bằng, giải thích chỉ số `in_bytes_at_lower_bound`, khôi phục vế "macro-F1 gần 1" của R1 trong `risks.md`.
+- TV2 đọc lại và đóng B03 (`8b6ac32`). `pytest`: 157 passed.
+
+**Kết quả:** không thấy rò rỉ nhãn, không đổi giao thức. Cây sâu 3 đạt macro-F1 val 0,2989, xa trần 0,80 của cây 8 lá; bỏ TTL cho ra cây giống hệt; cột đơn lẻ tốt nhất chỉ đạt 0,29. Chi tiết: D11, mục "Bằng chứng B03 … chạy lại trên B02 mới".
+
+**Chuyển cho mục sau:**
+- B10: báo thứ hạng SHAP của `MIN_TTL`, `MAX_TTL`, `TCP_WIN_MAX_IN`, `TCP_WIN_MAX_OUT`. Nếu chúng đứng đầu thì chạy thêm một lượt LightGBM không có bốn cột này. Lý do: 17,8% dòng `dos` train có TTL 71/234 và cũng chính là các dòng có `TCP_WIN_MAX_IN` 74/1641.
+- B13: xem `mitm` có bị nhận ra qua dấu vết lỗi throughput không (41,0% dòng train lệch quy tắc, các lớp khác ≤ 8,7%).
+
+### B02 — Chạy `prepare`, ghi checksum, đưa dữ liệu lên Drive
+
+**Người làm:** TV1 · **Người đọc lại theo backlog:** TV2
+
+**Lần 1** (commit `dd083a1`, `366c053`, `9c99a21`; PR #3):
+- Điền các giá trị đã duyệt vào `configs/protocol.yaml`: D09, D10 và 5 cột chắc chắn của D11. Ghi checksum `dataset.parquet` và `split.parquet`.
+- Thêm cột `dup_count` vào đầu ra `prepare` (số dòng gốc mỗi dòng đại diện); `load_split()` không đưa cột này vào đặc trưng.
+- Kết quả: 16,9 triệu dòng còn 2.477.944 dòng; train/val/test = 1.486.766 / 495.589 / 495.589; 39 đặc trưng. Dữ liệu đã đưa lên Drive chung (theo mô tả PR #3).
+- Ba cột `DNS_QUERY_ID`, `MIN_TTL`, `MAX_TTL` chờ B03.
+- Mục được đóng bằng commit của chính TV1 (`9c99a21`); PR #3 không có review trên GitHub.
+
+**Lần 2** (commit `1bb58c7`, `0daad1f`, `1e21356`; PR #5):
+- **Vì sao làm lại:** kiểm tra chéo các cột trên CSV gốc (TV2 phát hiện sau B01) cho thấy nProbe ghi sai nhiều cột: tràn số `uint32`, rác bộ nhớ, cột trùng 100% với cột khác. Cây scikit-learn lỗi vì giá trị vượt `float32`.
+- Thêm `src/repair.py` và `tests/test_repair.py`: sửa `FLOW_DURATION_MILLISECONDS`, `ICMP_TYPE`, `*_AVG_THROUGHPUT`, `IN_BYTES`, `NUM_PKTS_*`; bật bằng khóa `repairs` trong `protocol.yaml`, chạy trước khử trùng lặp.
+- Bỏ thêm 6 cột: 2 cột `*_SECOND_BYTES`, `MAX_IP_PKT_LEN`, `ICMP_IPV4_TYPE`, `MIN_IP_PKT_LEN`, `DNS_QUERY_ID`. Ghi checksum mới.
+- Ghi D15, chốt D11 (bỏ `DNS_QUERY_ID`, giữ TTL).
+- Kết quả: 1.038.096 dòng, 33 đặc trưng, hết lỗi `float32`; 1,92% dòng trùng đặc trưng nhưng khác nhãn. File mới đã đưa lên Drive chung.
+
+**Còn mở:**
+- Lần 2 đang *Chờ đọc lại*, chưa có người đọc lại.
+- D15 còn hai câu hỏi: LR và MLP có áp `log1p` cho các cột đuôi dài không (B05, B08); giữ hay bỏ 1,92% dòng trùng khác nhãn.
+
+### B01 — EDA để chốt giao thức
+
+**Người làm:** TV2 · **Người đọc lại:** TV1 · **Commit:** `7b8112d`, `f276193`, `156e17c`, `1518018`; PR #2
+
+**Đã làm:**
+- Viết các truy vấn Q1–Q8 trong `src/eda.py` (DuckDB) và test trong `tests/test_eda.py`; chạy trên toàn bộ NF-ToN-IoT-v2 (16.940.496 dòng, SHA-256 khớp).
+- Ghi bằng chứng vào `decisions.md` (D09–D11, D13 và mục "Tổng hợp bằng chứng EDA").
+- TV1 đọc lại, duyệt D09–D13 và đóng B01. Sửa dòng B10 trong `backlog.md` bị vỡ bảng do ký tự `|`.
+
+**Kết quả:**
+- D09: không lấy mẫu train (`train_sampling: null`).
+- D10: khử trùng lặp, chia phân tầng, tỷ lệ 60/20/20. Lý do: sau khử trùng lặp `backdoor` chỉ còn 137 dòng.
+- D11: bỏ chắc chắn `Label`, 2 cột IP, 2 cột port; ba cột `DNS_QUERY_ID`, `MIN_TTL`, `MAX_TTL` chờ B03.
+- Không có cột thời gian; thứ tự dòng gom cụm mạnh theo đợt thu thập, nên không chia theo khối dòng.
+
+**Còn mở:** D12, ở B11 dùng lại hay tinh chỉnh lại siêu tham số: TBD — cần duyệt.
+
+### Dựng khung dự án (trước backlog)
+
+**Người làm:** TV1 · **Commit:** `1c85489` … `9fec3e7`; PR #1
+
+**Đã làm:**
+- Cấu hình dự án: Python 3.12, `requirements.txt` ghim phiên bản, `pytest.ini`, `.gitignore` (dữ liệu, `runs/`, trọng số không vào git).
+- Code nền: `src/protocol.py`, `src/data.py` (`prepare` đọc CSV theo khối, chặn cột suy ra từ nhãn), `src/evaluate.py`, `src/experiment.py` (chạy theo tên config, nhóm run theo mô hình), khung các mô hình trong `src/models/`; 105 test, độ phủ 97%.
+- Config: `configs/protocol.yaml` (giá trị chưa chốt ghi `TBD`) và config cho 5 mô hình.
+- Docs: README, giao thức đánh giá, backlog, experiment log, decisions, workflow, risks, progress.
+- Thay notebook EDA bằng `src/eda.py`, sau đó chuyển sang DuckDB.
+- Chốt trước: `class_names`, khử trùng lặp, cách chia (`stratified_random`, seed 42), 5 seed, ngân sách tinh chỉnh (D12), phạm vi MLP cơ bản (D14), không gộp train+val, cách chọn top-k (D13).

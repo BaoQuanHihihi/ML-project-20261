@@ -1,4 +1,4 @@
-# B03 — Độ sâu 3, bỏ MIN_TTL và MAX_TTL (33 − 2 = 31 đặc trưng), cùng split B02 ngày 2026-12-17.
+# B03 — Độ sâu 3, bỏ MIN_TTL và MAX_TTL (33 − 2 = 31 đặc trưng), cùng split B02 chạy lại theo D15.
 # DNS_QUERY_ID đã bỏ ở prepare (D11), nên không còn lượt "bỏ DNS_QUERY_ID".
 model: dtree
 features: [

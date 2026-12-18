@@ -1,7 +1,7 @@
 # Quản trị rủi ro
 
 **Cách dùng:**
-- Mỗi buổi họp, người theo dõi xem lại *dấu hiệu sớm* của rủi ro mình phụ trách và ghi rủi ro cần chú ý vào biên bản họp trong [`progress.md`](progress.md#biên-bản-họp).
+- Khi xong một mục backlog, người theo dõi xem lại *dấu hiệu sớm* của rủi ro mình phụ trách và ghi rủi ro cần chú ý vào nhật ký từng bước trong [`progress.md`](progress.md#nhật-ký-từng-bước).
 - Khi một dấu hiệu sớm xuất hiện, ghi vào bảng *Sự cố đã xảy ra* bên dưới, kèm việc đã làm.
 - Rủi ro mới thì thêm dòng với ID tiếp theo; không xóa dòng cũ, rủi ro hết hiệu lực thì đổi *Trạng thái* thành *Đã đóng*.
 
