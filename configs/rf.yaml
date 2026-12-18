@@ -9,6 +9,12 @@ features: all
 #   python -m src.tune rf   rồi chép khối params in ra vào đây
 params: "TBD"
 
-# Không gian random search: TBD — cần duyệt (D12), chốt trước B06.
-# Cách viết: xem docstring của src/tune.py.
-search_space: "TBD"
+# Không gian random search (D12): đề xuất ở B06, chờ nhóm duyệt trước khi chạy src.tune rf.
+# Cách viết: xem docstring của src/tune.py. Tên tham số là tên của RandomForestClassifier.
+# random_state và n_jobs do RandomForestModel đặt, không ghi ở đây.
+# Không tinh chỉnh class_weight: tác dụng của trọng số lớp là câu hỏi của B09.
+search_space:
+  n_estimators: [100, 200, 300]
+  max_depth: [16, 24, 32, null]          # null = không giới hạn độ sâu
+  min_samples_leaf: [1, 2, 5, 10]
+  max_features: ["sqrt", 0.33, 0.5]
