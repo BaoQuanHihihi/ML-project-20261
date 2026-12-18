@@ -104,11 +104,12 @@ Chưa có commit hay nhánh nào cho các mục này.
 **Người làm:** TV1 · **Người đọc lại:** cả nhóm
 
 **Đã làm:**
-- Thêm `src/tune.py` (`python -m src.tune <mô hình>`) và `tests/test_tune.py` (47 test).
+- Thêm `src/tune.py` (`python -m src.tune <mô hình>`) và `tests/test_tune.py` (52 test).
 - Cách tinh chỉnh lấy từ `tuning_budget` (D12): `grid` thử mọi tổ hợp của lưới trong `protocol.yaml` (LR: C, cây quyết định: độ sâu); `random` thử `n_trials` bộ lấy ngẫu nhiên, tái lập được, không trùng nhau, trong trường `search_space` của config mô hình. Kiểu giá trị: danh sách, `uniform`, `log_uniform`, `int_uniform`; số thực làm tròn 4 chữ số có nghĩa.
 - Mỗi lần thử train trên train với seed đầu tiên của giao thức (seed 0), chấm trên val; không bao giờ đọc test, không lưu trọng số.
 - Ghi `trials.jsonl` (mỗi lần thử một dòng), `best.json`, `meta.json` vào `runs/<mô hình>/<thời gian>_<mô hình>_tune_<commit>/`. Chạy xong in khối `params:` để chép vào config.
 - Giữ các quy tắc của `src.experiment`: từ chối chạy khi code hoặc config chưa commit, khi giao thức còn TBD, khi tham số không hợp lệ; kiểm tra hết trước khi tạo thư mục run. Một lần thử lỗi thì dừng cả lượt và ghi `status: failed`.
+- Mô hình có `max_epochs` (MLP) phải báo `epochs_trained` sau `fit()`; mỗi lần thử ghi `epochs_trained` và `hit_max_epochs`. Đủ 5 lần thử chạy hết `max_epochs` thì dừng cả lượt, ghi `status: stopped`, không có `best.json`. `configs/mlp.yaml` ghi `max_epochs: 50`, `patience: 5` theo D14.
 - `make_run_dir` trong `src/experiment.py` nhận thêm `tag` để tên run tinh chỉnh có chữ `tune`.
 - `configs/mlp.yaml`: thêm `search_space` theo D14. `configs/rf.yaml`, `configs/lgbm.yaml`: `search_space: "TBD"`.
 - Cập nhật `workflow.md` (mục tinh chỉnh), README, D12, `evaluation_protocol.md` §10.
