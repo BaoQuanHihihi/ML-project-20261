@@ -465,6 +465,24 @@ def test_models_without_max_epochs_record_no_epoch_fields(git_project, constant_
     assert all("hit_max_epochs" not in t for t in _read_trials(run_dir))
 
 
+class InfoModel(ConstantModel):
+    """Mô hình giả báo trial_info sau fit (như số vòng boosting của LightGBM)."""
+
+    def fit(self, X_train, y_train, X_val, y_val):
+        self.trial_info = {"best_iteration": 10 + self.params["label"], "hit_n_estimators": False}
+
+
+def test_trials_record_model_trial_info(git_project, monkeypatch):
+    monkeypatch.setattr(tune, "build_model", lambda name, params, seed: InfoModel(params, seed))
+    config = _commit_project(git_project, budget={"fake": {"method": "grid", "label": [0, 1]}})
+
+    run_dir = run_tuning(config, project_root=git_project)
+
+    trials = _read_trials(run_dir)
+    assert [t["best_iteration"] for t in trials] == [10, 11]
+    assert all(t["hit_n_estimators"] is False for t in trials)
+
+
 def test_cli_reports_epoch_cap_stop_without_traceback(git_project, epoch_builder, capsys, monkeypatch):
     _epoch_project(git_project, [50] * tune.MAX_EPOCH_HITS_TO_STOP)
     monkeypatch.setattr(tune, "PROJECT_ROOT", git_project)
