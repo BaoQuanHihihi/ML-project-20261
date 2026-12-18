@@ -295,7 +295,11 @@ Dòng tham chiếu lớp đa số: 0,0421. Độ lệch chuẩn bằng 0 vì câ
   - Logistic regression: lưới C ∈ {0,01; 0,1; 1; 10; 100}.
   - Cây quyết định: độ sâu ∈ {1, 2, 3}.
 
-**Còn mở:** ở B11 (train lại với top-k đặc trưng), dùng lại siêu tham số đã tìm với toàn bộ đặc trưng hay tinh chỉnh lại? TBD — cần duyệt.
+- Công cụ tinh chỉnh: `python -m src.tune <mô hình>` (B04). Lưới nằm trong `tuning_budget`; không gian random search nằm ở trường `search_space` của config mô hình.
+
+**Còn mở:**
+- Ở B11 (train lại với top-k đặc trưng), dùng lại siêu tham số đã tìm với toàn bộ đặc trưng hay tinh chỉnh lại? TBD — cần duyệt.
+- Không gian random search của RF (B06) và LightGBM (B07): TBD — cần duyệt. Hiện `configs/rf.yaml` và `configs/lgbm.yaml` ghi `search_space: "TBD"` nên công cụ từ chối chạy.
 
 **Lý do:**
 - Cùng ngân sách thì so sánh mới công bằng.

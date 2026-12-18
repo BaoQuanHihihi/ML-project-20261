@@ -75,6 +75,7 @@ ML-project-20261/
 │   ├── leakage.py               Chẩn đoán rò rỉ bổ sung cho B03 (chỉ train/val)
 │   ├── evaluate.py              Thước đo dùng chung cho mọi mô hình
 │   ├── experiment.py            Chạy một mô hình với mọi seed và ghi lại kết quả
+│   ├── tune.py                  Tinh chỉnh siêu tham số trên val với một seed (B04)
 │   └── models/                  Mỗi mô hình một file, cùng một giao diện
 ├── tests/                       Test cho các file trong src/
 ├── docs/                        Tài liệu dự án, xem mục Tài liệu
@@ -119,11 +120,14 @@ Bước tiền xử lý cần khoảng 16 GB RAM.
 # 2. Tiền xử lý
 .venv/bin/python -m src.data prepare
 
-# 3. Chạy một mô hình, đánh giá trên val với mọi seed
+# 3. Tinh chỉnh siêu tham số trên val (một seed), rồi chép khối params in ra vào config
+.venv/bin/python -m src.tune lgbm
+
+# 4. Chạy một mô hình, đánh giá trên val với mọi seed
 #    Tham số là tên mô hình: lgbm, rf, mlp, logreg, dtree
 .venv/bin/python -m src.experiment lgbm
 
-# 4. Đánh giá trên test
+# 5. Đánh giá trên test
 #    Chỉ chạy được khi giao thức đã mở tập test
 .venv/bin/python -m src.experiment lgbm --test
 ```
