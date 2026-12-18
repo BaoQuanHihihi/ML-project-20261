@@ -14,7 +14,9 @@ class MLPModel(ModelSkeleton):
     - Không gian tìm kiếm và dừng sớm: docs/decisions.md D14.
     - torch.manual_seed(seed); thiết bị: mps → cuda → cpu.
     - Loss cross-entropy (trọng số lớp theo kết quả B09).
-    - Early stopping theo macro-F1 trên (X_val, y_val).
+    - Early stopping theo macro-F1 trên (X_val, y_val): params `max_epochs` và `patience` (configs/mlp.yaml).
+    - Sau fit() đặt self.epochs_trained = số epoch đã chạy (int); src.tune cần để phát hiện chạm trần
+      max_epochs.
     - save(): torch.save(state_dict, out_dir / "model.pt") + joblib scaler (out_dir / "scaler.joblib").
     """
 

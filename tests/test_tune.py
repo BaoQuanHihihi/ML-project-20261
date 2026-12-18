@@ -47,6 +47,18 @@ class BrokenOnSecondTrial(ConstantModel):
             raise RuntimeError("hỏng khi train")
 
 
+class EpochModel(ConstantModel):
+    """Mô hình giả có dừng sớm: báo số epoch đã chạy bằng params['epochs_run']."""
+
+    def fit(self, X_train, y_train, X_val, y_val):
+        self.epochs_trained = self.params["epochs_run"]
+
+
+@pytest.fixture
+def epoch_builder(monkeypatch):
+    monkeypatch.setattr(tune, "build_model", lambda name, params, seed: EpochModel(params, seed))
+
+
 @pytest.fixture
 def constant_builder(monkeypatch):
     ConstantModel.built = []
@@ -366,6 +378,77 @@ def test_failed_trial_stops_tuning_and_keeps_finished_trials(git_project, monkey
     assert meta["status"] == "failed"
     assert "hỏng khi train" in meta["error"]
     assert not (run_dir / tune.BEST_FILE).exists()
+
+
+# ---------- Chạm trần max_epochs ----------
+
+
+def _epoch_project(root, epochs_run):
+    return _commit_project(
+        root,
+        budget={"fake": {"method": "grid", "epochs_run": epochs_run}},
+        config={"model": "fake", "params": {"max_epochs": 50, "patience": 5}},
+    )
+
+
+def test_trials_record_epochs_and_whether_they_hit_max_epochs(git_project, epoch_builder):
+    config = _epoch_project(git_project, [12, 50])
+
+    run_dir = run_tuning(config, project_root=git_project)
+
+    trials = _read_trials(run_dir)
+    assert [t["epochs_trained"] for t in trials] == [12, 50]
+    assert [t["hit_max_epochs"] for t in trials] == [False, True]
+    meta = json.loads((run_dir / "meta.json").read_text(encoding="utf-8"))
+    assert meta["status"] == "completed"
+    assert meta["max_epoch_hits"] == 1
+    assert meta["max_epoch_hits_to_stop"] == tune.MAX_EPOCH_HITS_TO_STOP
+
+
+def test_tuning_stops_when_too_many_trials_hit_max_epochs(git_project, epoch_builder, capsys):
+    limit = tune.MAX_EPOCH_HITS_TO_STOP
+    config = _epoch_project(git_project, [20] + [50] * (limit + 2))
+
+    with pytest.raises(tune.EpochCapReachedError):
+        run_tuning(config, project_root=git_project)
+
+    (run_dir,) = _tune_runs(git_project)
+    trials = _read_trials(run_dir)
+    assert len(trials) == limit + 1  # dừng ngay ở lần chạm trần thứ `limit`
+    assert sum(t["hit_max_epochs"] for t in trials) == limit
+    meta = json.loads((run_dir / "meta.json").read_text(encoding="utf-8"))
+    assert meta["status"] == "stopped"
+    assert "max_epochs" in meta["stop_reason"]
+    assert meta["max_epoch_hits"] == limit
+    assert not (run_dir / tune.BEST_FILE).exists()
+
+
+def test_model_with_max_epochs_must_report_epochs_trained(git_project, constant_builder):
+    config = _commit_project(
+        git_project,
+        budget={"fake": {"method": "grid", "label": [0, 1]}},
+        config={"model": "fake", "params": {"max_epochs": 50}},
+    )
+
+    with pytest.raises(TuningConfigError, match="epochs_trained"):
+        run_tuning(config, project_root=git_project)
+
+
+def test_models_without_max_epochs_record_no_epoch_fields(git_project, constant_builder):
+    config = _commit_project(git_project, budget={"fake": {"method": "grid", "label": [0, 1]}})
+
+    run_dir = run_tuning(config, project_root=git_project)
+
+    assert all("hit_max_epochs" not in t for t in _read_trials(run_dir))
+
+
+def test_cli_reports_epoch_cap_stop_without_traceback(git_project, epoch_builder, capsys, monkeypatch):
+    _epoch_project(git_project, [50] * tune.MAX_EPOCH_HITS_TO_STOP)
+    monkeypatch.setattr(tune, "PROJECT_ROOT", git_project)
+
+    assert tune.main(["fake"]) == 1
+    err = capsys.readouterr().err
+    assert "DỪNG" in err and "max_epochs" in err and "Traceback" not in err
 
 
 def test_real_decision_tree_grid_end_to_end(git_project):

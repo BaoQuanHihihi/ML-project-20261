@@ -22,6 +22,11 @@ Cách tinh chỉnh lấy từ `tuning_budget.<model>` (D12):
 `params` của config là tham số cố định, ghép với tham số của từng lần thử (lần thử ghi đè).
 `params: "TBD"` nghĩa là chưa có tham số cố định nào.
 
+Mô hình có dừng sớm theo epoch (MLP) ghi `max_epochs` trong params và sau fit() phải đặt thuộc tính
+`epochs_trained` (số epoch đã chạy). Lần thử nào chạy đủ `max_epochs` là chạm trần: có thể dừng sớm
+chưa kịp kích hoạt, tức mô hình chưa train xong. Đủ MAX_EPOCH_HITS_TO_STOP lần chạm trần thì dừng cả
+lượt (`status: stopped`, không có best.json), để nhóm xem lại max_epochs trước khi tốn hết ngân sách.
+
 Bước 1 giống src.experiment: code và config phải đã commit.
 """
 
@@ -82,11 +87,22 @@ METHOD_RANDOM = "random"
 SIGNIFICANT_DIGITS = 4
 SAMPLE_ATTEMPTS_PER_TRIAL = 100
 DISTRIBUTIONS = ("uniform", "log_uniform", "int_uniform")
+MAX_EPOCHS_PARAM = "max_epochs"
+EPOCHS_TRAINED_ATTR = "epochs_trained"
+MAX_EPOCH_HITS_TO_STOP = 5  # đã duyệt: 5 lần thử chạm trần max_epochs thì dừng cả lượt
 _PROCESSED_KEYS = ("dataset_file", "dataset_sha256", "split_file", "split_sha256")
 
 
 class TuningConfigError(ExperimentConfigError):
     """Config mô hình, không gian tìm kiếm hoặc tuning_budget không dùng được để tinh chỉnh."""
+
+
+class EpochCapReachedError(Exception):
+    """Quá nhiều lần thử chạy đủ max_epochs: mô hình có thể chưa train xong, nên dừng tinh chỉnh."""
+
+    def __init__(self, hits: int, message: str) -> None:
+        super().__init__(message)
+        self.hits = hits
 
 
 @dataclass(frozen=True)
@@ -320,20 +336,54 @@ def _run_trial(model: Model, split: Split) -> dict[str, Any]:
     )
 
 
+def _epoch_fields(plan: TuningPlan, trial: Mapping[str, Any], model: Model) -> dict[str, Any]:
+    """epochs_trained và hit_max_epochs của một lần thử; rỗng nếu mô hình không có max_epochs."""
+    max_epochs = {**plan.config.base_params, **trial}.get(MAX_EPOCHS_PARAM)
+    if max_epochs is None:
+        return {}
+    epochs = getattr(model, EPOCHS_TRAINED_ATTR, None)
+    if not isinstance(epochs, int):
+        raise TuningConfigError(
+            f"Params có {MAX_EPOCHS_PARAM} nhưng mô hình '{plan.config.model}' không đặt thuộc tính "
+            f"{EPOCHS_TRAINED_ATTR} (số nguyên) sau fit(), nên không kiểm tra được lần thử có chạm trần không."
+        )
+    return {EPOCHS_TRAINED_ATTR: epochs, "hit_max_epochs": epochs >= max_epochs}
+
+
+def count_epoch_hits(rows: Sequence[Mapping[str, Any]]) -> int:
+    return sum(1 for row in rows if row.get("hit_max_epochs"))
+
+
+def _epoch_cap_message(plan: TuningPlan, hits: int, done: int) -> str:
+    max_epochs = plan.config.base_params.get(MAX_EPOCHS_PARAM, MAX_EPOCHS_PARAM)
+    return (
+        f"{hits}/{done} lần thử đã chạy đủ max_epochs ({max_epochs}) mà dừng sớm chưa kích hoạt: "
+        f"mô hình có thể chưa train xong. Đã dừng tinh chỉnh ở ngưỡng {MAX_EPOCH_HITS_TO_STOP} lần. "
+        f"Xem epochs_trained trong {TRIALS_FILE}, rồi đưa nhóm duyệt việc nới max_epochs (D14) "
+        f"hoặc thu hẹp không gian tìm kiếm."
+    )
+
+
 def _run_all(plan: TuningPlan, split: Split, run_dir: Path) -> list[dict[str, Any]]:
     rows = []
     total = len(plan.trials)
     for index, (trial, model) in enumerate(zip(plan.trials, plan.models)):
         result = _run_trial(model, split)
-        row = {"trial": index, "params": dict(trial), "evaluated_on": EVALUATED_ON, **result}
+        epoch_fields = _epoch_fields(plan, trial, model)
+        row = {"trial": index, "params": dict(trial), "evaluated_on": EVALUATED_ON, **epoch_fields, **result}
         with (run_dir / TRIALS_FILE).open("a", encoding="utf-8") as handle:
             handle.write(json.dumps(row, ensure_ascii=False) + "\n")
         rows.append(row)
+        epochs_note = f" · {row[EPOCHS_TRAINED_ATTR]} epoch" if epoch_fields else ""
         print(
             f"[{index + 1}/{total}] macro-F1 {EVALUATED_ON} {row['macro_f1']:.4f} · "
-            f"train {row['train_seconds']:.1f}s · {json.dumps(row['params'], ensure_ascii=False)}",
+            f"train {row['train_seconds']:.1f}s{epochs_note} · "
+            f"{json.dumps(row['params'], ensure_ascii=False)}",
             flush=True,
         )
+        hits = count_epoch_hits(rows)
+        if hits >= MAX_EPOCH_HITS_TO_STOP:
+            raise EpochCapReachedError(hits, _epoch_cap_message(plan, hits, len(rows)))
     return rows
 
 
@@ -364,6 +414,7 @@ def _meta(plan: TuningPlan, split: Split, run_id: str, root: Path) -> dict[str, 
         "search_space": _thaw(plan.config.search_space),
         "fixed_params": dict(plan.config.base_params),
         "n_trials": len(plan.trials),
+        "max_epoch_hits_to_stop": MAX_EPOCH_HITS_TO_STOP,
         "evaluated_on": EVALUATED_ON,
         "n_train": int(len(split.y_train)),
         "n_val": int(len(split.y_val)),
@@ -387,8 +438,21 @@ def run_tuning(config_path: str | Path, *, project_root: str | Path | None = Non
     try:
         _write_json(meta_path, meta)
         shutil.copyfile(plan.config.path, run_dir / "config.yaml")
-        best = _best(plan, _run_all(plan, split, run_dir))
+        rows = _run_all(plan, split, run_dir)
+        best = _best(plan, rows)
         _write_json(run_dir / BEST_FILE, best)
+    except EpochCapReachedError as stop:
+        _write_json(
+            meta_path,
+            {
+                **meta,
+                "status": "stopped",
+                "stop_reason": str(stop),
+                "max_epoch_hits": stop.hits,
+                "finished_at": _now(),
+            },
+        )
+        raise
     except BaseException:
         _write_json(
             meta_path,
@@ -396,7 +460,10 @@ def run_tuning(config_path: str | Path, *, project_root: str | Path | None = Non
         )
         raise
 
-    _write_json(meta_path, {**meta, "status": "completed", "finished_at": _now()})
+    _write_json(
+        meta_path,
+        {**meta, "status": "completed", "max_epoch_hits": count_epoch_hits(rows), "finished_at": _now()},
+    )
     _print_reminder(run_dir, plan, best)
     return run_dir
 
@@ -436,6 +503,9 @@ def main(argv: Sequence[str] | None = None) -> int:
         run_tuning(resolve_config_argument(args.config, root), project_root=root)
     except (DirtyWorktreeError, ExperimentConfigError, ProtocolError, FileNotFoundError) as error:
         print(f"LỖI: {error}", file=sys.stderr)
+        return 1
+    except EpochCapReachedError as stop:
+        print(f"DỪNG: {stop}", file=sys.stderr)
         return 1
     return 0
 
