@@ -71,6 +71,8 @@ ML-project-20261/
 │   ├── protocol.py              Đọc giao thức, chặn giá trị chưa chốt, kiểm tra checksum
 │   ├── eda.py                   Phân tích khám phá dữ liệu để chốt giao thức
 │   ├── data.py                  Tiền xử lý một lần và đọc dữ liệu đã chia tập
+│   ├── repair.py                Sửa giá trị lỗi của nProbe trong prepare (D15)
+│   ├── leakage.py               Chẩn đoán rò rỉ bổ sung cho B03 (chỉ train/val)
 │   ├── evaluate.py              Thước đo dùng chung cho mọi mô hình
 │   ├── experiment.py            Chạy một mô hình với mọi seed và ghi lại kết quả
 │   └── models/                  Mỗi mô hình một file, cùng một giao diện

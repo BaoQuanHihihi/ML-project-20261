@@ -226,6 +226,63 @@ Cụ thể:
 - `DNS_QUERY_ID` là mã giao dịch ngẫu nhiên.
 - TTL có dấu hiệu "dấu vân tay" máy/công cụ tấn công (nhất là lớp `dos`), cần đối chiếu định lượng với B03 trước khi chốt.
 
+### Bằng chứng B03 ngày 2026-12-04 (B02 cũ, đã thay thế bởi lượt 2026-12-17 bên dưới)
+
+Sáu cấu hình chạy qua `src.experiment` từ commit `95e662a` với seed 0–4, dùng cùng dữ liệu và split B02 đã kiểm tra SHA-256. Train có 1.486.766 dòng, val có 495.589 dòng. Các lượt bỏ cột dùng danh sách đặc trưng trong `configs/b03/` trên đúng các dòng train/val của lượt gốc. Mọi lượt đều chấm trên val. [Run ID và diễn giải](experiment_log.md)
+
+| Cấu hình | Số đặc trưng | Macro-F1 val (mean ± std) | Recall `dos` |
+|---|---:|---:|---:|
+| Độ sâu 1, đủ cột | 39 | 0,1203 ± 0,0000 | 0,00% |
+| Độ sâu 2, đủ cột | 39 | 0,1951 ± 0,0000 | 0,00% |
+| Độ sâu 3, đủ cột | 39 | 0,2820 ± 0,0000 | 57,73% |
+| Độ sâu 3, bỏ `DNS_QUERY_ID` | 38 | 0,2820 ± 0,0000 | 57,73% |
+| Độ sâu 3, bỏ `MIN_TTL` và `MAX_TTL` | 37 | 0,2820 ± 0,0000 | 57,73% |
+| Độ sâu 3, bỏ cả ba cột | 36 | 0,2820 ± 0,0000 | 57,73% |
+
+- Dòng tham chiếu lớp đa số đạt macro-F1 0,0556. Cây sâu 3 dự đoán bốn lớp gồm `Benign`, `xss`, `ddos` và `dos`. Cây sâu tối đa 3 chỉ có tối đa 8 lá và dự đoán tối đa 8 nhãn, nên macro-F1 trên 10 lớp có trần 0,80.
+- Nút đầu dùng `SRC_TO_DST_SECOND_BYTES` trên thang `log1p` với ngưỡng 4,241301. Các nút còn lại dùng tốc độ byte, độ dài gói, cửa sổ TCP, throughput và số gói theo khoảng kích thước. Ba lượt bỏ cột có cùng biến chia, ngưỡng, cấu trúc, phân bố nhãn ở các lá và confusion matrix như lượt đủ 39 cột ở từng seed. Luật chi tiết nằm trong `seed_<n>/tree_rules.txt` của mỗi run.
+- Kiểm tra trực tiếp trên val cho thấy 258/260 dòng có `MIN_TTL` hoặc `MAX_TTL` bằng 71 hoặc 234 thuộc `dos`. Các dòng này chỉ chiếm 258/55.634 mẫu `dos` (0,46%). Đây là dấu hiệu tập trung vào một nhóm nhỏ trong split hiện tại. Giá trị `DNS_QUERY_ID=53421` cũng gắn với `Benign` ở 3.095/3.097 dòng val, phù hợp với dấu hiệu B01.
+
+**Đề xuất để nhóm duyệt.** Bỏ `DNS_QUERY_ID` vì đây là mã giao dịch và cây B03 giữ nguyên kết quả khi bỏ cột. Tạm giữ `MIN_TTL` và `MAX_TTL` vì B03 chưa thấy cây nông dựa vào chúng. Hai dấu hiệu trên xuất phát từ cùng testbed và split ngẫu nhiên, nên cần bằng chứng từ một đợt thu thập độc lập nếu muốn kết luận về khả năng tổng quát hóa. Nếu nhóm duyệt bỏ cột, cập nhật `drop_columns` rồi chạy lại B02 và B03. So sánh trên cùng split ở đây đo tác động của việc bỏ đặc trưng. Lần `prepare` mới có thể thay đổi cả số dòng sau khử trùng lặp và thành phần các tập. [Điều kiện Cổng 1](progress.md#cổng-1--khóa-giao-thức)
+
+### Bằng chứng B03 ngày 2026-12-17 (chạy lại trên B02 mới)
+
+Chạy lại vì B02 đã chạy lại theo D11 và D15 (bỏ 11 cột, sửa lỗi nProbe): 33 đặc trưng, train 622.857 dòng, val 207.619 dòng; checksum `dataset.parquet`/`split.parquet` khớp `protocol.yaml`. Đã kiểm tra lại file tải từ Drive: không có giá trị thiếu, nhỏ nhất 0, lớn nhất 7,96×10¹⁰ (dưới ngưỡng `float32`, nên cây không cần `log1p` như lượt 2026-12-04), tổng `dup_count` = 16.940.496, số dòng mỗi lớp mỗi tập khớp `prepare_summary.json`, mọi bất biến sau sửa của D15 đều đúng. Mọi lượt chạy từ commit `1f71087`, seed 0–4, chấm trên val. `DNS_QUERY_ID` đã bỏ ở `prepare` nên không còn lượt "bỏ DNS". [Run ID và diễn giải](experiment_log.md)
+
+| Cấu hình (`configs/b03/`, `configs/dtree.yaml`) | Số đặc trưng | Macro-F1 val | Lớp được dự đoán |
+|---|---:|---:|---|
+| Độ sâu 1 | 33 | 0,1235 ± 0,0000 | `Benign`, `ddos` |
+| Độ sâu 2 | 33 | 0,2072 ± 0,0000 | thêm `xss` |
+| Độ sâu 3 | 33 | 0,2989 ± 0,0000 | thêm `password`, `injection` |
+| Độ sâu 3, bỏ `MIN_TTL`, `MAX_TTL` | 31 | 0,2989 ± 0,0000 | giống hệt độ sâu 3 |
+| Độ sâu 3, `class_weight: balanced` | 33 | 0,2138 ± 0,0000 | 7 lớp, gồm `dos`, `backdoor`, `mitm`, `ransomware` |
+| Độ sâu 3, `balanced`, bỏ TTL | 31 | 0,2137 ± 0,0000 | 7 lớp |
+
+Recall / precision trên val của hai lượt cân bằng (giống nhau ở 5 seed):
+
+| Lớp | `balanced` | `balanced`, bỏ TTL |
+|---|---:|---:|
+| `password` | 98,9% / 22,5% | 98,8% / 22,3% |
+| `dos` | 71,8% / 8,8% (1.125/12.748 dòng đoán) | 71,8% / 8,8% |
+| `backdoor` | 68,0% / 0,42% (17/4.079) | 56,0% / 0,49% (14/2.855) |
+| `mitm` | 62,5% / 40,1% | 62,5% / 40,1% |
+| `ransomware` | 2,7% / 0,43% | 2,7% / 0,43% |
+
+Recall lớp hiếm tăng chỉ vì cây gom rộng (precision rất thấp), không phải vì có ngưỡng tách sạch lớp hiếm — thêm một lý do để không coi đây là rò rỉ.
+
+Dòng tham chiếu lớp đa số: 0,0421. Độ lệch chuẩn bằng 0 vì cây xét mọi cột ở mỗi nút; seed chỉ đổi thứ tự xét cột, nên chỉ ảnh hưởng khi hai cách chia hòa điểm. Ở đây luật cây giống hệt ở cả 5 seed.
+
+**Kết luận về rò rỉ:**
+- **Không thấy rò rỉ nhãn.** Cây sâu 3 đạt 0,30, xa trần 0,80 (8 lá, 10 lớp). Nút gốc là `TCP_WIN_MAX_IN`, các nút sau dùng cờ TCP, kích thước gói, histogram gói và throughput, đều là hành vi flow. Chẩn đoán từng cột riêng lẻ (`python -m src.leakage`, run `20261217-2136_leakage_1f71087`): cột mạnh nhất chỉ đạt macro-F1 val 0,29 (`TCP_WIN_MAX_OUT`), Theil's U trên train tối đa 0,57 (`OUT_BYTES`, cột liên tục nhiều giá trị nên U bị thổi phồng).
+- **Cây sâu 3 không dùng TTL**: bỏ TTL không đổi luật, ngưỡng hay điểm. Đúng như đề xuất lượt 2026-12-04 và D11 đã chốt.
+- **Dấu vân tay của máy/công cụ tấn công (theo dõi ở B10):**
+  - Sau khử trùng lặp `dos` chỉ còn 4.697 dòng train, nên TTL 71/234 giờ phủ **17,8%** `dos` train (17,3% val), so với 0,46% ở lượt 2026-12-04. Đúng 836 dòng này cũng có `TCP_WIN_MAX_IN` = 74 hoặc 1641 (100% `dos`). Nghĩa là bỏ TTL **không** xóa được dấu vân tay này: cửa sổ TCP mang cùng thông tin.
+  - `backdoor`: 48/73 dòng train có `MIN_TTL = 128` (máy Windows). Cây cân bằng dùng `MIN_TTL > 126` để gom `backdoor`; bỏ TTL thì recall `backdoor` từ 68% xuống 56% (17 → 14 trên 25 dòng val, cỡ nhiễu với 25 dòng).
+- **Dấu vết lỗi nProbe còn lại (D15):** trên train, `mitm` lệch quy tắc "`DURATION_IN = 0` thì throughput = `IN_BYTES` × 8000" ở **41,0%** dòng, các lớp khác ≤ 8,7%. Mô hình mạnh có thể học dấu vết này để nhận ra `mitm`. `password` chỉ còn 1,9% dòng train nằm đúng cận dưới `IN_BYTES` sau khử trùng lặp, nên dấu vết của phép sửa `in_bytes_lower_bound` nhỏ.
+  - **Đọc đúng chỉ số `in_bytes_at_lower_bound` của `src.leakage`:** tỷ lệ cao ở `dos` 94,8%, `mitm` 89,2%, `Benign` 49,1% **không** phải dấu vết sửa dữ liệu. Phép sửa D15 chỉ đổi dòng `password`, `Benign`, `scanning` (64.954 / 1.584 / 114 dòng gốc), không đổi dòng `dos` hay `mitm`. Vì mọi gói ≥ `SHORTEST_FLOW_PKT` (luôn ≥ 20 trong dữ liệu), `IN_BYTES = IN_PKTS × SHORTEST_FLOW_PKT` nghĩa là mọi gói chiều vào đúng bằng gói ngắn nhất của flow, một đặc tính tự nhiên: ở `dos`, 98,6% số dòng này là flow 1 gói chiều vào hoặc mọi gói cùng kích thước; ở `Benign` 85,9%; ở `mitm` 35,7%, phần còn lại là flow có gói chiều vào cùng cỡ nhỏ nhất và gói chiều ra dài hơn. Chỉ số này chỉ là cận trên của số dòng bị sửa, không dùng để so giữa các lớp.
+
+**Đề xuất (không đổi giao thức):** giữ `drop_columns` như D11/D15 đã chốt; B03 không cho lý do để mở lại Cổng 1. Ở B10 ghi rõ thứ hạng SHAP của `MIN_TTL`, `MAX_TTL`, `TCP_WIN_MAX_IN`, `TCP_WIN_MAX_OUT`; nếu chúng đứng đầu thì chạy thêm một lượt LightGBM không có bốn cột này để báo cáo mức phụ thuộc vào dấu vân tay. Ở B13 xem `mitm` có bị nhận ra qua dấu vết throughput không.
+
 ---
 
 ## D12 — Số seed và ngân sách tinh chỉnh (quyết định #4)
