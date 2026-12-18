@@ -293,6 +293,14 @@ def _run_seed(
     return result
 
 
+def _build_seed_model(config: ExperimentConfig, seed: int) -> Model:
+    """Mô hình chưa fit của một seed."""
+    try:
+        return build_model(config.model, config.params, seed)
+    except (KeyError, ValueError) as error:
+        raise ExperimentConfigError(f"Không tạo được mô hình '{config.model}': {error}") from error
+
+
 def run_experiment(
     config_path: str | Path, *, use_test: bool = False, project_root: str | Path | None = None
 ) -> Path:
@@ -307,10 +315,8 @@ def run_experiment(
     _require_committed_config(root, config.path)
     protocol = load_protocol(root / "configs" / "protocol.yaml", root=root)
     seeds = _seeds(protocol)
-    try:
-        models = {seed: build_model(config.model, config.params, seed) for seed in seeds}
-    except (KeyError, ValueError) as error:
-        raise ExperimentConfigError(f"Không tạo được mô hình '{config.model}': {error}") from error
+    for seed in seeds:
+        _build_seed_model(config, seed)  # chỉ để bắt params sai; mô hình chưa fit bỏ đi ngay
     split = load_split(protocol, include_test=use_test, columns=config.features)
     evaluated_on = "test" if use_test else "val"
     X_eval, y_eval = (split.X_test, split.y_test) if use_test else (split.X_val, split.y_val)
@@ -336,9 +342,11 @@ def run_experiment(
     try:
         _write_json(meta_path, meta)
         shutil.copyfile(config.path, run_dir / "config.yaml")
+        # Mỗi seed tạo mô hình riêng và không giữ lại sau khi đã lưu, nên RAM chỉ chứa
+        # một mô hình đã fit mỗi lúc.
         per_seed = {
             seed: _run_seed(
-                model,
+                _build_seed_model(config, seed),
                 seed,
                 split,
                 X_eval,
@@ -346,7 +354,7 @@ def run_experiment(
                 run_dir / f"seed_{seed}",
                 title=f"{config.model} · seed {seed} ({evaluated_on})",
             )
-            for seed, model in models.items()
+            for seed in seeds
         }
         results = list(per_seed.values())
         metrics = {
