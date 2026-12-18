@@ -65,7 +65,7 @@ Mỗi mục backlog một dòng. Cột *Người làm* và *Người đọc lạ
 | Dựng khung | `chore/project-scaffold` | #1 | TV1 | Không có review trên PR | Code nền, config, docs, D01–D14 |
 | B01 | `feat/b01-eda` | #2 | TV2 | TV1 | Trả lời Q1–Q8; chốt D09, D10, D13 và 5 cột của D11 |
 | B02 (lần 1) | `feat/b02-prepare` | #3 | TV1 | Không có review trên PR; TV1 tự đóng mục | 2.477.944 dòng, 39 đặc trưng, thêm `dup_count` |
-| B02 (lần 2) | `feat/b02-data-repair` | #5 | TV1 | Chưa đọc lại | Sửa lỗi nProbe (D15), bỏ 11 cột: 1.038.096 dòng, 33 đặc trưng |
+| B02 (lần 2) | `feat/b02-data-repair` | #5 | TV1 | TV2 | Sửa lỗi nProbe (D15), bỏ 11 cột: 1.038.096 dòng, 33 đặc trưng |
 | B03 (lần 1) | `feat/b03-leakage-check` | #4 (đóng, không merge) | TV4 | — | Cây sâu 3 đạt 0,2820 trên B02 lần 1; không dùng 3 cột nghi vấn |
 | B03 (lần 2) | `feat/b03-leakage-check` | #6 | TV4 | TV2 | Chạy lại trên B02 lần 2: cây sâu 3 đạt 0,2989; không thấy rò rỉ nhãn |
 | B04–B15 | — | — | — | — | Chưa có commit nào |
@@ -141,7 +141,7 @@ Chưa có commit hay nhánh nào cho các mục này.
 - Kết quả: 1.038.096 dòng, 33 đặc trưng, hết lỗi `float32`; 1,92% dòng trùng đặc trưng nhưng khác nhãn. File mới đã đưa lên Drive chung.
 
 **Còn mở:**
-- Lần 2 đang *Chờ đọc lại*, chưa có người đọc lại.
+- TV2 đã đọc lại lần 2; B02 chuyển sang *Xong*.
 - D15 còn hai câu hỏi: LR và MLP có áp `log1p` cho các cột đuôi dài không (B05, B08); giữ hay bỏ 1,92% dòng trùng khác nhãn.
 
 ### B01 — EDA để chốt giao thức
