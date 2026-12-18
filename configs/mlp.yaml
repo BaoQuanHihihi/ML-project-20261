@@ -5,5 +5,16 @@ model: mlp
 # "all" hoặc danh sách tên cột (ví dụ top-k từ TreeSHAP)
 features: all
 
-# Siêu tham số, chọn bằng tinh chỉnh trên val theo tuning_budget trong protocol.yaml
+# Siêu tham số, chọn bằng tinh chỉnh trên val theo tuning_budget trong protocol.yaml:
+#   python -m src.tune mlp   rồi chép khối params in ra vào đây
 params: "TBD"
+
+# Không gian random search (D14, đã chốt). Tên tham số phải khớp MLPModel ở B08:
+# B08 đổi tên tham số nào thì sửa luôn ở đây.
+search_space:
+  hidden_layers: [2, 3]
+  hidden_width: [128, 256, 512]
+  dropout: [0.0, 0.1, 0.3]
+  learning_rate: {log_uniform: [1.0e-4, 1.0e-2]}
+  batch_size: [1024, 4096]
+  weight_decay: [0.0, 1.0e-5, 1.0e-4]
