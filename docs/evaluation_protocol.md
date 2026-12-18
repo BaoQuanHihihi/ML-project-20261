@@ -28,7 +28,7 @@ Giao thức gồm dataset, cách chia tập, thước đo và các cột bị lo
 | Nguồn | https://www.cyber.uq.edu.au/project/machine-learning-based-nids-datasets |
 | Quy mô | 16.940.496 flow, 43 đặc trưng NetFlow + 2 cột nhãn (nhãn nhị phân và loại tấn công); CSV 2,68 GB, hơi lệch so với bài báo ghi khoảng 2,47 GB |
 | File gốc | `data/raw/NF-ToN-IoT-v2.csv`, SHA-256 `7751fb955ca50a2c113ec455eddd39ca23fcfa99eb1ab488c4526c43c2a20081` |
-| Dữ liệu đã xử lý | `data/processed/`; 1.038.096 dòng, 33 đặc trưng + `row_id` + `dup_count` (không phải đặc trưng, xem §4). SHA-256 `dataset.parquet` = `460c7ffd0ff139cdd3afef56a3711d120baddd5ec87fa4adab0d9a8022bb0501`, `split.parquet` = `a85ab9f953556292cd0de5275316499bb409d35afc1b32865d2b3cced2e58d15` (chạy lại 2026-12-17: bỏ 11 cột theo D11 và D15, sửa giá trị lỗi theo D15) |
+| Dữ liệu đã xử lý | `data/processed/`; 1.038.096 dòng, 33 đặc trưng + `row_id` + `dup_count` (không phải đặc trưng, xem §4). SHA-256 `dataset.parquet` = `460c7ffd0ff139cdd3afef56a3711d120baddd5ec87fa4adab0d9a8022bb0501`, `split.parquet` = `a85ab9f953556292cd0de5275316499bb409d35afc1b32865d2b3cced2e58d15` (B02 chạy lại: bỏ 11 cột theo D11 và D15, sửa giá trị lỗi theo D15) |
 | Nơi chia sẻ | Drive chung (`shared_drive_url`) |
 
 Phân bố lớp theo bài báo. Đã đối chiếu với CSV: số liệu khớp từng lớp. Tên lớp trong CSV viết thường, trừ `Benign`.
@@ -70,7 +70,7 @@ Lệnh `python -m src.data prepare`, thứ tự cố định như sau:
 
 ## 5. Cột bị loại
 
-Quyết định #3 (D11) và D15 trong [`decisions.md`](decisions.md), đã chốt 2026-12-17.
+Quyết định #3 (D11) và D15 trong [`decisions.md`](decisions.md), đã chốt.
 
 | Nhóm | Cột | Lý do |
 |---|---|---|

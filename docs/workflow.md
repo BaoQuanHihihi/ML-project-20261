@@ -107,7 +107,7 @@ Mỗi loại thông tin chỉ nằm ở một file, để không phải sửa nh
 | Lý do và quy tắc của giao thức | [`evaluation_protocol.md`](evaluation_protocol.md) |
 | Cách làm việc, git, Definition of Done | file này |
 | Việc cần làm, người phụ trách, người đọc lại, trạng thái từng việc | [`backlog.md`](backlog.md) |
-| Các mốc, cổng quyết định, tiến độ theo tuần, biên bản họp | [`progress.md`](progress.md) |
+| Các mốc, cổng quyết định, tiến độ và nhật ký từng mục backlog | [`progress.md`](progress.md) |
 | Rủi ro và biện pháp | [`risks.md`](risks.md) |
 | Kết quả từng run | [`experiment_log.md`](experiment_log.md) |
 | Quyết định đã chốt và đang chờ duyệt | [`decisions.md`](decisions.md) |

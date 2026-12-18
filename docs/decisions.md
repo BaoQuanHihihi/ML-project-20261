@@ -26,7 +26,7 @@ Cụ thể:
 ---
 
 ## D01 — Bộ mô hình so sánh
-**Trạng thái:** Đã chốt · 2026-11-21
+**Trạng thái:** Đã chốt
 
 **Bối cảnh:** Đề tài là phân loại đa lớp tấn công mạng trên NF-ToN-IoT-v2, dùng LightGBM và TreeSHAP để chọn đặc trưng. Cần các mô hình đối chứng để biết LightGBM và tập đặc trưng do SHAP chọn có thật sự tốt hơn không.
 
@@ -52,7 +52,7 @@ Cụ thể:
 ---
 
 ## D02 — Không dùng XGBoost, CatBoost, CNN, LSTM
-**Trạng thái:** Đã chốt · 2026-11-21
+**Trạng thái:** Đã chốt
 
 **Bối cảnh:** Có nhiều mô hình phổ biến cho phát hiện xâm nhập (NIDS), nhưng thời gian của nhóm có hạn.
 
@@ -65,7 +65,7 @@ Cụ thể:
 ---
 
 ## D03 — Công cụ theo dõi thí nghiệm: thư mục `runs/` tự viết, không dùng MLflow
-**Trạng thái:** Đã chốt · 2026-11-21
+**Trạng thái:** Đã chốt
 
 **Bối cảnh:** Mỗi run cần lưu config, commit, checksum, phiên bản thư viện, kết quả và trọng số.
 
@@ -78,7 +78,7 @@ Cụ thể:
 ---
 
 ## D04 — Ngôn ngữ của docs và code
-**Trạng thái:** Đã chốt · 2026-11-21
+**Trạng thái:** Đã chốt
 
 **Lựa chọn:** docs, comment, docstring và thông báo lỗi bằng **tiếng Việt**. Tên biến, hàm, file và khóa config bằng **tiếng Anh**.
 
@@ -89,9 +89,9 @@ Cụ thể:
 ---
 
 ## D05 — Python 3.12 và phiên bản thư viện
-**Trạng thái:** Đã chốt · 2026-11-21
+**Trạng thái:** Đã chốt
 
-**Lựa chọn:** Python 3.12. Thư viện khóa phiên bản bằng `==` trong `requirements.txt` (tra trên PyPI ngày 2026-11-21).
+**Lựa chọn:** Python 3.12. Thư viện khóa phiên bản bằng `==` trong `requirements.txt` (tra trên PyPI khi dựng khung dự án).
 
 **Phương án đã loại:**
 - Python 3.15: `pyyaml 6.0.3` chưa có wheel cho bản này.
@@ -103,7 +103,7 @@ Cụ thể:
 ---
 
 ## D06 — MLP viết bằng PyTorch
-**Trạng thái:** Đã chốt · 2026-11-21
+**Trạng thái:** Đã chốt
 
 **Phương án đã loại:** `scikit-learn MLPClassifier`: không có dropout hay batchnorm, chỉ chạy CPU, ít chỗ kiểm soát.
 
@@ -116,7 +116,7 @@ Cụ thể:
 ---
 
 ## D07 — Quy trình git
-**Trạng thái:** Đã chốt · 2026-11-21
+**Trạng thái:** Đã chốt
 
 **Lựa chọn:**
 - Không sửa trực tiếp trên `main`.
@@ -128,7 +128,7 @@ Cụ thể:
 ---
 
 ## D08 — Cấu trúc dự án và cách tổ chức run
-**Trạng thái:** Đã chốt · 2026-11-21 (duyệt cùng kế hoạch dựng khung)
+**Trạng thái:** Đã chốt (duyệt cùng kế hoạch dựng khung)
 
 | Lựa chọn | Lý do |
 |---|---|
@@ -142,7 +142,7 @@ Cụ thể:
 ---
 
 ## D09 — Kích thước mẫu (quyết định #1)
-**Trạng thái:** Đã chốt · 2026-12-03 (TV1 duyệt, dựa trên bằng chứng B01 ngày 2026-11-26)
+**Trạng thái:** Đã chốt (TV1 duyệt, dựa trên bằng chứng B01)
 
 **Đã chốt:** `train_sampling: null` (không lấy mẫu). Dự phòng: nếu một lần fit RF trên toàn bộ train lâu hơn 15 phút thì quay lại phương án lấy mẫu bên dưới.
 
@@ -171,7 +171,7 @@ Cụ thể:
 ---
 
 ## D10 — Cách chia tập và khử trùng lặp (quyết định #2)
-**Trạng thái:** Đã chốt · 2026-12-03 (TV1 duyệt; phần đầu chốt 2026-11-24, bổ sung bằng chứng B01 ngày 2026-11-26)
+**Trạng thái:** Đã chốt (TV1 duyệt; phần đầu chốt khi dựng khung dự án, bổ sung bằng chứng B01)
 
 **Đã chốt:**
 - **Có** khử trùng lặp, làm sau khi bỏ cột và trước khi chia (`deduplicate: true`).
@@ -185,7 +185,7 @@ Cụ thể:
   - Kịch bản A: `backdoor` tổng **137** (train 82 / val **27** / test **28**), `ransomware` tổng **559** (train 335 / val **112** / test **112**), `mitm` tổng **7.646** (val 1.529 / test 1.529), `scanning` tổng **27.188** (val 5.438 / test 5.437).
   - Kịch bản B (bỏ thêm `DNS_QUERY_ID`, `MIN_TTL`, `MAX_TTL`): `backdoor` còn **122** (val **24** / test **25**), `ransomware` **559** (val 112 / test 112), `mitm` **3.590** (val 718 / test 718), `dos` giảm mạnh từ 278.171 xuống **7.833**.
 
-**Đã chốt thêm (2026-12-03):** tỷ lệ chia **`60/20/20`** (`{train: 0.6, val: 0.2, test: 0.2}`), vì sau khử trùng lặp `backdoor` chỉ còn 137 dòng và `ransomware` còn 559 dòng; nếu dùng 70/10/20 thì val chỉ còn ~14 dòng `backdoor` và ~56 dòng `ransomware`, quá ít để tinh chỉnh và chọn k ổn định.
+**Đã chốt thêm (sau B01):** tỷ lệ chia **`60/20/20`** (`{train: 0.6, val: 0.2, test: 0.2}`), vì sau khử trùng lặp `backdoor` chỉ còn 137 dòng và `ransomware` còn 559 dòng; nếu dùng 70/10/20 thì val chỉ còn ~14 dòng `backdoor` và ~56 dòng `ransomware`, quá ít để tinh chỉnh và chọn k ổn định.
 
 **Phương án đã loại:**
 - Chia theo thời gian: vì không có cột thời gian.
@@ -199,7 +199,7 @@ Cụ thể:
 ---
 
 ## D11 — Các cột loại bỏ vì nghi rò rỉ (quyết định #3)
-**Trạng thái:** Đã chốt · 2026-12-17 (TV1 duyệt 5 cột ngày 2026-12-03; 3 cột nghi ngờ ngày 2026-12-17, dựa trên kết quả B03)
+**Trạng thái:** Đã chốt (TV1 duyệt 5 cột sau B01; 3 cột nghi ngờ sau B03)
 
 **Bằng chứng từ B01 (Q1, Q4, Q6) trên 16.940.496 dòng (`H(Attack) = 2,4445 bit`):**
 
@@ -218,15 +218,15 @@ Cụ thể:
 
 **Đã chốt:**
 - **Chắc chắn bỏ (5 cột):** `Label`, `IPV4_SRC_ADDR`, `IPV4_DST_ADDR`, `L4_SRC_PORT`, `L4_DST_PORT`.
-- **Đã chốt thêm (2026-12-17, TV1 duyệt):** bỏ `DNS_QUERY_ID`; **giữ** `MIN_TTL`, `MAX_TTL` và kiểm tra lại đóng góp của chúng ở TreeSHAP (B10). Theo đề xuất B03 (nhánh `feat/b03-leakage-check`): cây sâu 3 giữ nguyên luật và điểm khi bỏ từng cột; `DNS_QUERY_ID` là mã giao dịch, giữ lại thì khoảng 1,42 triệu dòng chỉ khác mã này không được gộp khi khử trùng lặp (`dos` từ 7.829 thành khoảng 278 nghìn dòng). Các cột bỏ vì lỗi dữ liệu: D15.
-- *(Trước 2026-12-17)* **Còn chờ phép thử B03 (cây quyết định độ sâu ≤ 3) để chốt 3 cột nghi ngờ:** `DNS_QUERY_ID`, `MIN_TTL`, `MAX_TTL`. Đề xuất chạy B02 tạm với 5 cột cơ bản để B03 kiểm tra xem luật cây nông có bám vào `MIN_TTL`/`MAX_TTL`/`DNS_QUERY_ID` tạo rò rỉ hay không (đặc biệt lưu ý `DNS_QUERY_ID` là mã giao dịch ngẫu nhiên không có ý nghĩa hành vi, còn `MIN_TTL`/`MAX_TTL` có giá trị 71 và 234 chỉ xuất hiện ở `dos`).
+- **Đã chốt thêm (sau B03, TV1 duyệt):** bỏ `DNS_QUERY_ID`; **giữ** `MIN_TTL`, `MAX_TTL` và kiểm tra lại đóng góp của chúng ở TreeSHAP (B10). Theo đề xuất B03 (nhánh `feat/b03-leakage-check`): cây sâu 3 giữ nguyên luật và điểm khi bỏ từng cột; `DNS_QUERY_ID` là mã giao dịch, giữ lại thì khoảng 1,42 triệu dòng chỉ khác mã này không được gộp khi khử trùng lặp (`dos` từ 7.829 thành khoảng 278 nghìn dòng). Các cột bỏ vì lỗi dữ liệu: D15.
+- *(Trước khi chốt 3 cột nghi ngờ)* **Còn chờ phép thử B03 (cây quyết định độ sâu ≤ 3) để chốt 3 cột nghi ngờ:** `DNS_QUERY_ID`, `MIN_TTL`, `MAX_TTL`. Đề xuất chạy B02 tạm với 5 cột cơ bản để B03 kiểm tra xem luật cây nông có bám vào `MIN_TTL`/`MAX_TTL`/`DNS_QUERY_ID` tạo rò rỉ hay không (đặc biệt lưu ý `DNS_QUERY_ID` là mã giao dịch ngẫu nhiên không có ý nghĩa hành vi, còn `MIN_TTL`/`MAX_TTL` có giá trị 71 và 234 chỉ xuất hiện ở `dos`).
 
 **Lý do:**
 - IP và port là định danh máy hoặc phiên trong testbed, có Theil's U rất cao (0,35–0,55). Bài báo gốc cũng bỏ 4 cột này "to avoid learning bias towards attacking and victim end nodes".
 - `DNS_QUERY_ID` là mã giao dịch ngẫu nhiên.
 - TTL có dấu hiệu "dấu vân tay" máy/công cụ tấn công (nhất là lớp `dos`), cần đối chiếu định lượng với B03 trước khi chốt.
 
-### Bằng chứng B03 ngày 2026-12-04 (B02 cũ, đã thay thế bởi lượt 2026-12-17 bên dưới)
+### Bằng chứng B03 lần 1 (B02 cũ, đã thay thế bởi lần 2 bên dưới)
 
 Sáu cấu hình chạy qua `src.experiment` từ commit `95e662a` với seed 0–4, dùng cùng dữ liệu và split B02 đã kiểm tra SHA-256. Train có 1.486.766 dòng, val có 495.589 dòng. Các lượt bỏ cột dùng danh sách đặc trưng trong `configs/b03/` trên đúng các dòng train/val của lượt gốc. Mọi lượt đều chấm trên val. [Run ID và diễn giải](experiment_log.md)
 
@@ -245,9 +245,9 @@ Sáu cấu hình chạy qua `src.experiment` từ commit `95e662a` với seed 0�
 
 **Đề xuất để nhóm duyệt.** Bỏ `DNS_QUERY_ID` vì đây là mã giao dịch và cây B03 giữ nguyên kết quả khi bỏ cột. Tạm giữ `MIN_TTL` và `MAX_TTL` vì B03 chưa thấy cây nông dựa vào chúng. Hai dấu hiệu trên xuất phát từ cùng testbed và split ngẫu nhiên, nên cần bằng chứng từ một đợt thu thập độc lập nếu muốn kết luận về khả năng tổng quát hóa. Nếu nhóm duyệt bỏ cột, cập nhật `drop_columns` rồi chạy lại B02 và B03. So sánh trên cùng split ở đây đo tác động của việc bỏ đặc trưng. Lần `prepare` mới có thể thay đổi cả số dòng sau khử trùng lặp và thành phần các tập. [Điều kiện Cổng 1](progress.md#cổng-1--khóa-giao-thức)
 
-### Bằng chứng B03 ngày 2026-12-17 (chạy lại trên B02 mới)
+### Bằng chứng B03 lần 2 (chạy lại trên B02 mới)
 
-Chạy lại vì B02 đã chạy lại theo D11 và D15 (bỏ 11 cột, sửa lỗi nProbe): 33 đặc trưng, train 622.857 dòng, val 207.619 dòng; checksum `dataset.parquet`/`split.parquet` khớp `protocol.yaml`. Đã kiểm tra lại file tải từ Drive: không có giá trị thiếu, nhỏ nhất 0, lớn nhất 7,96×10¹⁰ (dưới ngưỡng `float32`, nên cây không cần `log1p` như lượt 2026-12-04), tổng `dup_count` = 16.940.496, số dòng mỗi lớp mỗi tập khớp `prepare_summary.json`, mọi bất biến sau sửa của D15 đều đúng. Mọi lượt chạy từ commit `1f71087`, seed 0–4, chấm trên val. `DNS_QUERY_ID` đã bỏ ở `prepare` nên không còn lượt "bỏ DNS". [Run ID và diễn giải](experiment_log.md)
+Chạy lại vì B02 đã chạy lại theo D11 và D15 (bỏ 11 cột, sửa lỗi nProbe): 33 đặc trưng, train 622.857 dòng, val 207.619 dòng; checksum `dataset.parquet`/`split.parquet` khớp `protocol.yaml`. Đã kiểm tra lại file tải từ Drive: không có giá trị thiếu, nhỏ nhất 0, lớn nhất 7,96×10¹⁰ (dưới ngưỡng `float32`, nên cây không cần `log1p` như lần 1), tổng `dup_count` = 16.940.496, số dòng mỗi lớp mỗi tập khớp `prepare_summary.json`, mọi bất biến sau sửa của D15 đều đúng. Mọi lượt chạy từ commit `1f71087`, seed 0–4, chấm trên val. `DNS_QUERY_ID` đã bỏ ở `prepare` nên không còn lượt "bỏ DNS". [Run ID và diễn giải](experiment_log.md)
 
 | Cấu hình (`configs/b03/`, `configs/dtree.yaml`) | Số đặc trưng | Macro-F1 val | Lớp được dự đoán |
 |---|---:|---:|---|
@@ -274,9 +274,9 @@ Dòng tham chiếu lớp đa số: 0,0421. Độ lệch chuẩn bằng 0 vì câ
 
 **Kết luận về rò rỉ:**
 - **Không thấy rò rỉ nhãn.** Cây sâu 3 đạt 0,30, xa trần 0,80 (8 lá, 10 lớp). Nút gốc là `TCP_WIN_MAX_IN`, các nút sau dùng cờ TCP, kích thước gói, histogram gói và throughput, đều là hành vi flow. Chẩn đoán từng cột riêng lẻ (`python -m src.leakage`, run `20261217-2136_leakage_1f71087`): cột mạnh nhất chỉ đạt macro-F1 val 0,29 (`TCP_WIN_MAX_OUT`), Theil's U trên train tối đa 0,57 (`OUT_BYTES`, cột liên tục nhiều giá trị nên U bị thổi phồng).
-- **Cây sâu 3 không dùng TTL**: bỏ TTL không đổi luật, ngưỡng hay điểm. Đúng như đề xuất lượt 2026-12-04 và D11 đã chốt.
+- **Cây sâu 3 không dùng TTL**: bỏ TTL không đổi luật, ngưỡng hay điểm. Đúng như đề xuất ở lần 1 và D11 đã chốt.
 - **Dấu vân tay của máy/công cụ tấn công (theo dõi ở B10):**
-  - Sau khử trùng lặp `dos` chỉ còn 4.697 dòng train, nên TTL 71/234 giờ phủ **17,8%** `dos` train (17,3% val), so với 0,46% ở lượt 2026-12-04. Đúng 836 dòng này cũng có `TCP_WIN_MAX_IN` = 74 hoặc 1641 (100% `dos`). Nghĩa là bỏ TTL **không** xóa được dấu vân tay này: cửa sổ TCP mang cùng thông tin.
+  - Sau khử trùng lặp `dos` chỉ còn 4.697 dòng train, nên TTL 71/234 giờ phủ **17,8%** `dos` train (17,3% val), so với 0,46% ở lần 1. Đúng 836 dòng này cũng có `TCP_WIN_MAX_IN` = 74 hoặc 1641 (100% `dos`). Nghĩa là bỏ TTL **không** xóa được dấu vân tay này: cửa sổ TCP mang cùng thông tin.
   - `backdoor`: 48/73 dòng train có `MIN_TTL = 128` (máy Windows). Cây cân bằng dùng `MIN_TTL > 126` để gom `backdoor`; bỏ TTL thì recall `backdoor` từ 68% xuống 56% (17 → 14 trên 25 dòng val, cỡ nhiễu với 25 dòng).
 - **Dấu vết lỗi nProbe còn lại (D15):** trên train, `mitm` lệch quy tắc "`DURATION_IN = 0` thì throughput = `IN_BYTES` × 8000" ở **41,0%** dòng, các lớp khác ≤ 8,7%. Mô hình mạnh có thể học dấu vết này để nhận ra `mitm`. `password` chỉ còn 1,9% dòng train nằm đúng cận dưới `IN_BYTES` sau khử trùng lặp, nên dấu vết của phép sửa `in_bytes_lower_bound` nhỏ.
   - **Đọc đúng chỉ số `in_bytes_at_lower_bound` của `src.leakage`:** tỷ lệ cao ở `dos` 94,8%, `mitm` 89,2%, `Benign` 49,1% **không** phải dấu vết sửa dữ liệu. Phép sửa D15 chỉ đổi dòng `password`, `Benign`, `scanning` (64.954 / 1.584 / 114 dòng gốc), không đổi dòng `dos` hay `mitm`. Vì mọi gói ≥ `SHORTEST_FLOW_PKT` (luôn ≥ 20 trong dữ liệu), `IN_BYTES = IN_PKTS × SHORTEST_FLOW_PKT` nghĩa là mọi gói chiều vào đúng bằng gói ngắn nhất của flow, một đặc tính tự nhiên: ở `dos`, 98,6% số dòng này là flow 1 gói chiều vào hoặc mọi gói cùng kích thước; ở `Benign` 85,9%; ở `mitm` 35,7%, phần còn lại là flow có gói chiều vào cùng cỡ nhỏ nhất và gói chiều ra dài hơn. Chỉ số này chỉ là cận trên của số dòng bị sửa, không dùng để so giữa các lớp.
@@ -286,7 +286,7 @@ Dòng tham chiếu lớp đa số: 0,0421. Độ lệch chuẩn bằng 0 vì câ
 ---
 
 ## D12 — Số seed và ngân sách tinh chỉnh (quyết định #4)
-**Trạng thái:** Đã chốt · 2026-11-24
+**Trạng thái:** Đã chốt
 
 **Lựa chọn:**
 - **5 seed (0–4)** cho **mọi run** (theo D08, mỗi run chạy đủ các seed), không riêng cấu hình cuối. Cách chia tập cố định nên seed chỉ đổi phần ngẫu nhiên của mô hình.
@@ -305,22 +305,22 @@ Dòng tham chiếu lớp đa số: 0,0421. Độ lệch chuẩn bằng 0 vì câ
 ---
 
 ## D13 — Các câu hỏi giao thức nhỏ còn mở
-**Trạng thái:** Đã chốt · 2026-12-03 (TV1 duyệt; mục dòng trùng khác nhãn: Kịch bản B chỉ áp dụng nếu D11 bỏ thêm 3 cột)
+**Trạng thái:** Đã chốt (TV1 duyệt; mục dòng trùng khác nhãn: Kịch bản B chỉ áp dụng nếu D11 bỏ thêm 3 cột)
 
 | Câu hỏi | Đề xuất |
 |---|---|
 | Ở Cổng 3, có gộp train + val để train lại trước khi chạy test không? | **Đã chốt: không gộp.** Mô hình cuối vẫn train trên train, chấm trên test (đúng như `--test` đang làm). Lý do: LightGBM và MLP cần val để dừng sớm; val không được lấy mẫu nên gộp vào sẽ thêm khoảng 3 triệu dòng, phá cách lấy mẫu của D09; không phải sửa code |
 | Xử lý thế nào với các dòng trùng đặc trưng nhưng khác nhãn? | **Bằng chứng B01 (Q4):** Kịch bản A (bỏ 5 cột cơ bản) có **0 dòng xung đột** (không cần xử lý thêm). Kịch bản B (bỏ thêm `DNS_QUERY_ID`, `MIN_TTL`, `MAX_TTL`) có **5.291 nhóm / 20.603 dòng sau khử trùng** xung đột (1,97% bảng sau dedup, chủ yếu giữa `Benign`, `dos`, `injection`, `xss`). Nếu Cổng 1 chốt Kịch bản B, đề xuất giữ nguyên như `src/data.py` đang làm (khử trùng lặp theo `(đặc trưng, nhãn)` và ghi nhận tỷ lệ xung đột ~2% trong báo cáo như nhiễu Bayes tự nhiên khi không dùng IP/port/TTL) hoặc bỏ nhóm xung đột; cần nhóm duyệt ở Cổng 1 |
-| Xử lý thế nào với giá trị cực lớn (tới khoảng 10³⁰⁴) ở `SRC_TO_DST_SECOND_BYTES` và `DST_TO_SRC_SECOND_BYTES`? | **Thay thế bởi D15 (2026-12-17):** hai cột đã bỏ khỏi dữ liệu. *Nội dung cũ:* **Đã chốt (2026-11-24):** chỉ với LR và MLP, trong `fit()`: biến đổi `log1p`, rồi cắt ở phân vị 99,9 tính trên train, sau đó mới chuẩn hóa. Mô hình cây không cần xử lý (cây chỉ dùng thứ tự giá trị). `prepare` không sửa dữ liệu |
+| Xử lý thế nào với giá trị cực lớn (tới khoảng 10³⁰⁴) ở `SRC_TO_DST_SECOND_BYTES` và `DST_TO_SRC_SECOND_BYTES`? | **Thay thế bởi D15:** hai cột đã bỏ khỏi dữ liệu. *Nội dung cũ:* **Đã chốt:** chỉ với LR và MLP, trong `fit()`: biến đổi `log1p`, rồi cắt ở phân vị 99,9 tính trên train, sau đó mới chuẩn hóa. Mô hình cây không cần xử lý (cây chỉ dùng thứ tự giá trị). `prepare` không sửa dữ liệu |
 | Độ lệch chuẩn qua các seed tính kiểu gì? | Độ lệch chuẩn mẫu (ddof = 1); code đang tính theo cách này |
 | Khi chọn top-k đặc trưng bằng TreeSHAP (B10), chọn k thế nào? | **Đã chốt:** không đặt ngưỡng giảm macro-F1 cố định. Vẽ biểu đồ macro-F1 trên val (mean ± std qua các seed) theo số đặc trưng k; nhóm xem biểu đồ rồi chọn k phù hợp và ghi lý do vào một mục mới trong file này. Chỉ dùng train/val, test vẫn khóa |
 
 ---
 
 ## D14 — Phạm vi MLP: dừng ở MLP cơ bản
-**Trạng thái:** Đã chốt · 2026-11-24
+**Trạng thái:** Đã chốt
 
-**Bối cảnh:** Cổng 2 hỏi có đầu tư thêm cho MLP không. Thời gian còn khoảng 4 tuần, mọi mục backlog đều chưa làm, và rủi ro R2 (phạm vi deep learning phình ra) đang được theo dõi.
+**Bối cảnh:** Cổng 2 hỏi có đầu tư thêm cho MLP không. Lúc quyết định, mọi mục backlog đều chưa làm, và rủi ro R2 (phạm vi deep learning phình ra) đang được theo dõi.
 
 **Lựa chọn:** chỉ làm **MLP cơ bản**, tức MLP làm đúng như B08 mô tả, với cùng ngân sách tinh chỉnh như các mô hình khác (D12):
 
@@ -333,7 +333,7 @@ Dòng tham chiếu lớp đa số: 0,0421. Độ lệch chuẩn bằng 0 vì câ
 | Dừng sớm | Theo macro-F1 trên val, patience 5 epoch, tối đa 50 epoch |
 | Tinh chỉnh | Theo `tuning_budget` (D12), cùng ngân sách với RF và LightGBM |
 
-Không gian tìm kiếm cho 20 lần thử (đã chốt 2026-11-24):
+Không gian tìm kiếm cho 20 lần thử (đã chốt):
 
 | Siêu tham số | Giá trị |
 |---|---|
@@ -353,9 +353,9 @@ Không gian tìm kiếm cho 20 lần thử (đã chốt 2026-11-24):
 ---
 
 ## D15 — Sửa dữ liệu lỗi của nProbe trong `prepare`, bỏ cột rác và cột trùng
-**Trạng thái:** Đã chốt · 2026-12-17 (TV1 duyệt; thay thế mục `*_SECOND_BYTES` của D13)
+**Trạng thái:** Đã chốt (TV1 duyệt; thay thế mục `*_SECOND_BYTES` của D13)
 
-**Bối cảnh:** Kiểm tra chéo các cột trên CSV gốc (TV2, sau B01; kiểm chứng lại bằng DuckDB ngày 2026-12-17) cho thấy bộ trích xuất nProbe ghi sai nhiều cột: tràn số `uint32`, ghi rác bộ nhớ, và cột trùng 100% với cột khác. Giữ nguyên thì cây scikit-learn lỗi vì giá trị vượt `float32`, thứ tự giá trị bị đảo, và các dòng chỉ khác nhau ở phần lỗi không được gộp khi khử trùng lặp.
+**Bối cảnh:** Kiểm tra chéo các cột trên CSV gốc (TV2, sau B01; kiểm chứng lại bằng DuckDB) cho thấy bộ trích xuất nProbe ghi sai nhiều cột: tràn số `uint32`, ghi rác bộ nhớ, và cột trùng 100% với cột khác. Giữ nguyên thì cây scikit-learn lỗi vì giá trị vượt `float32`, thứ tự giá trị bị đảo, và các dòng chỉ khác nhau ở phần lỗi không được gộp khi khử trùng lặp.
 
 **Nguyên tắc:**
 - Chỉ sửa khi biết chắc giá trị đúng, hoặc cận hợp lệ về vật lý. Không biết thì giữ nguyên.
@@ -391,7 +391,7 @@ Không gian tìm kiếm cho 20 lần thử (đã chốt 2026-11-24):
 - Bỏ dòng lỗi: mất mẫu theo cách lệch lớp.
 - Giữ `prepare` không sửa dữ liệu (D13 cũ): còn lỗi `float32` ở mô hình cây và thứ tự giá trị bị đảo.
 
-**Kết quả `prepare` (2026-12-17):** 1.038.096 dòng sau khử trùng lặp, 33 đặc trưng. 19.983 dòng trùng đặc trưng nhưng khác nhãn (1,92%). Lớp hiếm sau khử trùng lặp: `backdoor` 122 (train 73 / val 25 / test 24), `ransomware` 559 (335 / 112 / 112), `mitm` 3.466 (2.080 / 693 / 693), `dos` 7.829 (4.697 / 1.566 / 1.566). Giá trị lớn nhất toàn bảng là 7,96×10¹⁰ (`DST_TO_SRC_AVG_THROUGHPUT`), dưới ngưỡng `float32`. Checksum trong `configs/protocol.yaml`.
+**Kết quả `prepare` (B02 lần 2):** 1.038.096 dòng sau khử trùng lặp, 33 đặc trưng. 19.983 dòng trùng đặc trưng nhưng khác nhãn (1,92%). Lớp hiếm sau khử trùng lặp: `backdoor` 122 (train 73 / val 25 / test 24), `ransomware` 559 (335 / 112 / 112), `mitm` 3.466 (2.080 / 693 / 693), `dos` 7.829 (4.697 / 1.566 / 1.566). Giá trị lớn nhất toàn bảng là 7,96×10¹⁰ (`DST_TO_SRC_AVG_THROUGHPUT`), dưới ngưỡng `float32`. Checksum trong `configs/protocol.yaml`.
 
 **Rủi ro còn lại (kiểm tra ở B10, B13):**
 - Khi `DURATION_IN = 0`, throughput gốc phải bằng `IN_BYTES × 8000`. Sau khi sửa `IN_BYTES`, `password` vẫn lệch quy tắc này ở 64.717/686.907 dòng (9,4%), so với `Benign` 0,5%. Mô hình kết hợp nhiều cột vẫn có thể nhận ra các dòng lỗi này.
@@ -405,7 +405,7 @@ Không gian tìm kiếm cho 20 lần thử (đã chốt 2026-11-24):
 
 ---
 
-## Tổng hợp bằng chứng EDA (B01 — TV2, 2026-11-26)
+## Tổng hợp bằng chứng EDA (B01 — TV2)
 
 Chạy `python -m src.eda --memory-limit 1GB` trên `data/raw/NF-ToN-IoT-v2.csv` (16.940.496 dòng × 45 cột, SHA-256 khớp `7751fb95...20081`; không có NULL/NaN/Inf/âm/cột hằng hay gần hằng; xác nhận `*_SECOND_BYTES` tối đa `8,912e304` và `1,872e257`).
 

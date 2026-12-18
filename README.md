@@ -137,7 +137,7 @@ Kết quả nằm trong `runs/<mô hình>/<thời gian>_<mô hình>_<commit>/`: 
 | [`docs/evaluation_protocol.md`](docs/evaluation_protocol.md) | Giao thức đánh giá: dữ liệu, cột bị loại, cách chia tập, thước đo, quy tắc chống rò rỉ |
 | [`docs/decisions.md`](docs/decisions.md) | Các quyết định thiết kế, phương án đã loại và lý do |
 | [`docs/experiment_log.md`](docs/experiment_log.md) | Nhật ký thí nghiệm: mỗi lần chạy một dòng, kèm giả thuyết và diễn giải |
-| [`docs/workflow.md`](docs/workflow.md)<br>[`docs/backlog.md`](docs/backlog.md)<br>[`docs/progress.md`](docs/progress.md)<br>[`docs/risks.md`](docs/risks.md) | Tài liệu quản lý dự án: quy trình làm việc, danh mục công việc, tiến độ và biên bản họp, quản lý rủi ro |
+| [`docs/workflow.md`](docs/workflow.md)<br>[`docs/backlog.md`](docs/backlog.md)<br>[`docs/progress.md`](docs/progress.md)<br>[`docs/risks.md`](docs/risks.md) | Tài liệu quản lý dự án: quy trình làm việc, danh mục công việc, tiến độ và nhật ký từng bước, quản lý rủi ro |
 
 ## Trích dẫn dữ liệu
 
