@@ -1,5 +1,6 @@
 import json
 import re
+import weakref
 
 import numpy as np
 import pytest
@@ -22,17 +23,17 @@ TUNE_RUN_NAME = re.compile(r"^\d{8}-\d{4}_fake_tune_[0-9a-f]{7}$")
 
 
 class ConstantModel:
-    """Mô hình giả: luôn đoán nhãn `label` trong params; ghi lại params và seed đã nhận."""
+    """Mô hình giả: luôn đoán nhãn `label` trong params; ghi lại params và seed của mô hình đã fit."""
 
-    built: list = []
+    fitted: list = []
 
     def __init__(self, params, seed):
         self.params = dict(params)
         self.seed = seed
-        ConstantModel.built.append((dict(params), seed))
 
     def fit(self, X_train, y_train, X_val, y_val):
         self.n_val = len(y_val)
+        ConstantModel.fitted.append((dict(self.params), self.seed))
 
     def predict(self, X):
         return np.full(len(X), self.params.get("label", 0), dtype=np.int64)
@@ -45,6 +46,17 @@ class BrokenOnSecondTrial(ConstantModel):
     def fit(self, X_train, y_train, X_val, y_val):
         if self.params.get("label") == 1:
             raise RuntimeError("hỏng khi train")
+
+
+class TrackedModel(ConstantModel):
+    """Mô hình giả đếm số mô hình đã fit còn sống trong RAM ở thời điểm mỗi lần fit."""
+
+    alive: weakref.WeakSet = weakref.WeakSet()
+    peak_alive: int = 0
+
+    def fit(self, X_train, y_train, X_val, y_val):
+        TrackedModel.alive.add(self)
+        TrackedModel.peak_alive = max(TrackedModel.peak_alive, len(TrackedModel.alive))
 
 
 class EpochModel(ConstantModel):
@@ -61,7 +73,7 @@ def epoch_builder(monkeypatch):
 
 @pytest.fixture
 def constant_builder(monkeypatch):
-    ConstantModel.built = []
+    ConstantModel.fitted = []
     monkeypatch.setattr(tune, "build_model", lambda name, params, seed: ConstantModel(params, seed))
 
 
@@ -291,7 +303,18 @@ def test_each_trial_gets_fixed_params_merged_with_trial_params_and_first_seed(gi
 
     run_tuning(config, project_root=git_project)
 
-    assert ConstantModel.built == [({"fixed": "x", "label": 0}, 3), ({"fixed": "x", "label": 1}, 3)]
+    assert ConstantModel.fitted == [({"fixed": "x", "label": 0}, 3), ({"fixed": "x", "label": 1}, 3)]
+
+
+def test_finished_trial_models_are_released_before_the_next_fit(git_project, monkeypatch):
+    TrackedModel.alive = weakref.WeakSet()
+    TrackedModel.peak_alive = 0
+    monkeypatch.setattr(tune, "build_model", lambda name, params, seed: TrackedModel(params, seed))
+    config = _commit_project(git_project, budget={"fake": {"method": "grid", "label": [0, 1, 2, 0]}})
+
+    run_tuning(config, project_root=git_project)
+
+    assert TrackedModel.peak_alive == 1
 
 
 def test_random_search_runs_budgeted_number_of_trials(git_project, constant_builder):

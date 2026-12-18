@@ -122,7 +122,6 @@ class TuningPlan:
     budget: Mapping[str, Any]
     seed: int
     trials: tuple[Mapping[str, Any], ...]
-    models: tuple[Model, ...]
 
 
 # ---------------------------------------------------------------------------
@@ -317,11 +316,18 @@ def _prepare(config_path: Path, root: Path) -> TuningPlan:
         )
     seed = _seeds(protocol)[0]
     trials = plan_trials(budgets[config.model], _thaw(config.search_space), seed)
+    plan = TuningPlan(commit, config, protocol, budgets[config.model], seed, tuple(trials))
+    for trial in plan.trials:
+        _build_trial_model(plan, trial)  # chỉ để bắt params sai; mô hình chưa fit bỏ đi ngay
+    return plan
+
+
+def _build_trial_model(plan: TuningPlan, trial: Mapping[str, Any]) -> Model:
+    """Mô hình chưa fit của một lần thử: params cố định của config, ghi đè bởi params của lần thử."""
     try:
-        models = tuple(build_model(config.model, {**config.base_params, **trial}, seed) for trial in trials)
+        return build_model(plan.config.model, {**plan.config.base_params, **trial}, plan.seed)
     except (KeyError, ValueError) as error:
-        raise TuningConfigError(f"Không tạo được mô hình '{config.model}': {error}") from error
-    return TuningPlan(commit, config, protocol, budgets[config.model], seed, tuple(trials), models)
+        raise TuningConfigError(f"Không tạo được mô hình '{plan.config.model}': {error}") from error
 
 
 def _run_trial(model: Model, split: Split) -> dict[str, Any]:
@@ -367,7 +373,10 @@ def _epoch_cap_message(plan: TuningPlan, hits: int, done: int) -> str:
 def _run_all(plan: TuningPlan, split: Split, run_dir: Path) -> list[dict[str, Any]]:
     rows = []
     total = len(plan.trials)
-    for index, (trial, model) in enumerate(zip(plan.trials, plan.models)):
+    for index, trial in enumerate(plan.trials):
+        # Tạo mô hình ngay trong lượt và không giữ lại: gán `model` sang lượt sau là mô hình đã fit
+        # của lượt trước được giải phóng, nên RAM chỉ chứa một mô hình đã fit mỗi lúc.
+        model = _build_trial_model(plan, trial)
         result = _run_trial(model, split)
         epoch_fields = _epoch_fields(plan, trial, model)
         row = {"trial": index, "params": dict(trial), "evaluated_on": EVALUATED_ON, **epoch_fields, **result}

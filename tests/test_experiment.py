@@ -1,5 +1,6 @@
 import json
 import re
+import weakref
 from datetime import datetime
 from pathlib import Path
 
@@ -57,6 +58,18 @@ class MutatingModel(FakeModel):
     def predict(self, X):
         X["IN_BYTES"] = -1
         return super().predict(X)
+
+
+class TrackedModel(FakeModel):
+    """Mô hình giả đếm số mô hình đã fit còn sống trong RAM ở thời điểm mỗi lần fit."""
+
+    alive: weakref.WeakSet = weakref.WeakSet()
+    peak_alive: int = 0
+
+    def fit(self, X_train, y_train, X_val, y_val):
+        super().fit(X_train, y_train, X_val, y_val)
+        TrackedModel.alive.add(self)
+        TrackedModel.peak_alive = max(TrackedModel.peak_alive, len(TrackedModel.alive))
 
 
 class BrokenModel(FakeModel):
@@ -198,6 +211,19 @@ def test_each_seed_gets_untouched_data_even_if_model_mutates_inputs(git_project,
     first, second = MutatingModel.observations
     assert first == second
     assert first[0] >= 0 and first[1] == 3 and first[2] >= 0
+
+
+def test_each_seed_model_is_released_before_the_next_seed_fits(git_project, monkeypatch):
+    TrackedModel.alive = weakref.WeakSet()
+    TrackedModel.peak_alive = 0
+    update_protocol(git_project, seeds=[0, 1, 2])
+    git(git_project, "commit", "-qam", "3 seed")
+    monkeypatch.setattr(experiment, "build_model", lambda name, params, seed: TrackedModel(params, seed))
+
+    run_dir = run_experiment(_config(git_project), project_root=git_project)
+
+    assert TrackedModel.peak_alive == 1
+    assert all((run_dir / f"seed_{seed}" / "model.txt").exists() for seed in (0, 1, 2))
 
 
 def test_failure_before_run_dir_leaves_nothing_behind(git_project, fake_builder, monkeypatch):
