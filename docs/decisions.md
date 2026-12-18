@@ -299,7 +299,37 @@ Dòng tham chiếu lớp đa số: 0,0421. Độ lệch chuẩn bằng 0 vì câ
 
 **Còn mở:**
 - Ở B11 (train lại với top-k đặc trưng), dùng lại siêu tham số đã tìm với toàn bộ đặc trưng hay tinh chỉnh lại? TBD — cần duyệt.
-- Không gian random search của RF (B06) và LightGBM (B07): TBD — cần duyệt. Hiện `configs/rf.yaml` và `configs/lgbm.yaml` ghi `search_space: "TBD"` nên công cụ từ chối chạy.
+- Không gian random search của RF (B06): TBD — cần duyệt. Hiện `configs/rf.yaml` ghi `search_space: "TBD"` nên công cụ từ chối chạy.
+- Không gian random search của LightGBM (B07): đề xuất bên dưới, chờ TV2 duyệt cùng B07.
+
+**Không gian random search của LightGBM (B07, đề xuất, chờ duyệt):** nằm ở `configs/lgbm.yaml`.
+
+Cơ sở là kích thước dữ liệu: train có 622.857 dòng × 33 đặc trưng, 10 lớp, nhưng lớp hiếm rất nhỏ (`backdoor` 73 dòng, `ransomware` 335, `mitm` 2.080, `dos` 4.697). Đo trên máy nhóm: một lần fit với `learning_rate` 0,1 mất khoảng 10–30 giây, nên 20 lần thử, kể cả với `learning_rate` nhỏ, vẫn nằm trong khoảng một giờ. Ngân sách 20 lần thử không bị giới hạn bởi thời gian, mà bởi số chiều: chỉ tinh chỉnh 7 tham số ảnh hưởng mạnh.
+
+Tham số cố định, không tinh chỉnh:
+
+| Tham số | Giá trị | Lý do |
+|---|---|---|
+| `n_estimators` | 3000 | Chỉ là trần. Dừng sớm chọn số vòng thật; `trials.jsonl` ghi `best_iteration` và `hit_n_estimators` để biết có lần thử nào chạm trần |
+| `early_stopping_rounds` | 100 | Dừng sớm theo macro-F1 val (cùng chỉ số chọn mô hình, như MLP ở D14). Macro-F1 dao động theo vài dòng lớp hiếm, nên chờ 100 vòng thay vì 50 để không dừng quá sớm khi `learning_rate` nhỏ |
+| `min_child_weight` | 1,0 | **Bằng chứng đo trên val, seed 0, `learning_rate` 0,1, `num_leaves` 31:** với mặc định 0,001, logloss trên chính tập **train** tăng từ 0,4 lên khoảng 8 sau 150 vòng (mô hình phân kỳ, không phải overfit), macro-F1 val tụt từ 0,65 về 0,47. Đặt 1,0 thì hết phân kỳ, macro-F1 val tốt nhất lên 0,785 (không cân bằng) và 0,768 (`balanced`). `reg_lambda` 1 hoặc `max_delta_step` 1 cho kết quả tương đương (0,783–0,786), nên đây là sửa ổn định số học, không phải chọn tham số theo val |
+| `subsample_freq` | 1 | Để `subsample` có tác dụng (mặc định 0 là tắt) |
+
+Không gian tìm kiếm:
+
+| Tham số | Khoảng | Lý do |
+|---|---|---|
+| `learning_rate` | log-uniform 0,02–0,2 | Thang log. Dưới 0,02 cần quá nhiều vòng; trên 0,2 thì kém ổn định với dữ liệu này |
+| `num_leaves` | số nguyên 15–255 | Độ phức tạp chính của LightGBM, bao quanh mặc định 31. Với 622.857 dòng, 255 lá vẫn còn trung bình khoảng 2.400 dòng mỗi lá, nên trần 255 không quá lớn. Để `max_depth = -1` để không có hai tham số độ phức tạp chồng nhau |
+| `min_child_samples` | {5, 10, 20, 50, 100} | Quyết định việc tách lớp hiếm: 100 nghĩa là một lá không thể chỉ chứa `backdoor` (73 dòng train); 5 thì dễ học thuộc. Dùng danh sách để chắc chắn có thử các mức nhỏ |
+| `subsample` | uniform 0,6–1,0 | Lấy mẫu dòng mỗi vòng, chống overfit |
+| `colsample_bytree` | uniform 0,5–1,0 | Lấy mẫu cột mỗi cây. Không xuống dưới 0,5 vì chỉ có 33 cột |
+| `reg_lambda` | log-uniform 0,01–10 | L2 trên giá trị lá. Không cần 0 vì `min_child_weight` đã giữ ổn định. Bỏ `reg_alpha` để bớt một chiều |
+| `class_weight` | {không, `balanced`} | Dữ liệu lệch khoảng 2.300 lần (`Benign` 165.970 so với `backdoor` 73). B03 cho thấy `balanced` đổi hẳn hành vi lớp hiếm (recall tăng, precision rất thấp), nên để tinh chỉnh tự chọn |
+
+Không tinh chỉnh `max_bin` (mặc định 255 đủ cho 33 cột số) và `min_split_gain` (chồng chức năng với `min_child_samples` và `reg_lambda`).
+
+**Lưu ý khi đọc kết quả:** val được dùng ba lần, để dừng sớm, để chọn bộ tham số và để báo cáo B07, nên macro-F1 val của B07 hơi lạc quan. Con số cuối cùng lấy từ test ở Cổng 3.
 
 **Lý do:**
 - Cùng ngân sách thì so sánh mới công bằng.

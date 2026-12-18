@@ -70,6 +70,7 @@ Trước khi chạy một mô hình với đủ seed, tìm siêu tham số bằn
 - `params` trong config là tham số cố định, được ghép với tham số của từng lần thử. `params: "TBD"` nghĩa là chưa có tham số cố định nào.
 - Giống `src.experiment`, công cụ từ chối chạy nếu code hoặc config chưa commit. Một lần thử lỗi thì dừng cả lượt; các lần thử đã xong vẫn còn trong `trials.jsonl`.
 - Với mô hình có `max_epochs` (MLP): nếu 5 lần thử chạy hết `max_epochs` mà dừng sớm chưa kích hoạt, công cụ dừng cả lượt (`status: stopped`) vì mô hình có thể chưa train xong. Xem `epochs_trained` trong `trials.jsonl`, rồi đưa nhóm duyệt việc nới `max_epochs` (D14) trước khi chạy lại.
+- Mô hình có thể báo thêm thông tin sau `fit()` qua thuộc tính `trial_info`, ghi vào dòng của lần thử. LightGBM ghi `best_iteration` (số vòng dừng sớm chọn) và `hit_n_estimators`; nếu nhiều lần thử chạm trần `n_estimators` thì nới trần trước khi tin kết quả.
 
 Chạy xong, công cụ in khối `params:` của lần thử tốt nhất. Các bước tiếp theo:
 1. Chép khối đó vào config mô hình, thay cho `params` cũ, rồi commit.
