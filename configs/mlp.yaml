@@ -7,7 +7,10 @@ features: all
 
 # Siêu tham số, chọn bằng tinh chỉnh trên val theo tuning_budget trong protocol.yaml:
 #   python -m src.tune mlp   rồi chép khối params in ra vào đây
-params: "TBD"
+# max_epochs và patience cố định theo D14 (dừng sớm theo macro-F1 val); không tinh chỉnh.
+params:
+  max_epochs: 50
+  patience: 5
 
 # Không gian random search (D14, đã chốt). Tên tham số phải khớp MLPModel ở B08:
 # B08 đổi tên tham số nào thì sửa luôn ở đây.
