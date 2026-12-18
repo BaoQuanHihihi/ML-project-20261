@@ -131,7 +131,8 @@ def repair_markers(X: pd.DataFrame, y: np.ndarray, class_names: Sequence[str]) -
     """Tỷ lệ dòng mỗi lớp mang dấu vết của lỗi nProbe hoặc phép sửa D15 (xem 'Rủi ro còn lại' của D15).
 
     - in_bytes_at_lower_bound: IN_BYTES đúng bằng IN_PKTS × max(SHORTEST_FLOW_PKT, 20), giá trị mà phép sửa
-      in_bytes_lower_bound gán vào (dòng gốc cũng có thể tình cờ bằng cận này).
+      in_bytes_lower_bound gán vào. Đây chỉ là cận trên của số dòng bị sửa: flow 1 gói hoặc có mọi gói chiều vào
+      cùng cỡ gói ngắn nhất cũng tự nhiên thỏa đẳng thức này (phần lớn `dos`, `mitm`, `Benign`), xem D11.
     - throughput_rule_broken: DURATION_IN = 0 nhưng SRC_TO_DST_AVG_THROUGHPUT ≠ IN_BYTES × 8000.
     - flow_duration_zero_but_dir_positive: FLOW_DURATION_MILLISECONDS = 0 trong khi DURATION_IN/OUT > 0.
     """

@@ -258,6 +258,18 @@ Chạy lại vì B02 đã chạy lại theo D11 và D15 (bỏ 11 cột, sửa l�
 | Độ sâu 3, `class_weight: balanced` | 33 | 0,2138 ± 0,0000 | 7 lớp, gồm `dos`, `backdoor`, `mitm`, `ransomware` |
 | Độ sâu 3, `balanced`, bỏ TTL | 31 | 0,2137 ± 0,0000 | 7 lớp |
 
+Recall / precision trên val của hai lượt cân bằng (giống nhau ở 5 seed):
+
+| Lớp | `balanced` | `balanced`, bỏ TTL |
+|---|---:|---:|
+| `password` | 98,9% / 22,5% | 98,8% / 22,3% |
+| `dos` | 71,8% / 8,8% (1.125/12.748 dòng đoán) | 71,8% / 8,8% |
+| `backdoor` | 68,0% / 0,42% (17/4.079) | 56,0% / 0,49% (14/2.855) |
+| `mitm` | 62,5% / 40,1% | 62,5% / 40,1% |
+| `ransomware` | 2,7% / 0,43% | 2,7% / 0,43% |
+
+Recall lớp hiếm tăng chỉ vì cây gom rộng (precision rất thấp), không phải vì có ngưỡng tách sạch lớp hiếm — thêm một lý do để không coi đây là rò rỉ.
+
 Dòng tham chiếu lớp đa số: 0,0421. Độ lệch chuẩn bằng 0 vì cây xét mọi cột ở mỗi nút; seed chỉ đổi thứ tự xét cột, nên chỉ ảnh hưởng khi hai cách chia hòa điểm. Ở đây luật cây giống hệt ở cả 5 seed.
 
 **Kết luận về rò rỉ:**
@@ -267,6 +279,7 @@ Dòng tham chiếu lớp đa số: 0,0421. Độ lệch chuẩn bằng 0 vì câ
   - Sau khử trùng lặp `dos` chỉ còn 4.697 dòng train, nên TTL 71/234 giờ phủ **17,8%** `dos` train (17,3% val), so với 0,46% ở lượt 2026-12-04. Đúng 836 dòng này cũng có `TCP_WIN_MAX_IN` = 74 hoặc 1641 (100% `dos`). Nghĩa là bỏ TTL **không** xóa được dấu vân tay này: cửa sổ TCP mang cùng thông tin.
   - `backdoor`: 48/73 dòng train có `MIN_TTL = 128` (máy Windows). Cây cân bằng dùng `MIN_TTL > 126` để gom `backdoor`; bỏ TTL thì recall `backdoor` từ 68% xuống 56% (17 → 14 trên 25 dòng val, cỡ nhiễu với 25 dòng).
 - **Dấu vết lỗi nProbe còn lại (D15):** trên train, `mitm` lệch quy tắc "`DURATION_IN = 0` thì throughput = `IN_BYTES` × 8000" ở **41,0%** dòng, các lớp khác ≤ 8,7%. Mô hình mạnh có thể học dấu vết này để nhận ra `mitm`. `password` chỉ còn 1,9% dòng train nằm đúng cận dưới `IN_BYTES` sau khử trùng lặp, nên dấu vết của phép sửa `in_bytes_lower_bound` nhỏ.
+  - **Đọc đúng chỉ số `in_bytes_at_lower_bound` của `src.leakage`:** tỷ lệ cao ở `dos` 94,8%, `mitm` 89,2%, `Benign` 49,1% **không** phải dấu vết sửa dữ liệu. Phép sửa D15 chỉ đổi dòng `password`, `Benign`, `scanning` (64.954 / 1.584 / 114 dòng gốc), không đổi dòng `dos` hay `mitm`. Vì mọi gói ≥ `SHORTEST_FLOW_PKT` (luôn ≥ 20 trong dữ liệu), `IN_BYTES = IN_PKTS × SHORTEST_FLOW_PKT` nghĩa là mọi gói chiều vào đúng bằng gói ngắn nhất của flow, một đặc tính tự nhiên: ở `dos`, 98,6% số dòng này là flow 1 gói chiều vào hoặc mọi gói cùng kích thước; ở `Benign` 85,9%; ở `mitm` 35,7%, phần còn lại là flow có gói chiều vào cùng cỡ nhỏ nhất và gói chiều ra dài hơn. Chỉ số này chỉ là cận trên của số dòng bị sửa, không dùng để so giữa các lớp.
 
 **Đề xuất (không đổi giao thức):** giữ `drop_columns` như D11/D15 đã chốt; B03 không cho lý do để mở lại Cổng 1. Ở B10 ghi rõ thứ hạng SHAP của `MIN_TTL`, `MAX_TTL`, `TCP_WIN_MAX_IN`, `TCP_WIN_MAX_OUT`; nếu chúng đứng đầu thì chạy thêm một lượt LightGBM không có bốn cột này để báo cáo mức phụ thuộc vào dấu vân tay. Ở B13 xem `mitm` có bị nhận ra qua dấu vết throughput không.
 
