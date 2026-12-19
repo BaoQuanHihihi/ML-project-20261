@@ -70,7 +70,7 @@ Mỗi mục backlog một dòng. Cột *Người làm* và *Người đọc lạ
 | B03 (lần 2) | `feat/b03-leakage-check` | #6 | TV4 | TV2 | Chạy lại trên B02 lần 2: cây sâu 3 đạt 0,2989; không thấy rò rỉ nhãn |
 | B04 | `feat/b04-tuning` | — | TV1 | Cả nhóm | Công cụ `python -m src.tune`: lưới hoặc random search trên val, một seed |
 | B05 | `feat/b05-logreg` | #13 | TV2 (code), TV1 (chạy) | TV4 (không có review trên PR #13; TV4 xác nhận đã đọc) | LR, C = 10, `log1p` cả 33 cột: val macro-F1 0,5128 ± 0,0000 |
-| B06 | `feat/b06-random-forest` | — | TV4 | TV1 | RF tinh chỉnh 20 lần thử; 5 seed đạt val macro-F1 0,7708 ± 0,0020 |
+| B06 | `feat/b06-random-forest` | #12 | TV4 | TV1 | RF tinh chỉnh 20 lần thử; 5 seed đạt val macro-F1 0,7708 ± 0,0020 |
 | B07–B15 | — | — | — | — | Chưa có trên `main` |
 
 ## Nhật ký từng bước
@@ -98,7 +98,7 @@ Ghi lại **những gì đã làm** ở từng mục backlog, để người kh�
 
 ### B06 — Random Forest trên toàn bộ đặc trưng
 
-**Nhánh / PR:** `feat/b06-random-forest` · PR: TBD · commit `6b50303`, `ae178fc`, `52b2ba2`, `cc4f38e`
+**Nhánh / PR:** `feat/b06-random-forest` · #12 · commit `6b50303`, `ae178fc`, `52b2ba2`, `cc4f38e`
 **Người làm:** TV4 · **Người đọc lại:** TV1
 
 **Đã làm:**
