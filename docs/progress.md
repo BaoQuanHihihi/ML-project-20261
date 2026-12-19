@@ -15,7 +15,7 @@ Trạng thái của từng mục nằm ở cột *Trạng thái* trong [`backlog
 
 | Mốc | Mục backlog cần xong | Trạng thái |
 |---|---|---|
-| Cổng 1 — Khóa giao thức | B01–B03 | Chưa tới |
+| Cổng 1 — Khóa giao thức | B01–B03 | Đã qua (trước B05, B06) |
 | Cổng 2 — Phạm vi deep learning | B05–B08 | Chưa tới |
 | Cổng 3 — Mở tập test | B09–B14 (B15 làm tại cổng) | Chưa tới |
 | Xong báo cáo | B15 | Chưa tới |
@@ -68,7 +68,7 @@ Mỗi mục backlog một dòng. Cột *Người làm* và *Người đọc lạ
 | B02 (lần 2) | `feat/b02-data-repair` | #5 | TV1 | TV2 | Sửa lỗi nProbe (D15), bỏ 11 cột: 1.038.096 dòng, 33 đặc trưng |
 | B03 (lần 1) | `feat/b03-leakage-check` | #4 (đóng, không merge) | TV4 | — | Cây sâu 3 đạt 0,2820 trên B02 lần 1; không dùng 3 cột nghi vấn |
 | B03 (lần 2) | `feat/b03-leakage-check` | #6 | TV4 | TV2 | Chạy lại trên B02 lần 2: cây sâu 3 đạt 0,2989; không thấy rò rỉ nhãn |
-| B04 | `feat/b04-tuning` | — | TV1 | Cả nhóm (chưa đọc) | Công cụ `python -m src.tune`: lưới hoặc random search trên val, một seed |
+| B04 | `feat/b04-tuning` | — | TV1 | Cả nhóm | Công cụ `python -m src.tune`: lưới hoặc random search trên val, một seed |
 | B05 | `feat/b05-logreg` | #13 | TV2 (code), TV1 (chạy) | TV4 (không có review trên PR #13; TV4 xác nhận đã đọc) | LR, C = 10, `log1p` cả 33 cột: val macro-F1 0,5128 ± 0,0000 |
 | B06 | `feat/b06-random-forest` | — | TV4 | TV1 (chưa đọc) | RF tinh chỉnh 20 lần thử; 5 seed đạt val macro-F1 0,7708 ± 0,0020 |
 | B07–B15 | — | — | — | — | Chưa có trên `main` |
