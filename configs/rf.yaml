@@ -7,7 +7,11 @@ features: all
 
 # Siêu tham số, chọn bằng tinh chỉnh trên val theo tuning_budget trong protocol.yaml:
 #   python -m src.tune rf   rồi chép khối params in ra vào đây
-params: "TBD"
+params:
+  n_estimators: 100
+  max_depth: 24
+  min_samples_leaf: 2
+  max_features: 0.33
 
 # Không gian random search (D12): đề xuất ở B06, chờ nhóm duyệt trước khi chạy src.tune rf.
 # Cách viết: xem docstring của src/tune.py. Tên tham số là tên của RandomForestClassifier.
