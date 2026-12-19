@@ -4,8 +4,14 @@ import joblib
 import numpy as np
 import pandas as pd
 import pytest
+from sklearn.preprocessing import StandardScaler
 
+from src.data import load_split
+from src.experiment import run_experiment
 from src.models import REGISTRY, build_model
+from src.protocol import load_protocol
+from src.tune import run_tuning
+from tests.conftest import git, update_protocol, write_yaml
 
 EXPECTED_MODELS = {"logreg", "dtree", "rf", "lgbm", "mlp"}
 
@@ -76,7 +82,206 @@ def test_dtree_default_depth_is_three():
     assert model._tree.get_depth() == 3
 
 
-@pytest.mark.parametrize("name", sorted(EXPECTED_MODELS - {"dtree"}))
+@pytest.mark.parametrize("use_log1p", [True, False])
+def test_logreg_fits_predicts_int64_and_saves_loadable_pipeline(use_log1p, tmp_path):
+    X_train = pd.DataFrame(
+        {
+            "SMALL": pd.Series([0, 1, 2, 3, 20, 21, 22, 23, 40, 41, 42, 43], dtype=np.int8),
+            "MID": pd.Series(
+                [0, 10, 20, 30, 5_000, 5_100, 5_200, 5_300, 500_000, 510_000, 520_000, 530_000],
+                dtype=np.int32,
+            ),
+            "LARGE": pd.Series(
+                [
+                    0,
+                    1_000,
+                    2_000,
+                    3_000,
+                    80_000_000,
+                    81_000_000,
+                    82_000_000,
+                    83_000_000,
+                    80_000_000_000,
+                    80_100_000_000,
+                    80_200_000_000,
+                    80_300_000_000,
+                ],
+                dtype=np.int64,
+            ),
+        }
+    )
+    y_train = np.array([0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 2])
+    X_val = X_train.iloc[:3].copy()
+    y_val = y_train[:3].copy()
+
+    model = build_model("logreg", {"log1p": use_log1p, "max_iter": 500}, seed=7)
+    model.fit(X_train, y_train, X_val, y_val)
+    pred = model.predict(X_train)
+
+    assert pred.dtype == np.int64
+    np.testing.assert_array_equal(pred, y_train)
+
+    model.save(tmp_path)
+    pipeline = joblib.load(tmp_path / "model.joblib")
+    np.testing.assert_array_equal(pipeline.predict(X_train), pred)
+
+
+@pytest.mark.parametrize("use_log1p", [True, False])
+def test_logreg_applies_log1p_or_raw_before_scaler_on_train_only(use_log1p):
+    X_train = pd.DataFrame(
+        {
+            "A": pd.Series([0, 1, 10, 1_000, 5_000, 10_000], dtype=np.int64),
+            "B": pd.Series([1, 2, 3, 4, 5, 6], dtype=np.int8),
+        }
+    )
+    y_train = np.array([0, 0, 0, 1, 1, 1])
+    X_val = pd.DataFrame({"A": [1e12, 1e12], "B": [1e12, 1e12]})
+    y_val = np.array([0, 1])
+
+    model = build_model("logreg", {"log1p": use_log1p}, seed=0)
+    model.fit(X_train, y_train, X_val, y_val)
+
+    raw = X_train.to_numpy(dtype=np.float64)
+    expected_input = np.log1p(raw) if use_log1p else raw
+    expected_scaler = StandardScaler().fit(expected_input)
+    scaler = model._pipeline.named_steps["scaler"]
+    np.testing.assert_allclose(scaler.mean_, expected_scaler.mean_)
+    np.testing.assert_allclose(scaler.scale_, expected_scaler.scale_)
+
+
+def test_logreg_defaults_to_log1p_enabled():
+    X_train = pd.DataFrame({"A": [0, 10, 1_000, 10_000], "B": [1, 2, 3, 4]})
+    y_train = np.array([0, 0, 1, 1])
+
+    model = build_model("logreg", {}, seed=0)
+    model.fit(X_train, y_train, X_train, y_train)
+
+    expected_scaler = StandardScaler().fit(np.log1p(X_train.to_numpy(dtype=np.float64)))
+    scaler = model._pipeline.named_steps["scaler"]
+    np.testing.assert_allclose(scaler.mean_, expected_scaler.mean_)
+    np.testing.assert_allclose(scaler.scale_, expected_scaler.scale_)
+
+
+@pytest.mark.parametrize("use_log1p", [True, False])
+def test_logreg_rejects_reordered_columns_and_accepts_ndarray(use_log1p, tmp_path):
+    X_train = pd.DataFrame({"A": [0.0, 1.0, 10.0, 11.0], "B": [1.0, 2.0, 5.0, 6.0]})
+    y_train = np.array([0, 0, 1, 1])
+    X_reordered = X_train[["B", "A"]]
+
+    model = build_model("logreg", {"log1p": use_log1p}, seed=0)
+    model.fit(X_train, y_train, X_train, y_train)
+    assert list(model._pipeline.named_steps["scaler"].feature_names_in_) == ["A", "B"]
+    with pytest.raises(ValueError, match="feature names"):
+        model.predict(X_reordered)
+
+    model.save(tmp_path)
+    loaded = joblib.load(tmp_path / "model.joblib")
+    assert list(loaded.named_steps["scaler"].feature_names_in_) == ["A", "B"]
+    with pytest.raises(ValueError, match="feature names"):
+        loaded.predict(X_reordered)
+
+    X_array = X_train.to_numpy(dtype=np.float64)
+    array_model = build_model("logreg", {"log1p": use_log1p}, seed=0)
+    array_model.fit(X_array, y_train, X_array, y_train)
+    array_pred = array_model.predict(X_array)
+    assert array_pred.dtype == np.int64
+    np.testing.assert_array_equal(array_pred, model.predict(X_train))
+
+
+def test_logreg_rejects_negative_and_nonfinite_inputs():
+    X_ok = pd.DataFrame({"A": [0.0, 1.0, 10.0, 11.0], "B": [1.0, 2.0, 5.0, 6.0]})
+    X_neg = pd.DataFrame({"A": [-1.0, 1.0, 10.0, 11.0], "B": [1.0, 2.0, 5.0, 6.0]})
+    X_nan = pd.DataFrame({"A": [np.nan, 1.0, 10.0, 11.0], "B": [1.0, 2.0, 5.0, 6.0]})
+    X_inf = pd.DataFrame({"A": [np.inf, 1.0, 10.0, 11.0], "B": [1.0, 2.0, 5.0, 6.0]})
+    X_ninf = pd.DataFrame({"A": [-np.inf, 1.0, 10.0, 11.0], "B": [1.0, 2.0, 5.0, 6.0]})
+    y = np.array([0, 0, 1, 1])
+
+    bad_raw_cases = [
+        (X_nan, "NaN hoặc vô cực"),
+        (X_inf, "NaN hoặc vô cực"),
+        (X_ninf, "NaN hoặc vô cực"),
+    ]
+    bad_log_cases = [(X_neg, "giá trị âm"), *bad_raw_cases]
+
+    m_log = build_model("logreg", {"log1p": True}, seed=0)
+    for bad, pattern in bad_log_cases:
+        with pytest.raises(ValueError, match=pattern):
+            m_log.fit(bad, y, X_ok, y)
+    m_log.fit(X_ok, y, X_ok, y)
+    for bad, pattern in bad_log_cases:
+        with pytest.raises(ValueError, match=pattern):
+            m_log.predict(bad)
+
+    m_raw = build_model("logreg", {"log1p": False}, seed=0)
+    for bad, pattern in bad_raw_cases:
+        with pytest.raises(ValueError, match=pattern):
+            m_raw.fit(bad, y, X_ok, y)
+    m_raw.fit(X_neg, y, X_neg, y)
+    assert m_raw.predict(X_neg).dtype == np.int64
+    for bad, pattern in bad_raw_cases:
+        with pytest.raises(ValueError, match=pattern):
+            m_raw.predict(bad)
+
+
+@pytest.mark.parametrize(
+    ("params", "match"),
+    [
+        ({"random_state": 0}, "random_state"),
+        ({"log1p": "yes"}, "log1p"),
+        ({"log1p": 1}, "log1p"),
+        ({"unknown_param": 1}, "unknown_param"),
+        ({"multi_class": "multinomial"}, "multi_class"),
+        ({"C": -1}, "C"),
+        ({"solver": "khong_co"}, "solver"),
+        ({"max_iter": 0}, "max_iter"),
+        ({"max_iter": True}, "max_iter"),
+    ],
+)
+def test_logreg_rejects_random_state_and_invalid_params(params, match):
+    with pytest.raises(ValueError, match=match):
+        build_model("logreg", params, seed=0)
+
+
+def test_logreg_works_with_grid_tuning_and_experiment_pipeline(git_project):
+    update_protocol(git_project, tuning_budget={"logreg": {"method": "grid", "C": [0.1, 1.0]}})
+    config_path = write_yaml(
+        git_project / "configs" / "logreg.yaml",
+        {"model": "logreg", "features": "all", "params": {"log1p": True, "max_iter": 500}},
+    )
+    git(git_project, "add", "-A")
+    git(git_project, "commit", "-q", "-m", "logreg tuning setup")
+
+    tune_dir = run_tuning(config_path, project_root=git_project)
+    tune_meta = json.loads((tune_dir / "meta.json").read_text(encoding="utf-8"))
+    best = json.loads((tune_dir / "best.json").read_text(encoding="utf-8"))
+    assert tune_meta["status"] == "completed"
+    assert tune_meta["n_trials"] == 2
+    assert best["params"]["C"] in (0.1, 1.0)
+    assert best["params"]["log1p"] is True
+
+    write_yaml(
+        config_path,
+        {"model": "logreg", "features": "all", "params": best["params"]},
+    )
+    git(git_project, "commit", "-qam", "logreg best params")
+
+    exp_dir = run_experiment(config_path, project_root=git_project)
+    exp_meta = json.loads((exp_dir / "meta.json").read_text(encoding="utf-8"))
+    metrics = json.loads((exp_dir / "metrics.json").read_text(encoding="utf-8"))
+    assert exp_meta["status"] == "completed"
+    assert metrics["evaluated_on"] == "val"
+    assert 0.0 <= metrics["summary"]["macro_f1"]["mean"] <= 1.0
+    split = load_split(load_protocol(git_project / "configs" / "protocol.yaml"))
+    for seed in (0, 1):
+        model_path = exp_dir / f"seed_{seed}" / "model.joblib"
+        assert model_path.exists()
+        pipeline = joblib.load(model_path)
+        pred = pipeline.predict(split.X_val)
+        assert pred.shape == (len(split.X_val),)
+        assert set(pred).issubset({0, 1, 2})
+
+
+@pytest.mark.parametrize("name", sorted(EXPECTED_MODELS - {"dtree", "logreg"}))
 def test_model_skeletons_are_not_implemented_yet(name, tmp_path):
     model = build_model(name, {"any": 1}, seed=0)
     X = pd.DataFrame({"f": [1.0, 2.0]})
