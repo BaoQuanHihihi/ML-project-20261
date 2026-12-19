@@ -69,7 +69,7 @@ Mỗi mục backlog một dòng. Cột *Người làm* và *Người đọc lạ
 | B03 (lần 1) | `feat/b03-leakage-check` | #4 (đóng, không merge) | TV4 | — | Cây sâu 3 đạt 0,2820 trên B02 lần 1; không dùng 3 cột nghi vấn |
 | B03 (lần 2) | `feat/b03-leakage-check` | #6 | TV4 | TV2 | Chạy lại trên B02 lần 2: cây sâu 3 đạt 0,2989; không thấy rò rỉ nhãn |
 | B04 | `feat/b04-tuning` | — | TV1 | Cả nhóm (chưa đọc) | Công cụ `python -m src.tune`: lưới hoặc random search trên val, một seed |
-| B05 | `feat/b05-logreg` | #13 | TV2 (code), TV1 (chạy) | Không có review trên PR #13; TV4 đọc lại: TBD — cần duyệt | LR, C = 10, `log1p` cả 33 cột: val macro-F1 0,5128 ± 0,0000 |
+| B05 | `feat/b05-logreg` | #13 | TV2 (code), TV1 (chạy) | TV4 (không có review trên PR #13; TV4 xác nhận đã đọc) | LR, C = 10, `log1p` cả 33 cột: val macro-F1 0,5128 ± 0,0000 |
 | B06 | `feat/b06-random-forest` | — | TV4 | TV1 (chưa đọc) | RF tinh chỉnh 20 lần thử; 5 seed đạt val macro-F1 0,7708 ± 0,0020 |
 | B07–B15 | — | — | — | — | Chưa có trên `main` |
 
@@ -121,7 +121,7 @@ Các mục này chưa merge vào `main`; mục nào đang làm trên nhánh riê
 ### B05 — Logistic regression (mức sàn tuyến tính)
 
 **Nhánh / PR:** `feat/b05-logreg` · #13 · commit `a49a68b`, `decc12f`, `d3e59c9`, `fa0b2cd`, `9c1a67a`, `bb78c1a`
-**Người làm:** TV2 (code), TV1 (chạy) · **Người đọc lại:** TV4 theo backlog; PR #13 merge không có review trên GitHub, TV4 đã đọc hay chưa: TBD — cần duyệt
+**Người làm:** TV2 (code), TV1 (chạy) · **Người đọc lại:** TV4 (PR #13 merge không có review trên GitHub; TV4 xác nhận đã đọc, B05 chuyển sang *Xong*)
 
 **Đã làm:**
 - Cài đặt `LogisticRegressionModel` (`src/models/baseline.py`): `log1p` (bật/tắt bằng tham số `log1p`) → `StandardScaler` (chỉ fit trên train) → `LogisticRegression`; không dùng `class_weight`. Thêm test trong `tests/test_models.py`.
@@ -132,7 +132,6 @@ Các mục này chưa merge vào `main`; mục nào đang làm trên nhánh riê
 **Kết quả:** val macro-F1 **0,5128 ± 0,0000** (lớp đa số 0,0421). Độ lệch chuẩn bằng 0 vì lbfgs tất định, seed không đổi kết quả. Lớp yếu nhất: `dos` 11,6%, `backdoor` 12,0% (3/25), `scanning` 16,6%; phần lớn bị đoán thành `Benign`. Train 16,8 giây, infer 0,04 giây. Chi tiết: run `20261220-0040_logreg_tune_fa0b2cd` và `20261220-0042_logreg_9c1a67a` trong [`experiment_log.md`](experiment_log.md).
 
 **Còn mở / chuyển cho mục sau:**
-- B05 vẫn ở trạng thái "Chờ đọc lại" cho tới khi TV4 xác nhận đã đọc.
 - D15: chưa có đối chứng có/không `log1p` trên val; nếu B08 cho kết quả ngược lại thì báo nhóm để đổi.
 
 ### B04 — Công cụ tinh chỉnh dùng chung
