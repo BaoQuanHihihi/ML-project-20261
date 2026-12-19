@@ -69,7 +69,8 @@ Mỗi mục backlog một dòng. Cột *Người làm* và *Người đọc lạ
 | B03 (lần 1) | `feat/b03-leakage-check` | #4 (đóng, không merge) | TV4 | — | Cây sâu 3 đạt 0,2820 trên B02 lần 1; không dùng 3 cột nghi vấn |
 | B03 (lần 2) | `feat/b03-leakage-check` | #6 | TV4 | TV2 | Chạy lại trên B02 lần 2: cây sâu 3 đạt 0,2989; không thấy rò rỉ nhãn |
 | B04 | `feat/b04-tuning` | — | TV1 | Cả nhóm (chưa đọc) | Công cụ `python -m src.tune`: lưới hoặc random search trên val, một seed |
-| B05–B15 | — | — | — | — | Chưa có commit nào |
+| B06 | `feat/b06-random-forest` | — | TV4 | TV1 (chưa đọc) | RF tinh chỉnh 20 lần thử; 5 seed đạt val macro-F1 0,7708 ± 0,0020 |
+| B05, B07–B15 | — | — | — | — | Chưa có trên `main` |
 
 ## Nhật ký từng bước
 
@@ -94,9 +95,27 @@ Ghi lại **những gì đã làm** ở từng mục backlog, để người kh�
 - …
 -->
 
-### B05–B15 — Chưa bắt đầu
+### B06 — Random Forest trên toàn bộ đặc trưng
 
-Chưa có commit hay nhánh nào cho các mục này.
+**Nhánh / PR:** `feat/b06-random-forest` · PR: TBD · commit `c96b1a9`, `100b9da`, `05e0ceb`, `7a6b1dc`
+**Người làm:** TV4 · **Người đọc lại:** TV1
+
+**Đã làm:**
+- Cài đặt `RandomForestModel` (`src/models/rf.py`): `RandomForestClassifier(random_state = seed, n_jobs = -1)`, các tham số khác trong config chuyển thẳng cho sklearn; từ chối `random_state`, `n_jobs` trong config; không chuẩn hóa, không dùng `X_val`; lưu `model.joblib` (compress=3). Thêm test trong `tests/test_models.py`.
+- Đề xuất không gian random search của RF; TV1 duyệt, ghi vào D12 (`n_estimators`, `max_depth`, `min_samples_leaf`, `max_features`; không tinh chỉnh `class_weight` để dành cho B09).
+- Tinh chỉnh bằng `python -m src.tune rf` (20 lần thử, seed 0), chép bộ tốt nhất vào `configs/rf.yaml`, chạy `python -m src.experiment rf` với 5 seed.
+- Hai commit đã đổi message sau khi chạy (code giữ nguyên): `2d7b9cd` → `100b9da` (run tinh chỉnh) và `451bd6b` → `7a6b1dc` (run 5 seed).
+
+**Kết quả:** val macro-F1 **0,7708 ± 0,0020** với `n_estimators=100, max_depth=24, min_samples_leaf=2, max_features=0.33`; lớp đa số 0,042. Recall lớp hiếm: `backdoor` 71,2%, `mitm` 71,0%, `ransomware` 81,4%. Train 46 giây, infer dưới 1 giây; không cần lấy mẫu train (D09). Chi tiết: run `20261219-0049_rf_tune_2d7b9cd` và `20261219-1111_rf_451bd6b` trong [`experiment_log.md`](experiment_log.md).
+
+**Còn mở / chuyển cho mục sau:**
+- B13: `dos` chỉ đạt recall 38,1%, bị nhầm chủ yếu sang `xss` (31,2%) và `injection` (12,4%); `scanning` 52,7%, bị nhầm sang `Benign` (41,7%).
+- B09: thử `class_weight` cho RF, xem recall `dos`, `backdoor`, `mitm`, `ransomware` có tăng không.
+- B11: dùng lại bộ params này hay tinh chỉnh lại khi train với top-k đặc trưng (D12, còn mở).
+
+### B05, B07–B15 — Chưa có trên `main`
+
+Các mục này chưa merge vào `main`; mục nào đang làm trên nhánh riêng sẽ được ghi khi merge.
 
 ### B04 — Công cụ tinh chỉnh dùng chung
 
