@@ -13,7 +13,7 @@ params:
   min_samples_leaf: 2
   max_features: 0.33
 
-# Không gian random search (D12): đề xuất ở B06, chờ nhóm duyệt trước khi chạy src.tune rf.
+# Không gian random search (D12, đã chốt — TV1 duyệt).
 # Cách viết: xem docstring của src/tune.py. Tên tham số là tên của RandomForestClassifier.
 # random_state và n_jobs do RandomForestModel đặt, không ghi ở đây.
 # Không tinh chỉnh class_weight: tác dụng của trọng số lớp là câu hỏi của B09.

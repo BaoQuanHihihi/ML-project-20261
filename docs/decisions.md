@@ -296,10 +296,20 @@ Dòng tham chiếu lớp đa số: 0,0421. Độ lệch chuẩn bằng 0 vì câ
   - Cây quyết định: độ sâu ∈ {1, 2, 3}.
 
 - Công cụ tinh chỉnh: `python -m src.tune <mô hình>` (B04). Lưới nằm trong `tuning_budget`; không gian random search nằm ở trường `search_space` của config mô hình.
+- **Không gian random search của RF (B06). Đã chốt (TV1 duyệt):**
+
+  | Tham số | Giá trị | Lý do |
+  |---|---|---|
+  | `n_estimators` | 100, 200, 300 | Quá 300 cây macro-F1 thường không tăng thêm, chỉ tốn thời gian và RAM |
+  | `max_depth` | 16, 24, 32, không giới hạn | Giới hạn độ sâu để kiểm soát RAM và kích thước `model.joblib`; vẫn giữ lựa chọn mặc định của sklearn |
+  | `min_samples_leaf` | 1, 2, 5, 10 | Chống học thuộc nhiễu (1,92% dòng trùng đặc trưng nhưng khác nhãn, D15) và thu nhỏ cây |
+  | `max_features` | `sqrt`, 0,33, 0,5 | `sqrt` (≈ 6 trên 33 đặc trưng) là mặc định; 0,33 và 0,5 cho cây mạnh hơn, ít ngẫu nhiên hơn |
+
+  Không tinh chỉnh `class_weight` (để mặc định, không trọng số), vì tác dụng của trọng số lớp là câu hỏi riêng của B09. `random_state` (= seed) và `n_jobs = -1` do `RandomForestModel` đặt.
 
 **Còn mở:**
 - Ở B11 (train lại với top-k đặc trưng), dùng lại siêu tham số đã tìm với toàn bộ đặc trưng hay tinh chỉnh lại? TBD — cần duyệt.
-- Không gian random search của RF (B06) và LightGBM (B07): TBD — cần duyệt. Hiện `configs/rf.yaml` và `configs/lgbm.yaml` ghi `search_space: "TBD"` nên công cụ từ chối chạy.
+- Không gian random search của LightGBM (B07): TBD — cần duyệt. Hiện `configs/lgbm.yaml` ghi `search_space: "TBD"` nên công cụ từ chối chạy.
 
 **Lý do:**
 - Cùng ngân sách thì so sánh mới công bằng.
