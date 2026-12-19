@@ -62,8 +62,8 @@ class LogisticRegressionModel(ModelSkeleton):
 
     Pipeline: FunctionTransformer(log1p hoặc ép float64 hữu hạn) → StandardScaler → LogisticRegression.
     Mọi bước tiền xử lý chỉ fit trên X_train; X_val và y_val không được dùng.
-    Tùy chọn ``log1p: bool = True`` bật mặc định và có thể tắt bằng ``log1p: false`` trong config
-    để thử nghiệm trước khi chốt quyết định cho đặc trưng đuôi dài.
+    Tùy chọn ``log1p: bool = True`` bật mặc định, đúng quyết định đã chốt ở D15 (log1p cả 33 cột);
+    tắt bằng ``log1p: false`` trong config khi chạy đối chứng.
     ``random_state`` lấy từ seed của giao thức; các siêu tham số còn lại chuyển thẳng cho
     LogisticRegression. ``save()`` ghi pipeline bằng ``joblib.dump`` ra ``model.joblib``.
     """
