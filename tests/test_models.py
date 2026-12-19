@@ -281,7 +281,7 @@ def test_logreg_works_with_grid_tuning_and_experiment_pipeline(git_project):
         assert set(pred).issubset({0, 1, 2})
 
 
-@pytest.mark.parametrize("name", sorted(EXPECTED_MODELS - {"dtree", "logreg"}))
+@pytest.mark.parametrize("name", sorted(EXPECTED_MODELS - {"dtree", "logreg", "rf"}))
 def test_model_skeletons_are_not_implemented_yet(name, tmp_path):
     model = build_model(name, {"any": 1}, seed=0)
     X = pd.DataFrame({"f": [1.0, 2.0]})
@@ -295,3 +295,43 @@ def test_model_skeletons_are_not_implemented_yet(name, tmp_path):
         model.predict(X)
     with pytest.raises(NotImplementedError):
         model.save(tmp_path)
+
+
+@pytest.mark.parametrize("reserved", ["random_state", "n_jobs"])
+def test_rf_rejects_reserved_params_in_config(reserved):
+    with pytest.raises(ValueError, match=reserved):
+        build_model("rf", {reserved: 1}, seed=0)
+
+
+def test_rf_uses_protocol_seed_and_all_cores():
+    model = build_model("rf", {"n_estimators": 7}, seed=3)
+    assert model._forest.random_state == 3
+    assert model._forest.n_jobs == -1
+    assert model._forest.n_estimators == 7
+
+
+def test_rf_fits_predicts_and_saves(tmp_path):
+    X = pd.DataFrame({"IN_BYTES": np.repeat([10, 500, 9000], 20)})
+    y = np.repeat([0, 1, 2], 20)
+    model = build_model("rf", {"n_estimators": 10}, seed=0)
+    model.fit(X, y, X, y)
+
+    pred = model.predict(X)
+    assert pred.dtype == np.int64
+    np.testing.assert_array_equal(pred, y)
+
+    model.save(tmp_path)
+    forest = joblib.load(tmp_path / "model.joblib")
+    np.testing.assert_array_equal(forest.predict(X), y)
+
+
+def test_rf_is_reproducible_for_same_seed():
+    rng = np.random.default_rng(1)
+    X = pd.DataFrame(rng.random((200, 4)), columns=list("abcd"))
+    y = rng.integers(0, 3, 200)
+    preds = []
+    for _ in range(2):
+        model = build_model("rf", {"n_estimators": 5}, seed=2)
+        model.fit(X, y, X, y)
+        preds.append(model.predict(X))
+    np.testing.assert_array_equal(preds[0], preds[1])

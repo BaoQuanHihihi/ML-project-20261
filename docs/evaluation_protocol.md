@@ -1,6 +1,6 @@
 # Giao thức đánh giá
 
-> **Trạng thái:** đây là bản nháp, chưa khóa, và sẽ khóa ở **Cổng 1**.
+> **Trạng thái:** đã khóa ở **Cổng 1**. Muốn sửa thì theo quy tắc ở §1.
 > Giá trị chính thức nằm trong [`configs/protocol.yaml`](../configs/protocol.yaml). File này giải thích lý do và quy tắc, về các cổng thì xem trong [`progress.md`](progress.md).
 
 ## 1. Mục đích và quy tắc thay đổi
@@ -88,27 +88,17 @@ Quyết định #2 (D10), đã chốt một phần.
 - **Khử trùng lặp (đã chốt):** có, làm **sau** khi bỏ cột và **trước** khi chia. Không khử thì một flow có thể nằm ở cả train lẫn test, làm điểm số cao giả tạo.
 - **Cách chia (đã chốt):** ngẫu nhiên, phân tầng theo nhãn đa lớp (`stratified_random`), seed chia `42`. Mỗi lớp được chia riêng theo tỷ lệ rồi gộp lại, nên ba tập giữ đúng tỷ lệ lớp của dữ liệu sau khử trùng lặp.
   - Không chia theo thời gian được vì CSV không có cột thời gian (đã xác nhận).
-- **Tỷ lệ chia (chốt ở Cổng 1, sau B01):** đề xuất train/val/test = **60/20/20**.
+- **Tỷ lệ chia (đã chốt, D10):** train/val/test = **60/20/20**.
   - Chọn 60/20/20 thay vì 70/10/20 vì macro-F1 bị lớp hiếm chi phối: val nhiều dòng lớp hiếm gấp đôi (trên dữ liệu gốc: khoảng 685 dòng Ransomware thay vì khoảng 342), nên tinh chỉnh và chọn k ổn định hơn.
-  - Các con số này tính trên dữ liệu gốc; cần đếm lại sau khử trùng lặp.
-- **Còn mở:** xử lý các dòng trùng đặc trưng nhưng khác nhãn. Đếm ở EDA, quyết ở Cổng 1.
+  - Sau khử trùng lặp (1.038.096 dòng), val có 112 dòng `ransomware`, 693 `mitm`, 25 `backdoor`; test có 112, 693, 24 (số từng lớp ở `prepare_summary.json`).
+- **Còn mở:** xử lý các dòng trùng đặc trưng nhưng khác nhãn (19.983 dòng, 1,92%). Hiện giữ lại như code; giữ hay bỏ: TBD — cần duyệt (D15).
 
 ## 7. Lấy mẫu
 
-Quyết định #1 (D09), chốt ở Cổng 1 sau B01.
+Quyết định #1 (D09), đã chốt: **không lấy mẫu** (`train_sampling: null`). Train dùng toàn bộ 622.857 dòng sau khử trùng lặp; val và test giữ nguyên.
 
-- **Phương án thay thế:** nếu sau khử trùng lặp chỉ còn khoảng 2,5 triệu dòng (theo kinh nghiệm của thành viên, B01 cần xác nhận) thì **không lấy mẫu** (`train_sampling: null`), với dự phòng quay lại đề xuất dưới đây nếu một lần fit RF lâu hơn 15 phút.
-- **Đề xuất:**
-  - **chỉ lấy mẫu train**, val và test giữ nguyên;
-  - train lấy mẫu phân tầng theo tỷ lệ, tổng khoảng **1.000.000** dòng;
-  - lớp có dưới **50.000** dòng trong train thì giữ toàn bộ.
-- Lý do:
-  - Máy 16 GB RAM, chạy 5 seed kèm tinh chỉnh, không thể train RF/MLP trên khoảng 10 triệu dòng.
-  - Giữ nguyên test thì test có khoảng 685 dòng Ransomware và đúng phân bố thật.
-- Hệ quả:
-  - Lớp hiếm trong train có tỷ lệ cao hơn thực tế. Đây là chủ ý.
-  - Mọi lớp lớn lấy mẫu cùng tỷ lệ, nên lớp chỉ hơi vượt `keep_all_below` có thể còn ít hơn ngưỡng này sau khi lấy mẫu.
-- Số cuối cùng chốt ở Cổng 1, sau khi biết số dòng còn lại sau khử trùng lặp.
+- **Lý do:** sau khử trùng lặp chỉ còn 1.038.096 dòng (từ 16,9 triệu), đủ nhỏ để train trên máy 16 GB RAM. Ở B06, lần fit RF lâu nhất khi tinh chỉnh mất 129 giây.
+- **Dự phòng:** nếu một lần fit RF trên toàn bộ train lâu hơn 15 phút thì đổi thành `{max_rows: 1000000, keep_all_below: 50000}`: chỉ lấy mẫu train, phân tầng theo tỷ lệ, lớp có dưới 50.000 dòng trong train thì giữ toàn bộ; val và test giữ nguyên.
 
 ## 8. Thước đo
 
@@ -120,11 +110,11 @@ Quyết định #1 (D09), chốt ở Cổng 1 sau B01.
 | Thời gian train / infer | Giây, đo theo đồng hồ thực; máy chạy ghi trong `meta.json` |
 
 - **Báo cáo:** trung bình ± độ lệch chuẩn mẫu (ddof = 1) qua các seed. Số seed là quyết định #4 (D12, đã chốt): 5 seed, từ 0 đến 4, cho mọi run. Cách chia tập cố định nên seed chỉ đổi phần ngẫu nhiên của mô hình.
-- **Dòng tham chiếu lớp đa số:** dự đoán mọi mẫu là lớp nhiều nhất của train (sau khi lấy mẫu). Không phải mô hình, chỉ là mức sàn; tự ghi vào `metrics.json` của mọi run.
+- **Dòng tham chiếu lớp đa số:** dự đoán mọi mẫu là lớp nhiều nhất của train (sau khi lấy mẫu, nếu có lấy mẫu). Không phải mô hình, chỉ là mức sàn; tự ghi vào `metrics.json` của mọi run.
 
 ## 9. Quy tắc chống rò rỉ
 
-1. Tiền xử lý riêng của mô hình **chỉ fit trên train** và nằm trong `fit()`. Với LR/MLP: chuẩn hóa (`StandardScaler`). Hai cột `*_SECOND_BYTES` đã bỏ (D15) nên bước `log1p` và cắt phân vị của D13 không còn dùng; có áp `log1p` cho các cột đuôi dài còn lại không: TBD — cần duyệt (D15).
+1. Tiền xử lý riêng của mô hình **chỉ fit trên train** và nằm trong `fit()`. Với LR/MLP: chuẩn hóa (`StandardScaler`). Hai cột `*_SECOND_BYTES` đã bỏ (D15) nên bước `log1p` và cắt phân vị của D13 không còn dùng; trước `StandardScaler` áp `log1p` (float64) cho cả 33 cột (D15, TV1 duyệt; dùng ở B05, B08, B11).
 2. Val dùng để tinh chỉnh, early stopping và chọn k.
 3. Chọn đặc trưng bằng TreeSHAP **chỉ dùng train/val**.
 4. Test **khóa tới Cổng 3**. Mở bằng một commit đặt `test_set_open: true`; mỗi cấu hình cuối chạy test **một lần**, sau đó không sửa thí nghiệm dựa trên kết quả test.
@@ -140,7 +130,7 @@ Quyết định #4 (D12), đã chốt: **cùng ngân sách** cho mọi mô hình
 | Logistic regression | Lưới C ∈ {0,01; 0,1; 1; 10; 100} |
 | Cây quyết định | Độ sâu ∈ {1, 2, 3} |
 
-Công cụ: `python -m src.tune <mô hình>` (B04), chỉ dùng train/val. Không gian random search nằm trong config mô hình (`search_space`); của RF và LightGBM còn TBD — cần duyệt (D12).
+Công cụ: `python -m src.tune <mô hình>` (B04), chỉ dùng train/val. Không gian random search nằm trong config mô hình (`search_space`); của RF đã chốt ở B06 (D12, TV1 duyệt); của LightGBM còn TBD — cần duyệt (D12).
 
 ## 11. Câu hỏi còn mở
 
