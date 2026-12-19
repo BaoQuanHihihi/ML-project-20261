@@ -302,9 +302,9 @@ Dòng tham chiếu lớp đa số: 0,0421. Độ lệch chuẩn bằng 0 vì câ
 - Không gian random search của RF (B06): TBD — cần duyệt. Hiện `configs/rf.yaml` ghi `search_space: "TBD"` nên công cụ từ chối chạy.
 - Không gian random search của LightGBM (B07): đề xuất bên dưới, chờ TV2 duyệt cùng B07.
 
-**Không gian random search của LightGBM (B07, đề xuất, chờ duyệt):** nằm ở `configs/lgbm.yaml`. B07 đã chạy với đề xuất này (run `20261219-0048_lgbm_tune_4d64917`). Nếu nhóm đổi khoảng hoặc tham số cố định thì phải chạy lại cả lượt tinh chỉnh và lượt 5 seed, rồi thay hai dòng B07 trong experiment log.
+**Không gian random search của LightGBM (B07, đề xuất, chờ duyệt):** nằm ở `configs/lgbm.yaml`. B07 đã chạy với đề xuất này (run tinh chỉnh ghi trong experiment log). Nếu nhóm đổi khoảng hoặc tham số cố định thì phải chạy lại cả lượt tinh chỉnh và lượt 5 seed, rồi thay hai dòng B07 trong experiment log.
 
-Cơ sở là kích thước dữ liệu: train có 622.857 dòng × 33 đặc trưng, 10 lớp, nhưng lớp hiếm rất nhỏ (`backdoor` 73 dòng, `ransomware` 335, `mitm` 2.080, `dos` 4.697). Đo trên máy nhóm: một lần fit với `learning_rate` 0,1 mất khoảng 10–30 giây, nên 20 lần thử, kể cả với `learning_rate` nhỏ, vẫn nằm trong khoảng một giờ. Ngân sách 20 lần thử không bị giới hạn bởi thời gian, mà bởi số chiều: chỉ tinh chỉnh 7 tham số ảnh hưởng mạnh.
+Cơ sở là kích thước dữ liệu: train có 622.857 dòng × 33 đặc trưng, 10 lớp, nhưng lớp hiếm rất nhỏ (`backdoor` 73 dòng, `ransomware` 335, `mitm` 2.080, `dos` 4.697). Đo trên máy nhóm: một lần fit với `learning_rate` 0,1 mất khoảng 10–30 giây, nên 20 lần thử, kể cả với `learning_rate` nhỏ, vẫn nằm trong khoảng một giờ. Ngân sách 20 lần thử không bị giới hạn bởi thời gian, mà bởi số chiều: chỉ tinh chỉnh 6 tham số ảnh hưởng mạnh.
 
 Tham số cố định, không tinh chỉnh:
 
@@ -325,9 +325,10 @@ Không gian tìm kiếm:
 | `subsample` | uniform 0,6–1,0 | Lấy mẫu dòng mỗi vòng, chống overfit |
 | `colsample_bytree` | uniform 0,5–1,0 | Lấy mẫu cột mỗi cây. Không xuống dưới 0,5 vì chỉ có 33 cột |
 | `reg_lambda` | log-uniform 0,01–10 | L2 trên giá trị lá. Không cần 0 vì `min_child_weight` đã giữ ổn định. Bỏ `reg_alpha` để bớt một chiều |
-| `class_weight` | {không, `balanced`} | Dữ liệu lệch khoảng 2.300 lần (`Benign` 165.970 so với `backdoor` 73). B03 cho thấy `balanced` đổi hẳn hành vi lớp hiếm (recall tăng, precision rất thấp), nên để tinh chỉnh tự chọn |
 
 Không tinh chỉnh `max_bin` (mặc định 255 đủ cho 33 cột số) và `min_split_gain` (chồng chức năng với `min_child_samples` và `reg_lambda`).
+
+**Không tinh chỉnh `class_weight`:** mô hình gốc B05–B08 không dùng trọng số lớp; trọng số lớp là câu hỏi riêng của B09, để so có và không có trên cùng một mô hình (giống `configs/rf.yaml` của B06 và D14 của MLP). Bản đầu của đề xuất này có `class_weight` ∈ {không, `balanced`}, nên một nửa trong 20 lần thử dành cho `balanced` và ngân sách không còn ngang với RF; đã bỏ và chạy lại B07. Mười lần thử `balanced` của bản đầu chỉ là tham khảo cho B09 (ghi chú ở B09 trong `backlog.md`), không phải kết quả B07.
 
 **Lưu ý khi đọc kết quả:** val được dùng ba lần, để dừng sớm, để chọn bộ tham số và để báo cáo B07, nên macro-F1 val của B07 hơi lạc quan. Con số cuối cùng lấy từ test ở Cổng 3.
 

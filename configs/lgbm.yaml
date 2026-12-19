@@ -18,17 +18,11 @@ params:
   min_child_weight: 1.0
   subsample_freq: 1
   n_jobs: -1
-  # Từ tinh chỉnh runs/lgbm/20261219-0048_lgbm_tune_4d64917 (lần thử #9, macro-F1 val 0,7909, seed 0)
-  learning_rate: 0.1225
-  num_leaves: 215
-  min_child_samples: 10
-  subsample: 0.9506
-  colsample_bytree: 0.5293
-  reg_lambda: 0.1019
-  class_weight: null
 
 # Không gian random search (20 lần thử theo tuning_budget), lý do ở docs/decisions.md D12.
 # Cách viết: xem docstring của src/tune.py.
+# Không tinh chỉnh class_weight: mô hình gốc B05–B08 không dùng trọng số lớp, tác dụng của trọng số lớp
+# là câu hỏi của B09 (giống configs/rf.yaml của B06 và D14 của MLP).
 search_space:
   learning_rate: {log_uniform: [0.02, 0.2]}
   num_leaves: {int_uniform: [15, 255]}
@@ -36,4 +30,3 @@ search_space:
   subsample: {uniform: [0.6, 1.0]}
   colsample_bytree: {uniform: [0.5, 1.0]}
   reg_lambda: {log_uniform: [0.01, 10.0]}
-  class_weight: [null, balanced]
