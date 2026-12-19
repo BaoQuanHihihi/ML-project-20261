@@ -8,4 +8,6 @@ features: all
 # Siêu tham số, chọn bằng tinh chỉnh trên val theo tuning_budget trong protocol.yaml
 # (lưới C, không cần search_space):
 #   python -m src.tune logreg   rồi chép khối params in ra vào đây
-params: "TBD"
+params:
+  C: 10
+  log1p: true   # D15 (TV1 duyệt): log1p cả 33 cột trước StandardScaler
