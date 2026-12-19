@@ -8,8 +8,8 @@
 |---|---|---|---|---|
 | TV1 | Đặng Bảo Quân | 202416319 | Quản lý dự án và điều phối | Viết code nền dùng chung, đọc lại phần của người khác, chốt các cổng quyết định và ghép báo cáo. |
 | TV2 | Nguyễn Hoàng Gia | 202400040 | Phân tích dữ liệu và giải thích mô hình | Khám phá dữ liệu, làm baseline, diễn giải SHAP và chọn top-k đặc trưng. |
-| TV3 | Nguyễn Công Vinh | 202400083 | Mô hình cây | Huấn luyện, tinh chỉnh siêu tham số, so sánh, xử lý mất cân bằng lớp bằng trọng số lớp, theo dõi RAM và thời gian chạy. |
-| TV4 | Phạm Văn Sâm | 202400114 | Deep learning | Phép thử rò rỉ bằng cây nông, xây MLP bằng PyTorch gồm tiền xử lý, kiến trúc, vòng huấn luyện, nhiều seed, phân tích các cặp lớp hay bị nhầm. |
+| TV3 | Nguyễn Công Vinh | 202400083 | LightGBM và deep learning | Huấn luyện và tinh chỉnh LightGBM; xây MLP bằng PyTorch gồm tiền xử lý, kiến trúc, vòng huấn luyện, nhiều seed; xử lý mất cân bằng lớp bằng trọng số lớp, theo dõi RAM và thời gian chạy. |
+| TV4 | Phạm Văn Sâm | 202400114 | Random Forest và phân tích lỗi | Phép thử rò rỉ bằng cây nông; huấn luyện và tinh chỉnh Random Forest; phân tích các cặp lớp hay bị nhầm. |
 
 ## Bài toán
 

@@ -124,7 +124,7 @@ Quyết định #1 (D09), chốt ở Cổng 1 sau B01.
 
 ## 9. Quy tắc chống rò rỉ
 
-1. Tiền xử lý riêng của mô hình **chỉ fit trên train** và nằm trong `fit()`. Với LR/MLP: chuẩn hóa (`StandardScaler`). Hai cột `*_SECOND_BYTES` đã bỏ (D15) nên bước `log1p` và cắt phân vị của D13 không còn dùng; có áp `log1p` cho các cột đuôi dài còn lại không: TBD — cần duyệt (D15).
+1. Tiền xử lý riêng của mô hình **chỉ fit trên train** và nằm trong `fit()`. Với LR/MLP: chuẩn hóa (`StandardScaler`). Hai cột `*_SECOND_BYTES` đã bỏ (D15) nên bước `log1p` và cắt phân vị của D13 không còn dùng; trước `StandardScaler` áp `log1p` (float64) cho cả 33 cột (D15, TV1 duyệt; dùng ở B05, B08, B11).
 2. Val dùng để tinh chỉnh, early stopping và chọn k.
 3. Chọn đặc trưng bằng TreeSHAP **chỉ dùng train/val**.
 4. Test **khóa tới Cổng 3**. Mở bằng một commit đặt `test_set_open: true`; mỗi cấu hình cuối chạy test **một lần**, sau đó không sửa thí nghiệm dựa trên kết quả test.

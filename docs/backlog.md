@@ -21,7 +21,7 @@ Khi thiếu thời gian, bỏ Could trước rồi mới tới Should; Must khô
 | B02 | Chạy `prepare` với giao thức tạm, ghi checksum, đưa file parquet lên Drive chung. Đã chạy lại theo D11 và D15 (bỏ 11 cột, sửa giá trị lỗi của nProbe); file mới đã đưa lên Drive | TV1 | TV2 | Must | trước Cổng 1 | Xong |
 | B03 | **Phép thử rò rỉ:** đo macro-F1 và recall từng lớp trên val với cây quyết định độ sâu 1–3 (thường và cân bằng trọng số lớp), đọc luật cây, so sánh khi bỏ cặp TTL; chẩn đoán từng cột, dấu vân tay lớp hiếm và dấu vết sửa dữ liệu (`src/leakage.py`). Đã chạy lại trên B02 mới; kết quả ở D11 | TV4 | TV2 | Must | trước Cổng 1 | Xong |
 | B04 | Công cụ tinh chỉnh dùng chung cho B05–B08: chạy N bộ siêu tham số với một seed, chỉ đánh giá trên val, ghi lại từng lần thử và in bộ tốt nhất để chép vào config. Ngân sách theo `tuning_budget` (D12). Đã làm: `python -m src.tune` | TV1 | Cả nhóm | Must | trước Cổng 1 | Chờ đọc lại |
-| B05 | Logistic regression trên toàn bộ đặc trưng đạt macro-F1 bao nhiêu (mức sàn của mô hình tuyến tính)? | TV2 | TV4 | Must | sau Cổng 1 | Chờ đọc lại |
+| B05 | Logistic regression trên toàn bộ đặc trưng đạt macro-F1 bao nhiêu (mức sàn của mô hình tuyến tính)? Đã làm: val macro-F1 0,5128 ± 0,0000 | TV2 | TV4 | Must | sau Cổng 1 | Chờ đọc lại |
 | B06 | Random Forest trên toàn bộ đặc trưng: macro-F1, recall lớp hiếm, thời gian? Đã làm: val macro-F1 0,7708 ± 0,0020 | TV4 | TV1 | Must | sau Cổng 1 | Chờ đọc lại |
 | B07 | LightGBM trên toàn bộ đặc trưng: macro-F1, recall lớp hiếm, thời gian? | TV3 | TV2 | Must | sau Cổng 1 | Chưa làm |
 | B08 | MLP (PyTorch) trên toàn bộ đặc trưng: macro-F1, recall lớp hiếm, thời gian? Phạm vi: MLP cơ bản ([D14](decisions.md#d14--phạm-vi-mlp-dừng-ở-mlp-cơ-bản)) | TV3 | TV1 | Must | trước Cổng 2 | Chưa làm |
