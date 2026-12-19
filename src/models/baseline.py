@@ -12,6 +12,9 @@ from typing import Any, Mapping
 import joblib
 import numpy as np
 import pandas as pd
+from sklearn.linear_model import LogisticRegression
+from sklearn.pipeline import Pipeline
+from sklearn.preprocessing import FunctionTransformer, StandardScaler
 from sklearn.tree import DecisionTreeClassifier, export_text
 
 from src.models.base import ModelSkeleton
@@ -21,17 +24,91 @@ TREE_RULES_FILE = "tree_rules.txt"
 TREE_SUMMARY_FILE = "tree_summary.json"
 
 
-class LogisticRegressionModel(ModelSkeleton):
-    """Logistic regression đa lớp.
+def _to_finite_float64(X: pd.DataFrame | np.ndarray) -> np.ndarray:
+    """Chuyển đầu vào sang mảng float64 và từ chối mọi giá trị NaN hoặc vô cực."""
+    arr = np.asarray(X, dtype=np.float64)
+    if not np.isfinite(arr).all():
+        raise ValueError("logreg: dữ liệu đầu vào chứa giá trị NaN hoặc vô cực (Inf/-Inf).")
+    return arr
 
-    Cần cài đặt:
-    - Pipeline(StandardScaler → LogisticRegression), mọi bước chỉ fit trên X_train. Hai cột *_SECOND_BYTES
-      đã bỏ ở prepare (D15); có log1p cho các cột đuôi dài còn lại không: TBD — cần duyệt (D15).
-    - random_state = seed; siêu tham số từ configs/logreg.yaml.
-    - save(): joblib.dump(pipeline, out_dir / "model.joblib").
+
+def _log1p_nonnegative(X: pd.DataFrame | np.ndarray) -> np.ndarray:
+    """Ép float64 hữu hạn, kiểm tra không âm rồi áp dụng log1p."""
+    arr = _to_finite_float64(X)
+    if not (arr >= 0).all():
+        raise ValueError("logreg: không thể áp dụng log1p cho giá trị âm.")
+    return np.log1p(arr)
+
+
+def _restore_frame(X: pd.DataFrame | np.ndarray, arr: np.ndarray) -> pd.DataFrame | np.ndarray:
+    """Giữ lại tên cột và index của DataFrame để StandardScaler kiểm tra khớp tên/thứ tự cột."""
+    if isinstance(X, pd.DataFrame):
+        return pd.DataFrame(arr, columns=X.columns, index=X.index, copy=False)
+    return arr
+
+
+def _frame_finite_float64(X: pd.DataFrame | np.ndarray) -> pd.DataFrame | np.ndarray:
+    """Ép float64 hữu hạn và giữ nguyên metadata DataFrame nếu đầu vào là DataFrame."""
+    return _restore_frame(X, _to_finite_float64(X))
+
+
+def _frame_log1p_nonnegative(X: pd.DataFrame | np.ndarray) -> pd.DataFrame | np.ndarray:
+    """Áp dụng log1p cho dữ liệu không âm và giữ nguyên metadata DataFrame nếu đầu vào là DataFrame."""
+    return _restore_frame(X, _log1p_nonnegative(X))
+
+
+class LogisticRegressionModel(ModelSkeleton):
+    """Logistic regression đa lớp với pipeline tiền xử lý gắn trong fit().
+
+    Pipeline: FunctionTransformer(log1p hoặc ép float64 hữu hạn) → StandardScaler → LogisticRegression.
+    Mọi bước tiền xử lý chỉ fit trên X_train; X_val và y_val không được dùng.
+    Tùy chọn ``log1p: bool = True`` bật mặc định, đúng quyết định đã chốt ở D15 (log1p cả 33 cột);
+    tắt bằng ``log1p: false`` trong config khi chạy đối chứng.
+    ``random_state`` lấy từ seed của giao thức; các siêu tham số còn lại chuyển thẳng cho
+    LogisticRegression. ``save()`` ghi pipeline bằng ``joblib.dump`` ra ``model.joblib``.
     """
 
     backlog_item = "B05"
+
+    def __init__(self, params: Mapping[str, Any], seed: int) -> None:
+        if "random_state" in params:
+            raise ValueError("logreg: random_state lấy từ seed của giao thức, không đặt trong config.")
+        sklearn_params = dict(params)
+        use_log1p = sklearn_params.pop("log1p", True)
+        if type(use_log1p) is not bool:
+            raise ValueError("logreg: log1p phải là kiểu bool (true/false).")
+        if "max_iter" in sklearn_params:
+            max_iter = sklearn_params["max_iter"]
+            if type(max_iter) is not int or max_iter < 1:
+                raise ValueError("logreg: max_iter phải là số nguyên dương (>= 1).")
+        super().__init__(params, seed)
+        try:
+            clf = LogisticRegression(**sklearn_params, random_state=self.seed)
+        except TypeError as error:
+            raise ValueError(f"logreg: tham số không hợp lệ cho LogisticRegression: {error}") from error
+        # scikit-learn==1.9.1 chỉ kiểm tra tham số khi fit(), nên gọi sớm ở đây để báo lỗi ngay khi dựng mô hình;
+        # vẫn cần kiểm tra max_iter ở trên vì _validate_params() chấp nhận max_iter=0 và max_iter=True.
+        clf._validate_params()
+        transform = _frame_log1p_nonnegative if use_log1p else _frame_finite_float64
+        self._pipeline = Pipeline(
+            [
+                ("transform", FunctionTransformer(transform, validate=False)),
+                ("scaler", StandardScaler()),
+                ("clf", clf),
+            ]
+        )
+
+    def fit(
+        self, X_train: pd.DataFrame, y_train: np.ndarray, X_val: pd.DataFrame, y_val: np.ndarray
+    ) -> None:
+        self._pipeline.fit(X_train, y_train)
+
+    def predict(self, X: pd.DataFrame) -> np.ndarray:
+        return self._pipeline.predict(X).astype(np.int64)
+
+    def save(self, out_dir: Path) -> None:
+        """Ghi toàn bộ pipeline (biến đổi, chuẩn hóa, phân lớp) vào model.joblib."""
+        joblib.dump(self._pipeline, out_dir / "model.joblib")
 
 
 class DecisionTreeModel(ModelSkeleton):
