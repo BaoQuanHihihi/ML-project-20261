@@ -59,7 +59,7 @@ Lệnh từ chối chạy khi code còn thay đổi chưa commit hoặc khi chec
 Đã qua Cổng 1: giao thức đánh giá đã khóa (B01–B04 xong). Đang chạy các mô hình trên toàn bộ đặc trưng, đánh giá trên val:
 
 - Logistic regression (B05): xong, val macro-F1 0,5128 ± 0,0000.
-- Random Forest (B06): chờ đọc lại, val macro-F1 0,7708 ± 0,0020.
+- Random Forest (B06): xong, val macro-F1 0,7708 ± 0,0020.
 - LightGBM (B07), MLP (B08): chưa merge vào `main`.
 
 Tiến độ chi tiết: [`docs/progress.md`](docs/progress.md). Giá trị nào trong `configs/` còn ghi `TBD` thì script từ chối chạy.
