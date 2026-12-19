@@ -15,7 +15,7 @@ Trạng thái của từng mục nằm ở cột *Trạng thái* trong [`backlog
 
 | Mốc | Mục backlog cần xong | Trạng thái |
 |---|---|---|
-| Cổng 1 — Khóa giao thức | B01–B03 | Chưa tới |
+| Cổng 1 — Khóa giao thức | B01–B03 | Đã qua (trước B05, B06) |
 | Cổng 2 — Phạm vi deep learning | B05–B08 | Chưa tới |
 | Cổng 3 — Mở tập test | B09–B14 (B15 làm tại cổng) | Chưa tới |
 | Xong báo cáo | B15 | Chưa tới |
@@ -68,8 +68,10 @@ Mỗi mục backlog một dòng. Cột *Người làm* và *Người đọc lạ
 | B02 (lần 2) | `feat/b02-data-repair` | #5 | TV1 | TV2 | Sửa lỗi nProbe (D15), bỏ 11 cột: 1.038.096 dòng, 33 đặc trưng |
 | B03 (lần 1) | `feat/b03-leakage-check` | #4 (đóng, không merge) | TV4 | — | Cây sâu 3 đạt 0,2820 trên B02 lần 1; không dùng 3 cột nghi vấn |
 | B03 (lần 2) | `feat/b03-leakage-check` | #6 | TV4 | TV2 | Chạy lại trên B02 lần 2: cây sâu 3 đạt 0,2989; không thấy rò rỉ nhãn |
-| B04 | `feat/b04-tuning` | — | TV1 | Cả nhóm (chưa đọc) | Công cụ `python -m src.tune`: lưới hoặc random search trên val, một seed |
-| B05–B15 | — | — | — | — | Chưa có commit nào |
+| B04 | `feat/b04-tuning` | — | TV1 | Cả nhóm | Công cụ `python -m src.tune`: lưới hoặc random search trên val, một seed |
+| B05 | `feat/b05-logreg` | #13 | TV2 (code), TV1 (chạy) | TV4 (không có review trên PR #13; TV4 xác nhận đã đọc) | LR, C = 10, `log1p` cả 33 cột: val macro-F1 0,5128 ± 0,0000 |
+| B06 | `feat/b06-random-forest` | #12 | TV4 | TV1 | RF tinh chỉnh 20 lần thử; 5 seed đạt val macro-F1 0,7708 ± 0,0020 |
+| B07–B15 | — | — | — | — | Chưa có trên `main` |
 
 ## Nhật ký từng bước
 
@@ -94,9 +96,43 @@ Ghi lại **những gì đã làm** ở từng mục backlog, để người kh�
 - …
 -->
 
-### B05–B15 — Chưa bắt đầu
+### B06 — Random Forest trên toàn bộ đặc trưng
 
-Chưa có commit hay nhánh nào cho các mục này.
+**Nhánh / PR:** `feat/b06-random-forest` · #12 · commit `6b50303`, `ae178fc`, `52b2ba2`, `cc4f38e`
+**Người làm:** TV4 · **Người đọc lại:** TV1
+
+**Đã làm:**
+- Cài đặt `RandomForestModel` (`src/models/rf.py`): `RandomForestClassifier(random_state = seed, n_jobs = -1)`, các tham số khác trong config chuyển thẳng cho sklearn; từ chối `random_state`, `n_jobs` trong config; không chuẩn hóa, không dùng `X_val`; lưu `model.joblib` (compress=3). Thêm test trong `tests/test_models.py`.
+- Đề xuất không gian random search của RF; TV1 duyệt, ghi vào D12 (`n_estimators`, `max_depth`, `min_samples_leaf`, `max_features`; không tinh chỉnh `class_weight` để dành cho B09).
+- Tinh chỉnh bằng `python -m src.tune rf` (20 lần thử, seed 0), chép bộ tốt nhất vào `configs/rf.yaml`, chạy `python -m src.experiment rf` với 5 seed.
+- Hai commit đã đổi message sau khi chạy (code giữ nguyên): `2d7b9cd` → `100b9da` (run tinh chỉnh) và `451bd6b` → `7a6b1dc` (run 5 seed). Sau đó nhánh rebase lên `main` (sau PR #13 của B05), hai commit này thành `ae178fc` và `cc4f38e`; code RF không đổi.
+
+**Kết quả:** val macro-F1 **0,7708 ± 0,0020** với `n_estimators=100, max_depth=24, min_samples_leaf=2, max_features=0.33`; lớp đa số 0,042. Recall lớp hiếm: `backdoor` 71,2%, `mitm` 71,0%, `ransomware` 81,4%. Train 46 giây, infer dưới 1 giây; không cần lấy mẫu train (D09). Chi tiết: run `20261219-0049_rf_tune_2d7b9cd` và `20261219-1111_rf_451bd6b` trong [`experiment_log.md`](experiment_log.md).
+
+**Còn mở / chuyển cho mục sau:**
+- B13: `dos` chỉ đạt recall 38,1%, bị nhầm chủ yếu sang `xss` (31,2%) và `injection` (12,4%); `scanning` 52,7%, bị nhầm sang `Benign` (41,7%).
+- B09: thử `class_weight` cho RF, xem recall `dos`, `backdoor`, `mitm`, `ransomware` có tăng không.
+- B11: dùng lại bộ params này hay tinh chỉnh lại khi train với top-k đặc trưng (D12, còn mở).
+
+### B07–B15 — Chưa có trên `main`
+
+Các mục này chưa merge vào `main`; mục nào đang làm trên nhánh riêng sẽ được ghi khi merge.
+
+### B05 — Logistic regression (mức sàn tuyến tính)
+
+**Nhánh / PR:** `feat/b05-logreg` · #13 · commit `a49a68b`, `decc12f`, `d3e59c9`, `fa0b2cd`, `9c1a67a`, `bb78c1a`
+**Người làm:** TV2 (code), TV1 (chạy) · **Người đọc lại:** TV4 (PR #13 merge không có review trên GitHub; TV4 xác nhận đã đọc, B05 chuyển sang *Xong*)
+
+**Đã làm:**
+- Cài đặt `LogisticRegressionModel` (`src/models/baseline.py`): `log1p` (bật/tắt bằng tham số `log1p`) → `StandardScaler` (chỉ fit trên train) → `LogisticRegression`; không dùng `class_weight`. Thêm test trong `tests/test_models.py`.
+- Chốt `log1p` (float64) cho cả 33 cột trước `StandardScaler`, dùng chung cho B05, B08, B11 (D15, TV1 duyệt, TV4 đồng ý).
+- Tinh chỉnh bằng `python -m src.tune logreg` (lưới C ∈ {0,01; 0,1; 1; 10; 100}, seed 0), chọn C = 10, chạy `python -m src.experiment logreg` với 5 seed.
+- **Chạy lại:** bản đầu dùng `max_iter` = 100 nên lbfgs chưa hội tụ (val macro-F1 0,4746). Tăng `max_iter` lên 1000, tinh chỉnh lại (C tốt nhất vẫn là 10) và chạy lại 5 seed. Hai run cũ được đánh dấu "đã thay thế" trong `experiment_log.md`.
+
+**Kết quả:** val macro-F1 **0,5128 ± 0,0000** (lớp đa số 0,0421). Độ lệch chuẩn bằng 0 vì lbfgs tất định, seed không đổi kết quả. Lớp yếu nhất: `dos` 11,6%, `backdoor` 12,0% (3/25), `scanning` 16,6%; phần lớn bị đoán thành `Benign`. Train 16,8 giây, infer 0,04 giây. Chi tiết: run `20261220-0040_logreg_tune_fa0b2cd` và `20261220-0042_logreg_9c1a67a` trong [`experiment_log.md`](experiment_log.md).
+
+**Còn mở / chuyển cho mục sau:**
+- D15: chưa có đối chứng có/không `log1p` trên val; nếu B08 cho kết quả ngược lại thì báo nhóm để đổi.
 
 ### B04 — Công cụ tinh chỉnh dùng chung
 
@@ -115,7 +151,7 @@ Chưa có commit hay nhánh nào cho các mục này.
 - Cập nhật `workflow.md` (mục tinh chỉnh), README, D12, `evaluation_protocol.md` §10.
 
 **Còn mở / chuyển cho mục sau:**
-- Không gian random search của RF và LightGBM: TBD — cần duyệt, phải chốt trước B06 và B07.
+- Không gian random search của RF: đã chốt ở B06 (D12, TV1 duyệt). Của LightGBM: đã có đề xuất trên nhánh B07, chờ TV2 duyệt cùng B07 (D12).
 - Tên tham số trong `search_space` của `configs/mlp.yaml` phải khớp `MLPModel` ở B08; B08 đổi tên thì sửa config theo.
 - D12: B11 dùng lại hay tinh chỉnh lại siêu tham số: TBD — cần duyệt.
 
@@ -164,7 +200,7 @@ Chưa có commit hay nhánh nào cho các mục này.
 
 **Còn mở:**
 - TV2 đã đọc lại lần 2; B02 chuyển sang *Xong*.
-- D15 còn hai câu hỏi: LR và MLP có áp `log1p` cho các cột đuôi dài không (B05, B08); giữ hay bỏ 1,92% dòng trùng khác nhãn.
+- D15: câu hỏi `log1p` cho LR/MLP đã chốt ở B05 (áp cho cả 33 cột). Còn mở: giữ hay bỏ 1,92% dòng trùng khác nhãn.
 
 ### B01 — EDA để chốt giao thức
 

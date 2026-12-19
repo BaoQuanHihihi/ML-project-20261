@@ -296,10 +296,19 @@ Dòng tham chiếu lớp đa số: 0,0421. Độ lệch chuẩn bằng 0 vì câ
   - Cây quyết định: độ sâu ∈ {1, 2, 3}.
 
 - Công cụ tinh chỉnh: `python -m src.tune <mô hình>` (B04). Lưới nằm trong `tuning_budget`; không gian random search nằm ở trường `search_space` của config mô hình.
+- **Không gian random search của RF (B06). Đã chốt (TV1 duyệt):**
+
+  | Tham số | Giá trị | Lý do |
+  |---|---|---|
+  | `n_estimators` | 100, 200, 300 | Quá 300 cây macro-F1 thường không tăng thêm, chỉ tốn thời gian và RAM |
+  | `max_depth` | 16, 24, 32, không giới hạn | Giới hạn độ sâu để kiểm soát RAM và kích thước `model.joblib`; vẫn giữ lựa chọn mặc định của sklearn |
+  | `min_samples_leaf` | 1, 2, 5, 10 | Chống học thuộc nhiễu (1,92% dòng trùng đặc trưng nhưng khác nhãn, D15) và thu nhỏ cây |
+  | `max_features` | `sqrt`, 0,33, 0,5 | `sqrt` (≈ 6 trên 33 đặc trưng) là mặc định; 0,33 và 0,5 cho cây mạnh hơn, ít ngẫu nhiên hơn |
+
+  Không tinh chỉnh `class_weight` (để mặc định, không trọng số), vì tác dụng của trọng số lớp là câu hỏi riêng của B09. `random_state` (= seed) và `n_jobs = -1` do `RandomForestModel` đặt.
 
 **Còn mở:**
 - Ở B11 (train lại với top-k đặc trưng), dùng lại siêu tham số đã tìm với toàn bộ đặc trưng hay tinh chỉnh lại? TBD — cần duyệt.
-- Không gian random search của RF (B06): TBD — cần duyệt. Hiện `configs/rf.yaml` ghi `search_space: "TBD"` nên công cụ từ chối chạy.
 - Không gian random search của LightGBM (B07): đề xuất bên dưới, chờ TV2 duyệt cùng B07.
 
 **Không gian random search của LightGBM (B07, đề xuất, chờ duyệt):** nằm ở `configs/lgbm.yaml`. B07 đã chạy với đề xuất này (run tinh chỉnh ghi trong experiment log). Nếu nhóm đổi khoảng hoặc tham số cố định thì phải chạy lại cả lượt tinh chỉnh và lượt 5 seed, rồi thay hai dòng B07 trong experiment log.
@@ -361,7 +370,7 @@ Không tinh chỉnh `max_bin` (mặc định 255 đủ cho 33 cột số) và `m
 
 | Thành phần | Nội dung |
 |---|---|
-| Tiền xử lý | Chuẩn hóa (`StandardScaler`), chỉ fit trên train. Hai cột `*_SECOND_BYTES` đã bỏ (D15) nên bước xử lý riêng của D13 không còn dùng. Có áp `log1p` cho các cột đuôi dài còn lại không: TBD — cần duyệt (D15) |
+| Tiền xử lý | Chuẩn hóa (`StandardScaler`), chỉ fit trên train. Hai cột `*_SECOND_BYTES` đã bỏ (D15) nên bước xử lý riêng của D13 không còn dùng. Trước `StandardScaler`, áp `log1p` (float64) cho cả 33 cột (TV1 duyệt, xem mục "Còn mở" của D15) |
 | Kiến trúc | Mạng truyền thẳng (feed-forward) vài lớp ẩn, ReLU, dropout |
 | Loss | Cross-entropy; thêm trọng số lớp chỉ khi B09 cho thấy có lợi, giống các mô hình cây |
 | Tối ưu | Adam, learning rate cố định |
@@ -435,7 +444,7 @@ Không gian tìm kiếm cho 20 lần thử (đã chốt):
 - Kết quả trên dữ liệu đã sửa không so sánh trực tiếp được với các bài báo dùng NF-ToN-IoT-v2 gốc; ghi rõ trong báo cáo.
 
 **Còn mở:**
-- LR và MLP có áp `log1p` cho các cột đuôi dài còn lại (bytes, throughput, thời lượng) trước `StandardScaler` không? TBD — cần duyệt (B05, B08).
+- LR và MLP có áp `log1p` cho các cột đuôi dài còn lại (bytes, throughput, thời lượng) trước `StandardScaler` không? **Đã chốt (TV1 duyệt, TV4 đồng ý):** áp `log1p` (float64) cho cả 33 cột trước `StandardScaler` (scaler chỉ fit trên train), dùng chung cho B05, B08, B11; không dùng `class_weight` (như B06–B07; trọng số lớp thuộc B09). Bằng chứng trên train: 24/33 cột có skew > 10 (tối đa 473); mọi cột ≥ 0 nên `log1p` an toàn; 9 cột còn lại sau `log1p` có skew trong −2,5..+1,1, tức không bị méo thêm. Nếu đối chứng có/không `log1p` trên val hoặc B08 cho kết quả ngược lại thì báo nhóm để đổi.
 - 1,92% dòng trùng đặc trưng nhưng khác nhãn: giữ (như code hiện tại) hay bỏ (D13)? TBD — cần duyệt.
 
 ---
