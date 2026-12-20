@@ -281,7 +281,7 @@ def test_logreg_works_with_grid_tuning_and_experiment_pipeline(git_project):
         assert set(pred).issubset({0, 1, 2})
 
 
-@pytest.mark.parametrize("name", sorted(EXPECTED_MODELS - {"dtree", "logreg", "rf"}))
+@pytest.mark.parametrize("name", sorted(EXPECTED_MODELS - {"dtree", "logreg", "mlp", "rf"}))
 def test_model_skeletons_are_not_implemented_yet(name, tmp_path):
     model = build_model(name, {"any": 1}, seed=0)
     X = pd.DataFrame({"f": [1.0, 2.0]})
@@ -335,3 +335,142 @@ def test_rf_is_reproducible_for_same_seed():
         model.fit(X, y, X, y)
         preds.append(model.predict(X))
     np.testing.assert_array_equal(preds[0], preds[1])
+
+
+# ---------- MLP (B08) ----------
+
+
+def _mlp_data(n=600, seed=0):
+    rng = np.random.default_rng(seed)
+    X = pd.DataFrame(
+        {
+            "bytes": rng.lognormal(6, 3, size=n),  # đuôi dài như IN_BYTES
+            "pkts": rng.integers(1, 100, size=n),
+            "noise": rng.uniform(0, 1, size=n),
+        }
+    )
+    y = np.where(np.log1p(X["bytes"]) > 8, 2, np.where(X["pkts"] > 50, 1, 0)).astype(np.int64)
+    return X, y
+
+
+MLP_SMALL = {"hidden_layers": 2, "hidden_width": 32, "learning_rate": 0.01, "batch_size": 64, "max_epochs": 30}
+
+
+def test_mlp_fits_predicts_and_saves_model_scaler_and_summary(tmp_path):
+    import torch
+
+    from src.models.mlp import build_network
+
+    X, y = _mlp_data()
+    model = build_model("mlp", MLP_SMALL, seed=1)
+    model.fit(X, y, X, y)
+    pred = model.predict(X)
+    assert pred.dtype == np.int64
+    assert (pred == y).mean() > 0.9
+    assert 1 <= model.epochs_trained <= 30
+    assert 1 <= model.trial_info["best_epoch"] <= model.epochs_trained
+
+    model.save(tmp_path)
+    preprocess = joblib.load(tmp_path / "scaler.joblib")
+    summary = json.loads((tmp_path / "training_summary.json").read_text(encoding="utf-8"))
+    assert summary["log1p"] is True
+    assert summary["epochs_trained"] == model.epochs_trained
+    assert len(summary["history"]) == model.epochs_trained
+    arch = summary["architecture"]
+    network = build_network(arch["n_features"], arch["n_classes"], arch["hidden_layers"], arch["hidden_width"], arch["dropout"])
+    network.load_state_dict(torch.load(tmp_path / "model.pt"))
+    network.eval()
+    with torch.no_grad():
+        logits = network(torch.as_tensor(preprocess.transform(X), dtype=torch.float32))
+    np.testing.assert_array_equal(logits.argmax(dim=1).numpy(), pred)
+
+
+def test_mlp_keeps_best_epoch_weights_and_stops_after_patience():
+    X, y = _mlp_data()
+    model = build_model("mlp", {**MLP_SMALL, "patience": 2, "max_epochs": 40}, seed=0)
+    model.fit(X, y, X, y)
+    history = model._history
+    best = max(range(len(history)), key=lambda i: (history[i]["val_macro_f1"], -i))
+    assert model.trial_info["best_epoch"] == best + 1
+    if model.epochs_trained < 40:
+        assert model.epochs_trained - model.trial_info["best_epoch"] == 2
+    from sklearn.metrics import f1_score
+
+    score = f1_score(y, model.predict(X), labels=[0, 1, 2], average="macro", zero_division=0)
+    assert score == pytest.approx(model.trial_info["val_macro_f1_best_epoch"])
+
+
+def test_mlp_is_reproducible_for_a_seed():
+    X, y = _mlp_data()
+    params = {**MLP_SMALL, "dropout": 0.3, "max_epochs": 5}
+    runs = []
+    for _ in range(2):
+        model = build_model("mlp", params, seed=4)
+        model.fit(X, y, X, y)
+        runs.append((model.predict(X), [h["train_loss"] for h in model._history]))
+    np.testing.assert_array_equal(runs[0][0], runs[1][0])
+    assert runs[0][1] == runs[1][1]
+
+
+@pytest.mark.parametrize("use_log1p", [True, False])
+def test_mlp_preprocessing_matches_logreg_and_fits_on_train_only(use_log1p):
+    from sklearn.preprocessing import StandardScaler
+
+    X_train, y_train = _mlp_data(seed=0)
+    X_val, y_val = _mlp_data(seed=1)
+    model = build_model("mlp", {**MLP_SMALL, "max_epochs": 1, "log1p": use_log1p}, seed=0)
+    model.fit(X_train, y_train, X_val, y_val)
+    raw = X_train.to_numpy(dtype=np.float64)
+    expected = StandardScaler().fit(np.log1p(raw) if use_log1p else raw)
+    scaler = model._preprocess.named_steps["scaler"]
+    np.testing.assert_allclose(scaler.mean_, expected.mean_)
+    np.testing.assert_allclose(scaler.scale_, expected.scale_)
+
+
+def test_mlp_rejects_negative_values_with_log1p():
+    X, y = _mlp_data()
+    X.loc[0, "pkts"] = -1
+    model = build_model("mlp", {**MLP_SMALL, "max_epochs": 1}, seed=0)
+    with pytest.raises(ValueError, match="giá trị âm"):
+        model.fit(X, y, X, y)
+
+
+@pytest.mark.parametrize(
+    "params, message",
+    [
+        ({"hidden_layer": 2}, "không hợp lệ"),
+        ({"class_weight": "balanced"}, "không hợp lệ"),
+        ({"hidden_layers": 0}, "hidden_layers"),
+        ({"hidden_width": 2.5}, "hidden_width"),
+        ({"dropout": 1.0}, "dropout"),
+        ({"dropout": -0.1}, "dropout"),
+        ({"learning_rate": 0}, "learning_rate"),
+        ({"batch_size": True}, "batch_size"),
+        ({"weight_decay": -1e-5}, "weight_decay"),
+        ({"max_epochs": 0}, "max_epochs"),
+        ({"patience": "5"}, "patience"),
+        ({"log1p": 1}, "log1p"),
+    ],
+)
+def test_mlp_rejects_invalid_params(params, message):
+    with pytest.raises(ValueError, match=message):
+        build_model("mlp", params, seed=0)
+
+
+def test_mlp_param_names_match_config_search_space():
+    import yaml
+
+    from src.models.mlp import DEFAULTS
+
+    from src.protocol import PROJECT_ROOT
+
+    config = yaml.safe_load((PROJECT_ROOT / "configs" / "mlp.yaml").read_text(encoding="utf-8"))
+    assert set(config["search_space"]) <= set(DEFAULTS)
+    assert set(config["params"]) <= set(DEFAULTS)
+
+
+def test_baseline_keeps_old_log1p_names_for_saved_b05_pipelines():
+    from src.models import baseline, preprocessing
+
+    assert baseline._frame_log1p_nonnegative is preprocessing.frame_log1p_nonnegative
+    assert baseline._frame_finite_float64 is preprocessing.frame_finite_float64
