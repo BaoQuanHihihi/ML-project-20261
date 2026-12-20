@@ -393,6 +393,8 @@ Không gian tìm kiếm cho 20 lần thử (đã chốt):
 - MLP dùng để kiểm chứng giả thuyết "ưu thế trên dữ liệu bảng đến từ cấu trúc cây" (D01). Câu hỏi này cần MLP được tinh chỉnh **cùng ngân sách** với mô hình cây; các kỹ thuật thêm chỉ dành cho MLP sẽ làm so sánh không còn công bằng.
 - Giữ thời gian cho các mục Must (B10, B11, B15) và tránh R2.
 
+**Xác nhận ở Cổng 2 (2026-12-20, TV1):** giữ nguyên. MLP cơ bản đạt val macro-F1 0,7406 ± 0,0085, thấp hơn LightGBM (0,7879) và RF (0,7708), nên câu hỏi của D01 đã có câu trả lời mà không cần đầu tư thêm. Chi tiết: mục Cổng 2 trong [`progress.md`](progress.md#nhật-ký-từng-bước).
+
 ---
 
 ## D15 — Sửa dữ liệu lỗi của nProbe trong `prepare`, bỏ cột rác và cột trùng
