@@ -130,7 +130,7 @@ Quyết định #4 (D12), đã chốt: **cùng ngân sách** cho mọi mô hình
 | Logistic regression | Lưới C ∈ {0,01; 0,1; 1; 10; 100} |
 | Cây quyết định | Độ sâu ∈ {1, 2, 3} |
 
-Công cụ: `python -m src.tune <mô hình>` (B04), chỉ dùng train/val. Không gian random search nằm trong config mô hình (`search_space`); của RF đã chốt ở B06 (D12, TV1 duyệt); của LightGBM đã có đề xuất, chờ duyệt cùng B07 (D12).
+Công cụ: `python -m src.tune <mô hình>` (B04), chỉ dùng train/val. Không gian random search nằm trong config mô hình (`search_space`); của RF đã chốt ở B06 (D12, TV1 duyệt); của LightGBM đã chốt ở B07 (D12, TV2 duyệt).
 
 ## 11. Câu hỏi còn mở
 

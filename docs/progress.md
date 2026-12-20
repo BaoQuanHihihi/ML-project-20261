@@ -71,7 +71,8 @@ Mỗi mục backlog một dòng. Cột *Người làm* và *Người đọc lạ
 | B04 | `feat/b04-tuning` | — | TV1 | Cả nhóm | Công cụ `python -m src.tune`: lưới hoặc random search trên val, một seed |
 | B05 | `feat/b05-logreg` | #13 | TV2 (code), TV1 (chạy) | TV4 (không có review trên PR #13; TV4 xác nhận đã đọc) | LR, C = 10, `log1p` cả 33 cột: val macro-F1 0,5128 ± 0,0000 |
 | B06 | `feat/b06-random-forest` | #12 | TV4 | TV1 | RF tinh chỉnh 20 lần thử; 5 seed đạt val macro-F1 0,7708 ± 0,0020 |
-| B07–B15 | — | — | — | — | Chưa có trên `main` |
+| B07 | `feat/b07-lgbm` | #14 | TV3 | TV2 (chưa có review trên PR #14; TV2 xác nhận đã đọc) | LightGBM tinh chỉnh 20 lần thử, không trọng số lớp; 5 seed đạt val macro-F1 0,7879 ± 0,0021 |
+| B08–B15 | — | — | — | — | Chưa có trên `main` |
 
 ## Nhật ký từng bước
 
@@ -96,6 +97,24 @@ Ghi lại **những gì đã làm** ở từng mục backlog, để người kh�
 - …
 -->
 
+### B07 — LightGBM trên toàn bộ đặc trưng
+
+**Nhánh / PR:** `feat/b07-lgbm` · #14 · commit `61e80e9`, `4d64917`, `ba49548`, `e61463c`, `1b79146`
+**Người làm:** TV3 · **Người đọc lại:** TV2 (chưa có review trên PR #14; TV2 xác nhận đã đọc)
+
+**Đã làm:**
+- Cài đặt `LightGBMModel` (`src/models/lgbm.py`): LightGBM đa lớp, dừng sớm theo macro-F1 trên val (tắt `multi_logloss`); từ chối `random_state`, `objective`, `metric`, `num_class` trong config; sau `fit()` ghi `trial_info` (`best_iteration`, `hit_n_estimators`) để `src.tune` lưu vào `trials.jsonl`; lưu `model.txt` (tới vòng tốt nhất) và `training_summary.json` (importance gain). Thêm test trong `tests/test_models.py`, `tests/test_tune.py`.
+- Đề xuất không gian random search của LightGBM; TV2 duyệt, ghi vào D12 (6 tham số; cố định `n_estimators` 3000, `early_stopping_rounds` 100, `min_child_weight` 1,0, `subsample_freq` 1).
+- Bản đầu có `class_weight` ∈ {không, `balanced`} trong search space (commit `cf388ed`); đã bỏ vì trọng số lớp là câu hỏi của B09 và một nửa ngân sách bị dành cho `balanced`. Tinh chỉnh và chạy 5 seed lại từ đầu; hai run bản đầu giữ trong experiment log, đánh dấu đã thay thế.
+
+**Kết quả:** val macro-F1 **0,7879 ± 0,0021** với `learning_rate` 0,05324, `num_leaves` 242, `min_child_samples` 50, `subsample` 0,998, `colsample_bytree` 0,9745, `reg_lambda` 0,24; cao hơn RF (0,7708) và LR (0,5128). Recall lớp hiếm: `backdoor` 75,2%, `ransomware` 89,5%, `mitm` 74,0%. Fit 44–59 giây mỗi seed (96–146 vòng). 20 lần thử tinh chỉnh chỉ chênh nhau 0,010, ngang mức nhiễu giữa các seed, nên LightGBM gần như không nhạy với tham số trên dữ liệu này. Chi tiết: run `20261219-1028_lgbm_tune_ba49548` và `20261219-1047_lgbm_e61463c` trong [`experiment_log.md`](experiment_log.md), D12.
+
+**Còn mở / chuyển cho mục sau:**
+- B09: giữ `min_child_weight` 1,0 khi bật `class_weight`, để thay đổi đo được là do trọng số lớp. Mười lần thử `balanced` của bản đầu chỉ là tham khảo.
+- B10: `TCP_WIN_MAX_IN`, `TCP_WIN_MAX_OUT` đứng hạng 1–2 importance gain ở cả 5 seed; cần chạy thêm lượt không có bốn cột TTL/cửa sổ TCP (D11).
+- B11: điểm không nhạy với tham số là lý do để dùng lại bộ params này thay vì tinh chỉnh lại (D12, còn mở).
+- B13: `dos` recall 52,1%, nhầm sang `xss` / `Benign`; nhầm giữa ba lớp tấn công web (`injection`, `xss`, `password`).
+
 ### B06 — Random Forest trên toàn bộ đặc trưng
 
 **Nhánh / PR:** `feat/b06-random-forest` · #12 · commit `6b50303`, `ae178fc`, `52b2ba2`, `cc4f38e`
@@ -114,7 +133,7 @@ Ghi lại **những gì đã làm** ở từng mục backlog, để người kh�
 - B09: thử `class_weight` cho RF, xem recall `dos`, `backdoor`, `mitm`, `ransomware` có tăng không.
 - B11: dùng lại bộ params này hay tinh chỉnh lại khi train với top-k đặc trưng (D12, còn mở).
 
-### B07–B15 — Chưa có trên `main`
+### B08–B15 — Chưa có trên `main`
 
 Các mục này chưa merge vào `main`; mục nào đang làm trên nhánh riêng sẽ được ghi khi merge.
 
@@ -151,7 +170,7 @@ Các mục này chưa merge vào `main`; mục nào đang làm trên nhánh riê
 - Cập nhật `workflow.md` (mục tinh chỉnh), README, D12, `evaluation_protocol.md` §10.
 
 **Còn mở / chuyển cho mục sau:**
-- Không gian random search của RF: đã chốt ở B06 (D12, TV1 duyệt). Của LightGBM: đã có đề xuất trên nhánh B07, chờ TV2 duyệt cùng B07 (D12).
+- Không gian random search của RF: đã chốt ở B06 (D12, TV1 duyệt). Của LightGBM: đã chốt ở B07 (D12, TV2 duyệt).
 - Tên tham số trong `search_space` của `configs/mlp.yaml` phải khớp `MLPModel` ở B08; B08 đổi tên thì sửa config theo.
 - D12: B11 dùng lại hay tinh chỉnh lại siêu tham số: TBD — cần duyệt.
 
