@@ -72,7 +72,8 @@ Mỗi mục backlog một dòng. Cột *Người làm* và *Người đọc lạ
 | B05 | `feat/b05-logreg` | #13 | TV2 (code), TV1 (chạy) | TV4 (không có review trên PR #13; TV4 xác nhận đã đọc) | LR, C = 10, `log1p` cả 33 cột: val macro-F1 0,5128 ± 0,0000 |
 | B06 | `feat/b06-random-forest` | #12 | TV4 | TV1 | RF tinh chỉnh 20 lần thử; 5 seed đạt val macro-F1 0,7708 ± 0,0020 |
 | B07 | `feat/b07-lgbm` | #14 | TV3 | TV2 (chưa có review trên PR #14; TV2 xác nhận đã đọc) | LightGBM tinh chỉnh 20 lần thử, không trọng số lớp; 5 seed đạt val macro-F1 0,7879 ± 0,0021 |
-| B08–B15 | — | — | — | — | Chưa có trên `main` |
+| B08 | `feat/b08-mlp` | #15 | TV3 | TV1 (chưa có review trên PR #15; TV1 xác nhận đã đọc) | MLP cơ bản tinh chỉnh 20 lần thử, không trọng số lớp; 5 seed đạt val macro-F1 0,7406 ± 0,0085 |
+| B09–B15 | — | — | — | — | Chưa có trên `main` |
 
 ## Nhật ký từng bước
 
@@ -133,7 +134,26 @@ Ghi lại **những gì đã làm** ở từng mục backlog, để người kh�
 - B09: thử `class_weight` cho RF, xem recall `dos`, `backdoor`, `mitm`, `ransomware` có tăng không.
 - B11: dùng lại bộ params này hay tinh chỉnh lại khi train với top-k đặc trưng (D12, còn mở).
 
-### B08–B15 — Chưa có trên `main`
+### B08 — MLP cơ bản (PyTorch) trên toàn bộ đặc trưng
+
+**Nhánh / PR:** `feat/b08-mlp` · #15 · commit `6271329`, `17d800c`, `354fc70`, `adb40b1`, `cfe93cf`
+**Người làm:** TV3 · **Người đọc lại:** TV1 (chưa có review trên PR #15; TV1 xác nhận đã đọc)
+
+**Đã làm:**
+- Tách phép biến đổi đầu vào của B05 (`log1p` float64, ép float64 hữu hạn) sang `src/models/preprocessing.py` để LR, MLP và B11 dùng đúng một phép biến đổi (D15). `src/models/baseline.py` giữ tên cũ làm bí danh để `model.joblib` đã lưu của B05 vẫn mở được; phép tính không đổi.
+- Cài đặt `MLPModel` (`src/models/mlp.py`) đúng phạm vi D14: `log1p` → `StandardScaler` (chỉ fit trên train); [Linear → ReLU → Dropout] × số lớp ẩn → Linear; cross-entropy không trọng số lớp; Adam, learning rate cố định; dừng sớm theo macro-F1 val (`patience` 5, tối đa 50 epoch), giữ trọng số epoch tốt nhất; đặt `epochs_trained` và `trial_info` (`best_epoch`) cho `src.tune`. Tái lập theo seed; thiết bị mps → cuda → cpu. `save()` ghi `model.pt`, `scaler.joblib`, `training_summary.json` (macro-F1 val và loss từng epoch). Thêm test trong `tests/test_models.py`.
+- Tinh chỉnh bằng `python -m src.tune mlp` (20 lần thử, seed 0, không gian D14), chép bộ tốt nhất vào `configs/mlp.yaml` (ghi rõ `log1p: true`), chạy `python -m src.experiment mlp` với 5 seed.
+- Merge `main` (B07) vào nhánh; bỏ test `test_model_skeletons_are_not_implemented_yet` vì cả 5 mô hình đã cài đặt.
+
+**Kết quả:** val macro-F1 **0,7406 ± 0,0085** với 3 lớp ẩn × 512, dropout 0, `learning_rate` 0,005186, batch 4096, `weight_decay` 0; thấp hơn LightGBM (0,7879) và RF (0,7708), cao hơn nhiều so với LR (0,5128). Khoảng cách với LightGBM (0,047) gấp khoảng 5,5 lần độ lệch chuẩn, và seed tốt nhất (0,7511) vẫn dưới RF, nên giả thuyết của D01 (ưu thế trên dữ liệu bảng đến từ cấu trúc cây) được xác nhận. Recall lớp hiếm: `backdoor` 68,8%, `ransomware` 78,9%, `mitm` 63,0%. Fit 49–239 giây mỗi seed; lượt tinh chỉnh 78 phút, không lần thử nào chạm trần 50 epoch. Chi tiết: run `20261220-0808_mlp_tune_354fc70` và `20261220-0928_mlp_adb40b1` trong [`experiment_log.md`](experiment_log.md), D14.
+
+**Còn mở / chuyển cho mục sau:**
+- Cổng 2: độ lệch giữa các seed lớn hơn LightGBM 4 lần (seed 2 và 3 có epoch tốt nhất là 7 và 4) vì macro-F1 val dao động mà `patience` 5 cắt sớm; bộ tốt nhất nằm ở biên không gian D14. Ghi vào báo cáo như giới hạn của MLP cơ bản; không nới vì D14 đã chốt.
+- D15: B08 không chạy đối chứng `log1p: false`, nên câu hỏi có/không `log1p` trên val vẫn chưa có bằng chứng; B08 không cho kết quả ngược với việc dùng `log1p`.
+- B09: MLP dùng cross-entropy không trọng số lớp; nếu B09 cho thấy trọng số lớp có lợi thì áp cho MLP như các mô hình cây (D14).
+- B11: train lại MLP với top-k đặc trưng dùng cùng `src/models/preprocessing.py`.
+
+### B09–B15 — Chưa có trên `main`
 
 Các mục này chưa merge vào `main`; mục nào đang làm trên nhánh riêng sẽ được ghi khi merge.
 
@@ -151,7 +171,7 @@ Các mục này chưa merge vào `main`; mục nào đang làm trên nhánh riê
 **Kết quả:** val macro-F1 **0,5128 ± 0,0000** (lớp đa số 0,0421). Độ lệch chuẩn bằng 0 vì lbfgs tất định, seed không đổi kết quả. Lớp yếu nhất: `dos` 11,6%, `backdoor` 12,0% (3/25), `scanning` 16,6%; phần lớn bị đoán thành `Benign`. Train 16,8 giây, infer 0,04 giây. Chi tiết: run `20261220-0040_logreg_tune_fa0b2cd` và `20261220-0042_logreg_9c1a67a` trong [`experiment_log.md`](experiment_log.md).
 
 **Còn mở / chuyển cho mục sau:**
-- D15: chưa có đối chứng có/không `log1p` trên val; nếu B08 cho kết quả ngược lại thì báo nhóm để đổi.
+- D15: chưa có đối chứng có/không `log1p` trên val; nếu B08 cho kết quả ngược lại thì báo nhóm để đổi. *(Sau B08: B08 không chạy đối chứng và không cho kết quả ngược lại; vẫn còn mở.)*
 
 ### B04 — Công cụ tinh chỉnh dùng chung
 
