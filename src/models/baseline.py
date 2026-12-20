@@ -18,43 +18,25 @@ from sklearn.preprocessing import FunctionTransformer, StandardScaler
 from sklearn.tree import DecisionTreeClassifier, export_text
 
 from src.models.base import ModelSkeleton
+from src.models.preprocessing import (
+    frame_finite_float64,
+    frame_log1p_nonnegative,
+    input_transform,
+    log1p_nonnegative,
+    to_finite_float64,
+)
 
 DTREE_MAX_DEPTH_LIMIT = 3
 TREE_RULES_FILE = "tree_rules.txt"
 TREE_SUMMARY_FILE = "tree_summary.json"
 
 
-def _to_finite_float64(X: pd.DataFrame | np.ndarray) -> np.ndarray:
-    """Chuyển đầu vào sang mảng float64 và từ chối mọi giá trị NaN hoặc vô cực."""
-    arr = np.asarray(X, dtype=np.float64)
-    if not np.isfinite(arr).all():
-        raise ValueError("logreg: dữ liệu đầu vào chứa giá trị NaN hoặc vô cực (Inf/-Inf).")
-    return arr
-
-
-def _log1p_nonnegative(X: pd.DataFrame | np.ndarray) -> np.ndarray:
-    """Ép float64 hữu hạn, kiểm tra không âm rồi áp dụng log1p."""
-    arr = _to_finite_float64(X)
-    if not (arr >= 0).all():
-        raise ValueError("logreg: không thể áp dụng log1p cho giá trị âm.")
-    return np.log1p(arr)
-
-
-def _restore_frame(X: pd.DataFrame | np.ndarray, arr: np.ndarray) -> pd.DataFrame | np.ndarray:
-    """Giữ lại tên cột và index của DataFrame để StandardScaler kiểm tra khớp tên/thứ tự cột."""
-    if isinstance(X, pd.DataFrame):
-        return pd.DataFrame(arr, columns=X.columns, index=X.index, copy=False)
-    return arr
-
-
-def _frame_finite_float64(X: pd.DataFrame | np.ndarray) -> pd.DataFrame | np.ndarray:
-    """Ép float64 hữu hạn và giữ nguyên metadata DataFrame nếu đầu vào là DataFrame."""
-    return _restore_frame(X, _to_finite_float64(X))
-
-
-def _frame_log1p_nonnegative(X: pd.DataFrame | np.ndarray) -> pd.DataFrame | np.ndarray:
-    """Áp dụng log1p cho dữ liệu không âm và giữ nguyên metadata DataFrame nếu đầu vào là DataFrame."""
-    return _restore_frame(X, _log1p_nonnegative(X))
+# Các hàm biến đổi nằm ở src/models/preprocessing.py (dùng chung với MLP, D15). Giữ tên cũ ở đây để
+# model.joblib của B05 đã lưu (pickle tham chiếu src.models.baseline._frame_*) vẫn mở được.
+_to_finite_float64 = to_finite_float64
+_log1p_nonnegative = log1p_nonnegative
+_frame_finite_float64 = frame_finite_float64
+_frame_log1p_nonnegative = frame_log1p_nonnegative
 
 
 class LogisticRegressionModel(ModelSkeleton):
@@ -89,7 +71,7 @@ class LogisticRegressionModel(ModelSkeleton):
         # scikit-learn==1.9.1 chỉ kiểm tra tham số khi fit(), nên gọi sớm ở đây để báo lỗi ngay khi dựng mô hình;
         # vẫn cần kiểm tra max_iter ở trên vì _validate_params() chấp nhận max_iter=0 và max_iter=True.
         clf._validate_params()
-        transform = _frame_log1p_nonnegative if use_log1p else _frame_finite_float64
+        transform = input_transform(use_log1p)
         self._pipeline = Pipeline(
             [
                 ("transform", FunctionTransformer(transform, validate=False)),

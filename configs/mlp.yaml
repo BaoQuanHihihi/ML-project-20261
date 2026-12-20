@@ -11,6 +11,14 @@ features: all
 params:
   max_epochs: 50
   patience: 5
+  log1p: true   # D15 (TV1 duyệt): log1p cả 33 cột trước StandardScaler, như configs/logreg.yaml
+  # Từ tinh chỉnh runs/mlp/20261220-0808_mlp_tune_354fc70 (lần thử #3, macro-F1 val 0,7511, seed 0)
+  hidden_layers: 3
+  hidden_width: 512
+  dropout: 0.0
+  learning_rate: 0.005186
+  batch_size: 4096
+  weight_decay: 0.0
 
 # Không gian random search (D14, đã chốt). Tên tham số phải khớp MLPModel ở B08:
 # B08 đổi tên tham số nào thì sửa luôn ở đây.
