@@ -11,6 +11,7 @@ features: all
 params:
   max_epochs: 50
   patience: 5
+  log1p: true   # D15 (TV1 duyệt): log1p cả 33 cột trước StandardScaler, như configs/logreg.yaml
 
 # Không gian random search (D14, đã chốt). Tên tham số phải khớp MLPModel ở B08:
 # B08 đổi tên tham số nào thì sửa luôn ở đây.
