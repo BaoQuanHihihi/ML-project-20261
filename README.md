@@ -63,7 +63,12 @@ Lệnh từ chối chạy khi code còn thay đổi chưa commit hoặc khi chec
 - LightGBM (B07): xong, val macro-F1 0,7879 ± 0,0021.
 - MLP (B08): xong, val macro-F1 0,7406 ± 0,0085.
 
-Đang làm B09–B14 (trọng số lớp, TreeSHAP và top-k đặc trưng), trước Cổng 3.
+Chọn đặc trưng:
+
+- TreeSHAP trên LightGBM (B10): xong, chốt top-8 đặc trưng (D16), LightGBM top-8 đạt val macro-F1 0,7762 ± 0,0042.
+- Train lại 4 mô hình với top-8 (B11): xong, RF 0,7585, LightGBM 0,7762, MLP 0,7089, LR 0,3071 (val); top-8 chỉ hợp mô hình cây.
+
+Còn lại trước Cổng 3: B09 (trọng số lớp), B12–B14.
 
 Tiến độ chi tiết: [`docs/progress.md`](docs/progress.md). Giá trị nào trong `configs/` còn ghi `TBD` thì script từ chối chạy.
 
