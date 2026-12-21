@@ -522,6 +522,14 @@ Phải giữ **đúng thứ tự cột** khi nạp dữ liệu ở B11 vì `load
    - `MAX_TTL`: hạng #27 (macro rank #27, share `1,0%`).
    - Lượt đối chứng LightGBM **29 cột** bỏ cả bốn cột (`configs/b10/lgbm_without_fingerprint.yaml`, run `20261220-2303_lgbm_4236f5c`): val macro-F1 **`0,7787 ± 0,0026`** (giảm **`0,0092`** so với 33 cột `0,7879 ± 0,0021`, vẫn cao hơn RF 33 cột `0,7708` và MLP 33 cột `0,7406`). Các lớp chịu ảnh hưởng mạnh nhất theo trung bình 5 seed: `scanning` recall `53,2%` (-3,8 pp, F1 `0,574`), `ransomware` `86,8%` (-2,7 pp, F1 `0,879`), `dos` `50,9%` (-1,2 pp, F1 `0,431`), `injection` `66,6%` (-1,1 pp, F1 `0,735`), `password` `81,9%` (-1,1 pp, F1 `0,829`), `mitm` `73,2%` (-0,8 pp, F1 `0,790`); `backdoor` giữ nguyên recall `75,2%` (prec `88,1%`, F1 `0,811 ± 0,024`). Như vậy `k* = 8` phụ thuộc một phần vào dấu vân tay cửa sổ TCP, cần nêu rõ khi bàn về khả năng tổng quát hóa ngoài testbed NF-ToN-IoT-v2.
 
+3. **Top-8 chỉ đáng dùng cho mô hình cây; LR và MLP cần nhiều cột hơn (B11, `configs/b11/`):** giữ nguyên siêu tham số của bản 33 cột (D12), val macro-F1 5 seed:
+   - LightGBM `0,7879 → 0,7762` (-0,0117) và RF `0,7708 → 0,7585` (-0,0123): chỉ mất khoảng 0,012.
+   - MLP `0,7406 → 0,7089` (-0,0317): mất gần gấp 3 mô hình cây.
+   - LR `0,5111 → 0,3071` (-0,2040): recall `dos`, `backdoor`, `mitm` về 0%, mô hình chỉ còn đoán các lớp lớn.
+   - Nguyên nhân có khả năng: thứ hạng TreeSHAP lấy từ LightGBM nên 8 cột này chọn cho mô hình cây. Đây là giải thích, chưa kiểm chứng bằng lượt chạy nào (ví dụ xếp hạng riêng cho LR hoặc MLP).
+   - Khi viết báo cáo (B15): nêu `k* = 8` là điểm cân bằng cho LightGBM và RF; với LR và MLP khuyến nghị dùng nhiều cột hơn (ví dụ 33 cột), và không dùng kết quả top-8 của chúng để kết luận về giá trị của đặc trưng.
+   - Thời gian không giảm theo tỉ lệ số cột: LightGBM top-8 infer chậm hơn `+94%` (cần gần gấp đôi số vòng), nên không quảng bá top-8 là nhanh hơn nếu chưa nêu điều này.
+
 **Ghi chú nhóm cờ TCP (D15), kiểm tra R1 và dấu vết nProbe:**
 - **Chia điểm ở 3 cột cờ TCP:** `CLIENT_TCP_FLAGS` (#10, `0,1304`), `TCP_FLAGS` (#12, `0,1269`), `SERVER_TCP_FLAGS` (#16, `0,0819`). Tổng đóng góp `0,3392` (`8,56%`) — nếu gộp chung sẽ đứng hạng #3, ngay dưới `TCP_WIN_MAX_OUT` (`0,3776`) và trên `TCP_WIN_MAX_IN` (`0,3148`). Vì vậy thứ hạng đơn lẻ đánh giá thấp vai trò thực của nhóm cờ TCP.
 - **R1 (rò rỉ dữ liệu):** sạch — không có cột định danh hay dấu hiệu rò rỉ nhãn nào lọt vào top đặc trưng; các cột dẫn đầu đều là đặc trưng hành vi flow hoặc dấu vân tay TCP/TLS đã nhận diện ở D11.
