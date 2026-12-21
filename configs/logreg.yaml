@@ -12,3 +12,4 @@ params:
   C: 10
   max_iter: 1000   # lbfgs cần khoảng 314 vòng; 100 (mặc định) chưa hội tụ
   log1p: true   # D15 (TV1 duyệt): log1p cả 33 cột trước StandardScaler
+  # Không dùng class_weight (D17): ở B09, balanced_sqrt đạt 0,5416 nhưng giữ không trọng số để cùng điều kiện với các mô hình khác.

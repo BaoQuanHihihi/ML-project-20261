@@ -11,6 +11,7 @@ import pandas as pd
 from sklearn.ensemble import RandomForestClassifier
 
 from src.models.base import ModelSkeleton
+from src.models.class_weight import balanced_sqrt_weights, split_class_weight
 
 _RESERVED_PARAMS = ("random_state", "n_jobs")
 
@@ -19,7 +20,8 @@ class RandomForestModel(ModelSkeleton):
     """Random Forest đa lớp (B06).
 
     - random_state lấy từ seed của giao thức, n_jobs = -1; hai tham số này không đặt trong config.
-    - Các tham số khác trong configs/rf.yaml chuyển thẳng cho RandomForestClassifier.
+    - Các tham số khác trong configs/rf.yaml chuyển thẳng cho RandomForestClassifier, trừ
+      `class_weight: balanced_sqrt` (B09) được tính từ y_train trong fit() (src.models.class_weight).
     - Không chuẩn hóa (cây chỉ dùng thứ tự giá trị), không dùng X_val.
     - save(): joblib.dump(model, out_dir / "model.joblib", compress=3).
     """
@@ -34,11 +36,14 @@ class RandomForestModel(ModelSkeleton):
                 "không ghi trong config."
             )
         super().__init__(params, seed)
-        self._forest = RandomForestClassifier(**self.params, random_state=self.seed, n_jobs=-1)
+        forest_params, self._balanced_sqrt = split_class_weight(self.params)
+        self._forest = RandomForestClassifier(**forest_params, random_state=self.seed, n_jobs=-1)
 
     def fit(
         self, X_train: pd.DataFrame, y_train: np.ndarray, X_val: pd.DataFrame, y_val: np.ndarray
     ) -> None:
+        if self._balanced_sqrt:
+            self._forest.set_params(class_weight=balanced_sqrt_weights(y_train))
         self._forest.fit(X_train, y_train)
 
     def predict(self, X: pd.DataFrame) -> np.ndarray:

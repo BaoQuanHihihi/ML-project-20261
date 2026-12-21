@@ -18,6 +18,7 @@ from sklearn.preprocessing import FunctionTransformer, StandardScaler
 from sklearn.tree import DecisionTreeClassifier, export_text
 
 from src.models.base import ModelSkeleton
+from src.models.class_weight import balanced_sqrt_weights, split_class_weight
 from src.models.preprocessing import (
     frame_finite_float64,
     frame_log1p_nonnegative,
@@ -47,7 +48,8 @@ class LogisticRegressionModel(ModelSkeleton):
     Tùy chọn ``log1p: bool = True`` bật mặc định, đúng quyết định đã chốt ở D15 (log1p cả 33 cột);
     tắt bằng ``log1p: false`` trong config khi chạy đối chứng.
     ``random_state`` lấy từ seed của giao thức; các siêu tham số còn lại chuyển thẳng cho
-    LogisticRegression. ``save()`` ghi pipeline bằng ``joblib.dump`` ra ``model.joblib``.
+    LogisticRegression, trừ ``class_weight: balanced_sqrt`` (B09) được tính từ y_train trong fit().
+    ``save()`` ghi pipeline bằng ``joblib.dump`` ra ``model.joblib``.
     """
 
     backlog_item = "B05"
@@ -55,7 +57,7 @@ class LogisticRegressionModel(ModelSkeleton):
     def __init__(self, params: Mapping[str, Any], seed: int) -> None:
         if "random_state" in params:
             raise ValueError("logreg: random_state lấy từ seed của giao thức, không đặt trong config.")
-        sklearn_params = dict(params)
+        sklearn_params, self._balanced_sqrt = split_class_weight(params)
         use_log1p = sklearn_params.pop("log1p", True)
         if type(use_log1p) is not bool:
             raise ValueError("logreg: log1p phải là kiểu bool (true/false).")
@@ -83,6 +85,8 @@ class LogisticRegressionModel(ModelSkeleton):
     def fit(
         self, X_train: pd.DataFrame, y_train: np.ndarray, X_val: pd.DataFrame, y_val: np.ndarray
     ) -> None:
+        if self._balanced_sqrt:
+            self._pipeline.set_params(clf__class_weight=balanced_sqrt_weights(y_train))
         self._pipeline.fit(X_train, y_train)
 
     def predict(self, X: pd.DataFrame) -> np.ndarray:

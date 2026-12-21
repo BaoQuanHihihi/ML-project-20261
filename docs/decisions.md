@@ -23,6 +23,7 @@ Cụ thể:
 | D14 | Phạm vi MLP | Đã chốt |
 | D15 | Sửa dữ liệu lỗi của nProbe trong `prepare`, bỏ cột rác và cột trùng | Đã chốt |
 | D16 | Chọn top-k đặc trưng từ TreeSHAP (B10) | Đã chốt |
+| D17 | Trọng số lớp (B09): giữ không trọng số | Đã chốt |
 
 ---
 
@@ -373,7 +374,7 @@ Không tinh chỉnh `max_bin` (mặc định 255 đủ cho 33 cột số) và `m
 |---|---|
 | Tiền xử lý | Chuẩn hóa (`StandardScaler`), chỉ fit trên train. Hai cột `*_SECOND_BYTES` đã bỏ (D15) nên bước xử lý riêng của D13 không còn dùng. Trước `StandardScaler`, áp `log1p` (float64) cho cả 33 cột (TV1 duyệt, xem mục "Còn mở" của D15) |
 | Kiến trúc | Mạng truyền thẳng (feed-forward) vài lớp ẩn, ReLU, dropout |
-| Loss | Cross-entropy; thêm trọng số lớp chỉ khi B09 cho thấy có lợi, giống các mô hình cây |
+| Loss | Cross-entropy; thêm trọng số lớp chỉ khi B09 cho thấy có lợi, giống các mô hình cây. *(B09: không có lợi trên mô hình cây, giữ không trọng số, D17.)* |
 | Tối ưu | Adam, learning rate cố định |
 | Dừng sớm | Theo macro-F1 trên val, patience 5 epoch, tối đa 50 epoch |
 | Tinh chỉnh | Theo `tuning_budget` (D12), cùng ngân sách với RF và LightGBM |
@@ -539,6 +540,53 @@ Phải giữ **đúng thứ tự cột** khi nạp dữ liệu ở B11 vì `load
 1. Tập `val` được dùng chung cho cả dừng sớm LightGBM và chấm đường cong `k` (tương tự lưu ý ở D12), nên mức chênh quanh khuỷu tay có thể hơi lạc quan; điểm chốt cuối cùng vẫn lấy từ tập `test` ở Cổng 3.
 2. TreeSHAP được tính trên mẫu `X_train` của chính mô hình fit trên `X_train`, nên có thể hơi nhấn mạnh những cột mô hình bám sát dữ liệu huấn luyện (như `backdoor` 73 dòng).
 3. Độ lệch chuẩn `std` qua 5 seed chỉ phản ánh biến thiên huấn luyện, không phản ánh biến thiên khi lấy mẫu khác cho TreeSHAP (`sample_seed = 42` cố định).
+
+---
+
+## D17 — Trọng số lớp (B09): giữ không trọng số
+**Trạng thái:** Đã chốt (TV1 duyệt; TV4 đã đọc lại B09)
+
+**Bối cảnh:** B09 hỏi trọng số lớp có tăng recall `ransomware`, `mitm`, `backdoor` mà không làm giảm macro-F1 không. Mô hình gốc B05–B08 không dùng trọng số lớp (D12, D14); D14 quy định MLP chỉ thêm trọng số lớp nếu B09 cho thấy có lợi trên mô hình cây.
+
+**Cách làm (TV1 duyệt):**
+- Mô hình: RF, LightGBM, LR. MLP không chạy, theo D14.
+- Hai kiểu trọng số: `balanced` (trọng số lớp c = n / (K · n_c), thư viện tự tính) và `balanced_sqrt` (căn bậc hai của `balanced`, tính từ `y_train` trong `fit()`, `src/models/class_weight.py`). Trên train, `balanced` cho `backdoor` (73 dòng) trọng số khoảng 850; `balanced_sqrt` còn khoảng 29.
+- Giữ nguyên siêu tham số đã tinh chỉnh (như B11 ở D12), kể cả `min_child_weight` 1,0 của LightGBM, để thay đổi đo được chỉ do trọng số lớp. Config ở `configs/b09/`.
+- Mốc so sánh: các run 33 cột không trọng số của B11 (cùng máy, commit `c683a59`): RF `20261221-1747_rf_c683a59`, LightGBM `20261221-1751_lgbm_c683a59`, LR `20261221-1739_logreg_c683a59`.
+
+**Kết quả** (val, 5 seed; recall / precision tính trên confusion matrix cộng dồn 5 seed):
+
+| Mô hình | Không trọng số | `balanced` | `balanced_sqrt` |
+|---|---:|---:|---:|
+| LightGBM | 0,7879 ± 0,0021 | 0,7762 ± 0,0014 (-0,0117) | 0,7807 ± 0,0010 (-0,0072) |
+| RF | 0,7708 ± 0,0020 | 0,7580 ± 0,0030 (-0,0128) | 0,7711 ± 0,0025 (+0,0003) |
+| LR | 0,5111 ± 0,0000 | 0,4132 ± 0,0000 (-0,0979) | 0,5416 ± 0,0000 (+0,0305) |
+
+| Lớp (recall / precision, %) | LightGBM: không → `balanced` → `sqrt` | RF: không → `balanced` → `sqrt` |
+|---|---|---|
+| `backdoor` | 75,2 / 87,9 → 80,0 / 62,1 → 76,0 / 66,4 | 71,2 / 88,1 → 76,0 / 53,1 → 76,0 / 60,5 |
+| `ransomware` | 89,5 / 90,6 → 93,9 / 88,6 → 92,3 / 88,4 | 81,4 / 92,3 → 91,2 / 85,0 → 88,0 / 85,7 |
+| `mitm` | 74,0 / 86,2 → 81,2 / 62,7 → 77,2 / 68,4 | 71,0 / 90,9 → 79,8 / 58,0 → 78,4 / 65,6 |
+| `dos` | 52,1 / 37,7 → 86,9 / 32,4 → 85,0 / 32,5 | 38,1 / 32,6 → 88,1 / 31,9 → 85,6 / 32,1 |
+| `scanning` | 57,0 / 63,6 → 87,9 / 49,4 → 80,0 / 54,7 | 52,7 / 63,2 → 90,1 / 45,2 → 78,1 / 53,4 |
+| `Benign` | 94,0 / 95,4 → 89,3 / 98,8 → 91,3 / 97,8 | 94,3 / 94,8 → 87,8 / 99,0 → 91,2 / 97,6 |
+
+- Trọng số lớp tăng recall của cả ba lớp hiếm ở mọi mô hình, và tăng mạnh nhất ở `dos` và `scanning`. Đổi lại precision của chính các lớp đó giảm (`backdoor`, `mitm` mất 18–35 điểm), và recall `Benign` giảm, nên macro-F1 không tăng.
+- LightGBM: cả hai kiểu đều thấp hơn mốc; `balanced_sqrt` thấp hơn mốc ở cả 5 seed (0,7796–0,7819 so với 0,7850–0,7902). Số vòng tăng từ khoảng 128 lên 188–310, nên train lâu gấp khoảng 2,6 lần (128–131 s so với 49,5 s) và infer lâu gấp khoảng 4 lần.
+- RF `balanced_sqrt` ngang mốc (chênh 0,0003, nhỏ hơn độ lệch chuẩn); `balanced` thấp hơn 0,013.
+- LR `balanced_sqrt` tăng 0,031, vì LR không trọng số gần như đoán hết lớp hiếm thành `Benign`; `balanced` thì kéo precision lớp hiếm về 1–13%.
+- Val chỉ có 25 dòng `backdoor`, nên 4,8 điểm recall `backdoor` (71,2% → 76,0%) là khoảng 1 dòng.
+
+**Lựa chọn (TV1 duyệt):**
+- RF, LightGBM, LR, MLP giữ cấu hình **không trọng số lớp** (`configs/rf.yaml`, `lgbm.yaml`, `logreg.yaml`, `mlp.yaml` không đổi) cho Cổng 3.
+- MLP không thêm trọng số lớp (D14), vì trên mô hình cây trọng số lớp không có lợi cho macro-F1.
+
+**Phương án đã loại:**
+- RF `balanced_sqrt`: macro-F1 ngang mốc, recall lớp hiếm cao hơn nhưng precision thấp hơn; không đủ lý do đổi cấu hình đã tinh chỉnh.
+- LR `balanced_sqrt`: tăng mức sàn tuyến tính, nhưng LR sẽ khác điều kiện với các mô hình còn lại và với B11.
+- Tinh chỉnh lại siêu tham số khi bật trọng số lớp: tốn thêm ngân sách cho riêng bản có trọng số, lệch với D12.
+
+**Ghi vào báo cáo (B15):** trọng số lớp là đánh đổi recall ↔ precision của lớp hiếm, không phải cải thiện miễn phí. Nếu ưu tiên phát hiện tấn công hiếm hơn báo động giả, RF `balanced_sqrt` cho cùng macro-F1 với recall lớp hiếm cao hơn. Với LR, `balanced_sqrt` nâng mức sàn tuyến tính lên 0,5416.
 
 ---
 

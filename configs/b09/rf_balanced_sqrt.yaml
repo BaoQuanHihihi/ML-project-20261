@@ -1,0 +1,14 @@
+# B09 — rf với class_weight balanced_sqrt.
+# `balanced_sqrt`: căn bậc hai của `balanced`, tính từ y_train trong fit() (src/models/class_weight.py).
+# Giữ nguyên params của configs/rf.yaml, không tinh chỉnh lại (TV1 duyệt, như B11 ở D12).
+# Chạy: python -m src.experiment configs/b09/rf_balanced_sqrt.yaml
+model: rf
+
+features: all
+
+params:
+  n_estimators: 100
+  max_depth: 24
+  min_samples_leaf: 2
+  max_features: 0.33
+  class_weight: balanced_sqrt

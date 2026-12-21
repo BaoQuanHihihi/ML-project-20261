@@ -17,7 +17,7 @@ Trạng thái của từng mục nằm ở cột *Trạng thái* trong [`backlog
 |---|---|---|
 | Cổng 1 — Khóa giao thức | B01–B03 | Đã qua (trước B05, B06) |
 | Cổng 2 — Phạm vi deep learning | B05–B08 | Đã qua (2026-12-20, sau B08; giữ D14) |
-| Cổng 3 — Mở tập test | B09–B14 (B15 làm tại cổng) | Chưa tới |
+| Cổng 3 — Mở tập test | B09–B14 (B15 làm tại cổng) | Chưa tới (B09 xong; còn B12–B14) |
 | Xong báo cáo | B15 | Chưa tới |
 
 Báo cáo nên viết dần ở mỗi cổng, không dồn tới cuối (biện pháp của R4 trong [`risks.md`](risks.md)).
@@ -73,7 +73,7 @@ Mỗi mục backlog một dòng. Cột *Người làm* và *Người đọc lạ
 | B06 | `feat/b06-random-forest` | #12 | TV4 | TV1 | RF tinh chỉnh 20 lần thử; 5 seed đạt val macro-F1 0,7708 ± 0,0020 |
 | B07 | `feat/b07-lgbm` | #14 | TV3 | TV2 (chưa có review trên PR #14; TV2 xác nhận đã đọc) | LightGBM tinh chỉnh 20 lần thử, không trọng số lớp; 5 seed đạt val macro-F1 0,7879 ± 0,0021 |
 | B08 | `feat/b08-mlp` | #15 | TV3 | TV1 (chưa có review trên PR #15; TV1 xác nhận đã đọc) | MLP cơ bản tinh chỉnh 20 lần thử, không trọng số lớp; 5 seed đạt val macro-F1 0,7406 ± 0,0085 |
-| B09 | — | — | — | — | Chưa có trên `main` |
+| B09 | `feat/b09-class-weight` | #20 | TV1 | TV4 (chưa có review trên PR #20; TV4 xác nhận đã đọc) | `balanced` / `balanced_sqrt` trên RF, LightGBM, LR, giữ params: LightGBM 0,7762 / 0,7807 (mốc 0,7879), RF 0,7580 / 0,7711 (mốc 0,7708), LR 0,4132 / 0,5416 (mốc 0,5111); giữ không trọng số (D17) |
 | B10 | `feat/b10-shap` | #16 | TV2 | TV3 (chưa có review trên PR #16; TV3 xác nhận đã đọc) | TreeSHAP + đường cong top-k trên LightGBM 33 cột (Spearman 0,9912) và đối chứng 29 cột bỏ dấu vân tay (0,7787 ± 0,0026); TV1 chốt `k* = 8` (0,7762 ± 0,0042, D16) |
 | B11 | `feat/b11-topk` | #17 | TV3 | TV1 (chưa có review trên PR #17; TV1 xác nhận đã đọc) | Top-8 (D16), giữ siêu tham số (D12): LightGBM 0,7762 (-0,0117), RF 0,7585 (-0,0123), MLP 0,7089 (-0,0317), LR 0,3071 (-0,2040); train nhanh hơn ở cả 4 mô hình, infer LightGBM chậm gần gấp đôi |
 | B12–B15 | — | — | — | — | Chưa có trên `main` |
@@ -100,6 +100,23 @@ Ghi lại **những gì đã làm** ở từng mục backlog, để người kh�
 **Còn mở / chuyển cho mục sau:**
 - …
 -->
+
+### B09 — Trọng số lớp
+
+**Nhánh / PR:** `feat/b09-class-weight` · #20 · commit `e027996`, `d704e1e`, `1b72e2f`, `560fcee`
+**Người làm:** TV1 (nhận thay TV3) · **Người đọc lại:** TV4 (chưa có review trên PR #20; TV4 xác nhận đã đọc)
+
+**Đã làm:**
+- TV1 chốt cách làm: thử trên RF, LightGBM, LR (MLP theo D14, chỉ thêm nếu mô hình cây có lợi); hai kiểu `balanced` và `balanced_sqrt`; giữ nguyên siêu tham số đã tinh chỉnh như B11 (D12).
+- Thêm `class_weight: balanced_sqrt` (căn bậc hai của `balanced`, tính từ `y_train` trong `fit()`) ở `src/models/class_weight.py`, nối vào `RandomForestModel`, `LightGBMModel`, `LogisticRegressionModel`; `balanced` vẫn chuyển thẳng cho thư viện. Test: `tests/test_class_weight.py` (`e027996`).
+- Thêm 6 config `configs/b09/{rf,lgbm,logreg}_{balanced,balanced_sqrt}.yaml`, `params` chép nguyên từ config gốc (`d704e1e`), chạy 5 seed. Mốc không trọng số là các run 33 cột của B11 (cùng máy).
+
+**Kết quả:** trọng số lớp tăng recall `backdoor`, `ransomware`, `mitm` và nhất là `dos` (38–52% lên khoảng 85%), `scanning`, nhưng precision các lớp đó và recall `Benign` giảm. Macro-F1 val: LightGBM 0,7762 / 0,7807 (mốc 0,7879; `balanced_sqrt` dưới mốc ở cả 5 seed, train chậm gấp 2,6 lần), RF 0,7580 / 0,7711 (mốc 0,7708), LR 0,4132 / 0,5416 (mốc 0,5111). Câu hỏi B09 có câu trả lời là không: với mô hình cây, trọng số lớp không tăng recall lớp hiếm mà giữ nguyên macro-F1, trừ RF `balanced_sqrt` chỉ ngang mốc. TV1 chốt giữ không trọng số cho mọi mô hình; MLP không đổi (D14). Chi tiết: [D17](decisions.md#d17--trọng-số-lớp-b09-giữ-không-trọng-số), 6 run `*_d704e1e` trong [`experiment_log.md`](experiment_log.md).
+
+**Còn mở / chuyển cho mục sau:**
+- TV4 đã đọc lại; B09 chuyển sang *Xong*.
+- B13: trọng số lớp đổi `dos` từ bị đoán thành `xss`/`Benign` sang được gom rộng (precision khoảng 32%); dùng confusion matrix của các run B09 khi phân tích `dos`.
+- B15: ghi trọng số lớp là đánh đổi recall ↔ precision; nêu kết quả LR `balanced_sqrt` (0,5416) như một phát hiện, không phải cấu hình cuối.
 
 ### B11 — Train lại 4 mô hình với top-8 đặc trưng TreeSHAP
 
@@ -180,7 +197,7 @@ Ghi lại **những gì đã làm** ở từng mục backlog, để người kh�
 **Còn mở / chuyển cho mục sau:**
 - Cổng 2 (đã qua, giữ D14): độ lệch giữa các seed lớn hơn LightGBM 4 lần (seed 2 và 3 có epoch tốt nhất là 7 và 4) vì macro-F1 val dao động mà `patience` 5 cắt sớm; bộ tốt nhất nằm ở biên không gian D14. Ghi vào báo cáo như giới hạn của MLP cơ bản; không nới vì D14 đã chốt.
 - D15: B08 không chạy đối chứng `log1p: false`, nên câu hỏi có/không `log1p` trên val vẫn chưa có bằng chứng; B08 không cho kết quả ngược với việc dùng `log1p`.
-- B09: MLP dùng cross-entropy không trọng số lớp; nếu B09 cho thấy trọng số lớp có lợi thì áp cho MLP như các mô hình cây (D14).
+- B09: MLP dùng cross-entropy không trọng số lớp; nếu B09 cho thấy trọng số lớp có lợi thì áp cho MLP như các mô hình cây (D14). *(B09: không có lợi, MLP giữ không trọng số, D17.)*
 - B11: train lại MLP với top-k đặc trưng dùng cùng `src/models/preprocessing.py`.
 
 ### B07 — LightGBM trên toàn bộ đặc trưng
@@ -196,7 +213,7 @@ Ghi lại **những gì đã làm** ở từng mục backlog, để người kh�
 **Kết quả:** val macro-F1 **0,7879 ± 0,0021** với `learning_rate` 0,05324, `num_leaves` 242, `min_child_samples` 50, `subsample` 0,998, `colsample_bytree` 0,9745, `reg_lambda` 0,24; cao hơn RF (0,7708) và LR (0,5128). Recall lớp hiếm: `backdoor` 75,2%, `ransomware` 89,5%, `mitm` 74,0%. Fit 44–59 giây mỗi seed (96–146 vòng). 20 lần thử tinh chỉnh chỉ chênh nhau 0,010, ngang mức nhiễu giữa các seed, nên LightGBM gần như không nhạy với tham số trên dữ liệu này. Chi tiết: run `20261219-1028_lgbm_tune_ba49548` và `20261219-1047_lgbm_e61463c` trong [`experiment_log.md`](experiment_log.md), D12.
 
 **Còn mở / chuyển cho mục sau:**
-- B09: giữ `min_child_weight` 1,0 khi bật `class_weight`, để thay đổi đo được là do trọng số lớp. Mười lần thử `balanced` của bản đầu chỉ là tham khảo.
+- B09: giữ `min_child_weight` 1,0 khi bật `class_weight`, để thay đổi đo được là do trọng số lớp. Mười lần thử `balanced` của bản đầu chỉ là tham khảo. *(Đã làm ở B09: `balanced` 0,7762, `balanced_sqrt` 0,7807, đều dưới mốc; giữ không trọng số, D17.)*
 - B10: `TCP_WIN_MAX_IN`, `TCP_WIN_MAX_OUT` đứng hạng 1–2 importance gain ở cả 5 seed; cần chạy thêm lượt không có bốn cột TTL/cửa sổ TCP (D11).
 - B11: điểm không nhạy với tham số là lý do để dùng lại bộ params này thay vì tinh chỉnh lại (D12, còn mở). *(Đã chốt ở B11: dùng lại, D12.)*
 - B13: `dos` recall 52,1%, nhầm sang `xss` / `Benign`; nhầm giữa ba lớp tấn công web (`injection`, `xss`, `password`).
@@ -216,10 +233,10 @@ Ghi lại **những gì đã làm** ở từng mục backlog, để người kh�
 
 **Còn mở / chuyển cho mục sau:**
 - B13: `dos` chỉ đạt recall 38,1%, bị nhầm chủ yếu sang `xss` (31,2%) và `injection` (12,4%); `scanning` 52,7%, bị nhầm sang `Benign` (41,7%).
-- B09: thử `class_weight` cho RF, xem recall `dos`, `backdoor`, `mitm`, `ransomware` có tăng không.
+- B09: thử `class_weight` cho RF, xem recall `dos`, `backdoor`, `mitm`, `ransomware` có tăng không. *(Đã làm ở B09: recall cả bốn lớp tăng nhưng precision giảm; macro-F1 `balanced` 0,7580, `balanced_sqrt` 0,7711; giữ không trọng số, D17.)*
 - B11: dùng lại bộ params này hay tinh chỉnh lại khi train với top-k đặc trưng (D12, còn mở). *(Đã chốt ở B11: dùng lại, D12.)*
 
-### B09, B12–B15 — Chưa có trên `main`
+### B12–B15 — Chưa có trên `main`
 
 Các mục này chưa merge vào `main`; mục nào đang làm trên nhánh riêng sẽ được ghi khi merge.
 

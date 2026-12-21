@@ -1,0 +1,13 @@
+# B09 — logreg với class_weight balanced.
+# `balanced`: trọng số lớp c = n / (K · n_c), scikit-learn/LightGBM tự tính trên train.
+# Giữ nguyên params của configs/logreg.yaml, không tinh chỉnh lại (TV1 duyệt, như B11 ở D12).
+# Chạy: python -m src.experiment configs/b09/logreg_balanced.yaml
+model: logreg
+
+features: all
+
+params:
+  C: 10
+  max_iter: 1000   # lbfgs cần khoảng 314 vòng; 100 (mặc định) chưa hội tụ
+  log1p: true   # D15 (TV1 duyệt): log1p cả 33 cột trước StandardScaler
+  class_weight: balanced

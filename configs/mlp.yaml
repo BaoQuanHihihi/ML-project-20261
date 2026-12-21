@@ -8,6 +8,7 @@ features: all
 # Siêu tham số, chọn bằng tinh chỉnh trên val theo tuning_budget trong protocol.yaml:
 #   python -m src.tune mlp   rồi chép khối params in ra vào đây
 # max_epochs và patience cố định theo D14 (dừng sớm theo macro-F1 val); không tinh chỉnh.
+# Loss cross-entropy không trọng số lớp: B09 cho thấy trọng số lớp không có lợi trên mô hình cây (D14, D17).
 params:
   max_epochs: 50
   patience: 5
