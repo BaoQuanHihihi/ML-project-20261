@@ -137,5 +137,5 @@ Công cụ: `python -m src.tune <mô hình>` (B04), chỉ dùng train/val. Khôn
 - ~~Ở Cổng 3, có gộp train + val để train lại không?~~ Đã chốt (D13): **không gộp**, mô hình cuối vẫn train trên train rồi chấm trên test.
 - Xử lý các dòng trùng đặc trưng nhưng khác nhãn (mục 6).
 - ~~Xử lý các giá trị cực lớn ở `*_SECOND_BYTES`~~: đã chốt (D13), sau đó thay thế bởi D15: bỏ hai cột.
-- B11 dùng lại siêu tham số của bản toàn bộ đặc trưng hay tinh chỉnh lại (D12): TBD.
+- ~~B11 dùng lại siêu tham số của bản toàn bộ đặc trưng hay tinh chỉnh lại (D12)~~: đã chốt (D12, TV1) là dùng lại, không tinh chỉnh lại.
 - ~~Ngưỡng giảm macro-F1 khi chọn top-k (B10)~~: đã chốt (D13) là không đặt ngưỡng; nhóm chọn k dựa trên biểu đồ macro-F1 trên val theo k.
