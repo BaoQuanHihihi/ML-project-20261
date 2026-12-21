@@ -22,6 +22,7 @@ Cụ thể:
 | D13 | Các câu hỏi giao thức nhỏ còn mở | Đã chốt (một mục phụ thuộc D11; mục `*_SECOND_BYTES` thay thế bởi D15) |
 | D14 | Phạm vi MLP | Đã chốt |
 | D15 | Sửa dữ liệu lỗi của nProbe trong `prepare`, bỏ cột rác và cột trùng | Đã chốt |
+| D16 | Chọn top-k đặc trưng từ TreeSHAP (B10) | Đã chốt |
 
 ---
 
@@ -283,6 +284,8 @@ Dòng tham chiếu lớp đa số: 0,0421. Độ lệch chuẩn bằng 0 vì câ
 
 **Đề xuất (không đổi giao thức):** giữ `drop_columns` như D11/D15 đã chốt; B03 không cho lý do để mở lại Cổng 1. Ở B10 ghi rõ thứ hạng SHAP của `MIN_TTL`, `MAX_TTL`, `TCP_WIN_MAX_IN`, `TCP_WIN_MAX_OUT`; nếu chúng đứng đầu thì chạy thêm một lượt LightGBM không có bốn cột này để báo cáo mức phụ thuộc vào dấu vân tay. Ở B13 xem `mitm` có bị nhận ra qua dấu vết throughput không.
 
+**Cập nhật sau B10:** xem [D16](#d16--chọn-top-k-đặc-trưng-từ-treeshap-b10) về thứ hạng TreeSHAP của bốn cột trên (`TCP_WIN_MAX_OUT` hạng 2, `TCP_WIN_MAX_IN` hạng 3, `MIN_TTL` hạng 21, `MAX_TTL` hạng 27) và lượt đối chứng bỏ cả bốn cột (val macro-F1 0,7787 ± 0,0026, giảm 0,0092).
+
 ---
 
 ## D12 — Số seed và ngân sách tinh chỉnh (quyết định #4)
@@ -447,6 +450,88 @@ Không gian tìm kiếm cho 20 lần thử (đã chốt):
 **Còn mở:**
 - LR và MLP có áp `log1p` cho các cột đuôi dài còn lại (bytes, throughput, thời lượng) trước `StandardScaler` không? **Đã chốt (TV1 duyệt, TV4 đồng ý):** áp `log1p` (float64) cho cả 33 cột trước `StandardScaler` (scaler chỉ fit trên train), dùng chung cho B05, B08, B11; không dùng `class_weight` (như B06–B07; trọng số lớp thuộc B09). Bằng chứng trên train: 24/33 cột có skew > 10 (tối đa 473); mọi cột ≥ 0 nên `log1p` an toàn; 9 cột còn lại sau `log1p` có skew trong −2,5..+1,1, tức không bị méo thêm. Nếu đối chứng có/không `log1p` trên val hoặc B08 cho kết quả ngược lại thì báo nhóm để đổi. B08 (MLP, val macro-F1 0,7406) không cho kết quả ngược lại nhưng cũng không chạy đối chứng, nên đối chứng vẫn chưa có.
 - 1,92% dòng trùng đặc trưng nhưng khác nhãn: giữ (như code hiện tại) hay bỏ (D13)? TBD — cần duyệt.
+
+---
+
+## D16 — Chọn top-k đặc trưng từ TreeSHAP (B10)
+**Trạng thái:** Đã chốt (TV1 duyệt, TV2 thực hiện)
+
+**Bối cảnh:** D13 quy định không đặt ngưỡng giảm macro-F1 cố định khi chọn top-k đặc trưng từ TreeSHAP (B10); nhóm vẽ đường cong macro-F1 trên val (mean ± std qua 5 seed) theo số đặc trưng `k` rồi chọn và ghi lý do vào đây. Đồng thời D11/B03 yêu cầu ghi rõ thứ hạng TreeSHAP của bốn cột dấu vân tay (`MIN_TTL`, `MAX_TTL`, `TCP_WIN_MAX_IN`, `TCP_WIN_MAX_OUT`) và chạy đối chứng bỏ cả bốn cột nếu chúng đứng đầu; D15 lưu ý nhóm cờ TCP có thể chia điểm SHAP và các dấu vết lỗi nProbe còn lại cần kiểm tra lại ở B10. Run nguồn 33 đặc trưng là `20261220-2251_lgbm_4236f5c` (tái lập B07 `20261219-1047_lgbm_e61463c` đúng 4 chữ số thập phân: val macro-F1 0,7879 ± 0,0021).
+
+**Lựa chọn:**
+- Giữ nguyên tập gốc **33 đặc trưng** theo D11/D15 làm hệ quy chiếu cho toàn đồ án (không loại bỏ cột dấu vân tay khỏi `protocol.yaml`).
+- Chốt **`k* = 8`** cho B11 (huấn luyện lại LR, RF, LightGBM, MLP trên top-k đặc trưng).
+- Tám cột theo **đúng thứ tự hạng TreeSHAP giảm dần** (tổng đóng góp tích lũy `57,1%` `mean |SHAP|`):
+
+```yaml
+# Sao chép nguyên thứ tự vào config B11
+features:
+  - L7_PROTO                    # #1 · 0,5029 ± 0,0378 · 12,7%
+  - TCP_WIN_MAX_OUT             # #2 · 0,3776 ± 0,0281 ·  9,5%
+  - TCP_WIN_MAX_IN              # #3 · 0,3148 ± 0,0051 ·  7,9%
+  - LONGEST_FLOW_PKT            # #4 · 0,2736 ± 0,0306 ·  6,9%
+  - IN_BYTES                    # #5 · 0,2438 ± 0,0177 ·  6,2%
+  - FLOW_DURATION_MILLISECONDS  # #6 · 0,2384 ± 0,0293 ·  6,0%
+  - RETRANSMITTED_OUT_PKTS      # #7 · 0,1584 ± 0,0143 ·  4,0%
+  - OUT_BYTES                   # #8 · 0,1554 ± 0,0152 ·  3,9%
+```
+
+Phải giữ **đúng thứ tự cột** khi nạp dữ liệu ở B11 vì `load_split(columns=...)` giữ nguyên thứ tự truyền vào và `colsample_bytree` (`0,9745` ở LightGBM) phụ thuộc thứ tự cột.
+
+**Phương án đã loại:**
+- **`k = 10`:** điểm val macro-F1 `0,7760 ± 0,0038`, ngang `k = 8` (`0,7762 ± 0,0042`); thêm `SHORTEST_FLOW_PKT` và `CLIENT_TCP_FLAGS` không tăng điểm tổng thể.
+- **`k = 18` / `k = 20`:** đạt đỉnh `0,7871 ± 0,0017` và `0,7879 ± 0,0007` (giữ recall `dos` 51,0%–51,4% và `backdoor` 76,8% nhờ thêm `SERVER_TCP_FLAGS`, `DNS_TTL_ANSWER`, `OUT_PKTS`), nhưng chỉ giảm khoảng 45% (15/33 cột) đến 39% (13/33 cột) số đặc trưng nên ít gọn hơn mục tiêu nén mô hình của B10–B11.
+- **Bỏ 4 cột dấu vân tay khỏi bài toán rồi chạy lại SHAP 29 cột:** sẽ làm lệch hệ quy chiếu so sánh B05–B08 với B11 (và phải chạy lại toàn bộ baseline), trong khi lượt đối chứng LightGBM 29 cột chỉ giảm `0,0092` (`0,7787 ± 0,0026`), chưa đủ lớn để mở lại Cổng 1.
+
+**Lý do chọn `k* = 8`:**
+1. **Điểm khuỷu tay rõ nhất:** từ `k = 3` (`0,5288`) lên `k = 5` (`0,7339`) rồi `k = 8` (`0,7762`); từ `k = 8` thêm 25 cột còn lại chỉ tăng khoảng `0,012` so với bản gốc thứ tự schema (`0,7879`) và `0,009` so với `k = 33` thứ tự SHAP (`0,7853`).
+2. **Gọn nhất có hiệu quả cao:** giữ 8/33 cột (giảm 75,8% số đặc trưng), bảo toàn ~98,5% val macro-F1 của mô hình 33 cột (`0,7762 / 0,7879 = 98,52%`), mô hình gọn và dễ giải thích hơn. *(Thời gian chạy đo ở B10 phụ thuộc `best_iteration` và tải máy, không đơn điệu theo `k` — ví dụ `k = 8` có `best_iter = 236` nên infer 27,1 s chậm hơn `k = 33` 19,5 s, và lượt 29 cột train 159,6 ± 69,2 s chậm hơn 33 cột 130,0 s — nên không lấy thời gian làm lý do chọn `k*`; thời gian sẽ được đo lại đồng bộ cho cả 4 mô hình ở B11.)*
+3. **`k = 10` không thêm điểm** so với `k = 8`.
+
+*Mốc tham chiếu nhiễu (B07):* độ lệch chuẩn 5 seed của LightGBM 33 cột là `0,0021`; 20 lần thử tinh chỉnh ở B07 chỉ chênh nhau `0,010`; tập val chỉ có 25 dòng `backdoor` (mỗi dòng tương đương 4,0 điểm phần trăm recall).
+
+**Bằng chứng thực nghiệm:**
+- TreeSHAP (`runs/shap/20261220-2319_shap_4236f5c`, chế độ path-dependent, không đọc `test`) tính trên mẫu `X_train` cân bằng theo lớp (`max_per_class = 5000`, `sample_seed = 42`): tổng **37.185 dòng** (`Benign`, `scanning`, `xss`, `ddos`, `password`, `injection`: 5.000 mỗi lớp; `dos`: 4.697; `mitm`: 2.080; `ransomware`: 335; `backdoor`: 73).
+- Độ tin cậy xếp hạng: sai số cộng tính lớn nhất trên cả 5 seed là `6,87e-10`; tương quan thứ hạng Spearman giữa 5 seed (10 cặp) đạt trung bình **`0,9912`** (nhỏ nhất `0,9763`, lớn nhất `0,9970`).
+- Đường cong top-k trên val (5 seed, `n_seeds_hit_cap = 0/5` ở mọi mốc `k`):
+
+| `k` | Val macro-F1 (mean ± std) | `dos` rec | `backdoor` rec | `mitm` rec | `ransomware` rec | `best_iter` | Train (s/seed) | Infer (s/seed) | `\|SHAP\|` tích lũy |
+|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 3 | 0,5288 ± 0,0006 | 18,3% | 32,0% | 4,1% | 67,7% | 146 | 39,4 | 8,0 | 30,2% |
+| 5 | 0,7339 ± 0,0014 | 30,2% | 65,6% | 68,3% | 90,2% | 200 | 57,6 | 21,4 | 43,2% |
+| **8** | **0,7762 ± 0,0042** | **32,2%** | **67,2%** | **71,0%** | **92,5%** | **236** | **66,4** | **27,1** | **57,1%** |
+| 10 | 0,7760 ± 0,0038 | 32,9% | 64,0% | 72,0% | 92,0% | 200 | 64,6 | 23,0 | 64,2% |
+| 12 | 0,7803 ± 0,0009 | 33,0% | 68,0% | 72,4% | 90,5% | 206 | 99,0 | 30,9 | 70,6% |
+| 15 | 0,7799 ± 0,0011 | 33,2% | 68,8% | 72,8% | 89,6% | 195 | 110,9 | 33,3 | 78,3% |
+| 18 | 0,7871 ± 0,0017 | 51,0% | 76,8% | 74,3% | 89,1% | 164 | 82,7 | 16,5 | 84,4% |
+| 20 | 0,7879 ± 0,0007 | 51,4% | 76,8% | 74,4% | 89,1% | 170 | 100,1 | 20,4 | 88,1% |
+| 25 | 0,7877 ± 0,0005 | 51,1% | 75,2% | 74,4% | 88,6% | 161 | 103,8 | 16,4 | 95,9% |
+| 33 | 0,7853 ± 0,0018 | 51,3% | 74,4% | 73,9% | 89,3% | 159 | 120,1 | 19,5 | 100,0% |
+
+*Ghi chú về `k = 33`:* lượt `k = 33` trong đường cong xếp lại cột theo hạng TreeSHAP nên lệch `-0,0026` so với lượt 33 cột thứ tự schema gốc (`0,7879 ± 0,0021`), do nhạy với thứ tự cột khi `colsample_bytree = 0,9745` cộng nhiễu giữa các seed ở B07. Ngoài ra, mốc `k = 18` thêm `SERVER_TCP_FLAGS`, `DNS_TTL_ANSWER`, `OUT_PKTS` làm recall `dos` bật từ `33,2%` lên `51,0%` và `backdoor` từ `68,8%` lên `76,8%`.
+
+**Lưu ý bắt buộc đi kèm `k* = 8` (báo cáo rõ ở B11 và B15):**
+1. **Điểm mất dồn vào lớp hiếm và `std` cao hơn (`±0,0042`):** so với LightGBM 33 cột (`20261220-2251_lgbm_4236f5c`), trung bình 5 seed tại `k = 8` có:
+   - `dos`: recall `52,1% → 32,2%` (-19,9 pp), nhưng precision tăng nên F1 chỉ giảm nhẹ `0,437 → 0,422`.
+   - `backdoor`: recall `75,2% → 67,2%` (-8,0 pp, tương đương khoảng 2/25 dòng val), F1 `0,810 ± 0,018 → 0,767 ± 0,032`. Ở riêng seed 0, `backdoor` F1 giảm từ `0,826` xuống `0,744` (-0,082, tương đương khoảng 3/25 dòng val ở mức recall `64,0%`).
+   - `mitm`: recall `74,0% → 71,0%` (F1 `0,796 → 0,789`). `ransomware`: recall `89,5% → 92,5%` (F1 `0,900 → 0,901`).
+   - `k = 8` chưa gồm `DNS_TTL_ANSWER` (#17) và cả ba cột cờ TCP — cần theo dõi lại khi so B11 với mô hình 33 cột (nhất là tác động của `k = 8` lên RF, MLP, LR).
+2. **Hai trong 8 cột là cột dấu vân tay máy/công cụ (`TCP_WIN_MAX_OUT`, `TCP_WIN_MAX_IN`):** cả bốn cột nghi dấu vân tay (D11/B03) chiếm **`20,14%`** tổng `mean |SHAP|`:
+   - `TCP_WIN_MAX_OUT`: hạng #2 (macro rank #2, share `9,5%`).
+   - `TCP_WIN_MAX_IN`: hạng #3 (macro rank #3, share `7,9%`).
+   - `MIN_TTL`: hạng #21 (macro rank #15, share `1,7%`; nhưng đứng **#2 riêng trên lớp thật `backdoor`** với `mean |SHAP| = 0,5269`).
+   - `MAX_TTL`: hạng #27 (macro rank #27, share `1,0%`).
+   - Lượt đối chứng LightGBM **29 cột** bỏ cả bốn cột (`configs/b10/lgbm_without_fingerprint.yaml`, run `20261220-2303_lgbm_4236f5c`): val macro-F1 **`0,7787 ± 0,0026`** (giảm **`0,0092`** so với 33 cột `0,7879 ± 0,0021`, vẫn cao hơn RF 33 cột `0,7708` và MLP 33 cột `0,7406`). Các lớp chịu ảnh hưởng mạnh nhất theo trung bình 5 seed: `scanning` recall `53,2%` (-3,8 pp, F1 `0,574`), `ransomware` `86,8%` (-2,7 pp, F1 `0,879`), `dos` `50,9%` (-1,2 pp, F1 `0,431`), `injection` `66,6%` (-1,1 pp, F1 `0,735`), `password` `81,9%` (-1,1 pp, F1 `0,829`), `mitm` `73,2%` (-0,8 pp, F1 `0,790`); `backdoor` giữ nguyên recall `75,2%` (prec `88,1%`, F1 `0,811 ± 0,024`). Như vậy `k* = 8` phụ thuộc một phần vào dấu vân tay cửa sổ TCP, cần nêu rõ khi bàn về khả năng tổng quát hóa ngoài testbed NF-ToN-IoT-v2.
+
+**Ghi chú nhóm cờ TCP (D15), kiểm tra R1 và dấu vết nProbe:**
+- **Chia điểm ở 3 cột cờ TCP:** `CLIENT_TCP_FLAGS` (#10, `0,1304`), `TCP_FLAGS` (#12, `0,1269`), `SERVER_TCP_FLAGS` (#16, `0,0819`). Tổng đóng góp `0,3392` (`8,56%`) — nếu gộp chung sẽ đứng hạng #3, ngay dưới `TCP_WIN_MAX_OUT` (`0,3776`) và trên `TCP_WIN_MAX_IN` (`0,3148`). Vì vậy thứ hạng đơn lẻ đánh giá thấp vai trò thực của nhóm cờ TCP.
+- **R1 (rò rỉ dữ liệu):** sạch — không có cột định danh hay dấu hiệu rò rỉ nhãn nào lọt vào top đặc trưng; các cột dẫn đầu đều là đặc trưng hành vi flow hoặc dấu vân tay TCP/TLS đã nhận diện ở D11.
+- **Các cột đã qua sửa lỗi nProbe (D15) trong top 15:** `IN_BYTES` (#5, nâng cận dưới 66.652 dòng, nằm trong top 8), `FLOW_DURATION_MILLISECONDS` (#6, khôi phục tràn `uint32` ở 3.127.422 dòng gốc — nhiều nhất trong các cột D15 sửa, nằm trong top 8), `NUM_PKTS_UP_TO_128_BYTES` (#11), `NUM_PKTS_128_TO_256_BYTES` (#13), `DST_TO_SRC_AVG_THROUGHPUT` (#14), `SRC_TO_DST_AVG_THROUGHPUT` (#15). Phép sửa `FLOW_DURATION_MILLISECONDS` khôi phục giá trị gốc nên ít rủi ro tạo dấu vết vá lệch lớp hơn `IN_BYTES`/histogram, nhưng vì cả hai cột #5 và #6 đều nằm trong `k* = 8`, B13 và B15 cần ghi rõ khi phân tích lỗi và khi so sánh với các bài báo dùng NF-ToN-IoT-v2 chưa sửa.
+
+**Hạn chế phương pháp luận:**
+1. Tập `val` được dùng chung cho cả dừng sớm LightGBM và chấm đường cong `k` (tương tự lưu ý ở D12), nên mức chênh quanh khuỷu tay có thể hơi lạc quan; điểm chốt cuối cùng vẫn lấy từ tập `test` ở Cổng 3.
+2. TreeSHAP được tính trên mẫu `X_train` của chính mô hình fit trên `X_train`, nên có thể hơi nhấn mạnh những cột mô hình bám sát dữ liệu huấn luyện (như `backdoor` 73 dòng).
+3. Độ lệch chuẩn `std` qua 5 seed chỉ phản ánh biến thiên huấn luyện, không phản ánh biến thiên khi lấy mẫu khác cho TreeSHAP (`sample_seed = 42` cố định).
 
 ---
 

@@ -73,7 +73,9 @@ Mỗi mục backlog một dòng. Cột *Người làm* và *Người đọc lạ
 | B06 | `feat/b06-random-forest` | #12 | TV4 | TV1 | RF tinh chỉnh 20 lần thử; 5 seed đạt val macro-F1 0,7708 ± 0,0020 |
 | B07 | `feat/b07-lgbm` | #14 | TV3 | TV2 (chưa có review trên PR #14; TV2 xác nhận đã đọc) | LightGBM tinh chỉnh 20 lần thử, không trọng số lớp; 5 seed đạt val macro-F1 0,7879 ± 0,0021 |
 | B08 | `feat/b08-mlp` | #15 | TV3 | TV1 (chưa có review trên PR #15; TV1 xác nhận đã đọc) | MLP cơ bản tinh chỉnh 20 lần thử, không trọng số lớp; 5 seed đạt val macro-F1 0,7406 ± 0,0085 |
-| B09–B15 | — | — | — | — | Chưa có trên `main` |
+| B09 | — | — | — | — | Chưa có trên `main` |
+| B10 | `feat/b10-shap` | Chờ mở PR | TV2 | Chờ TV3 | TreeSHAP + đường cong top-k trên LightGBM 33 cột (Spearman 0,9912) và đối chứng 29 cột bỏ dấu vân tay (0,7787 ± 0,0026); TV1 chốt `k* = 8` (0,7762 ± 0,0042, D16) |
+| B11–B15 | — | — | — | — | Chưa có trên `main` |
 
 ## Nhật ký từng bước
 
@@ -97,6 +99,25 @@ Ghi lại **những gì đã làm** ở từng mục backlog, để người kh�
 **Còn mở / chuyển cho mục sau:**
 - …
 -->
+
+### B10 — TreeSHAP trên LightGBM và chọn top-k đặc trưng
+
+**Nhánh / PR:** `feat/b10-shap` · Chờ mở PR · commit `fabd7d8`, `b68a22c`
+**Người làm:** TV2 · **Người đọc lại:** Chờ TV3
+
+**Đã làm:**
+- Thêm cấu hình đối chứng `configs/b10/lgbm_without_fingerprint.yaml` (`fabd7d8`) bỏ 4 cột dấu vân tay `MIN_TTL`, `MAX_TTL`, `TCP_WIN_MAX_IN`, `TCP_WIN_MAX_OUT` theo D11/B03.
+- Thêm script xếp hạng TreeSHAP path-dependent và quét đường cong top-k (`b68a22c`, gộp từ `4236f5c` khi dọn lịch sử nhánh; code và config giống hệt), chỉ dùng mẫu cân bằng `X_train` (`max_per_class = 5000`, `sample_seed = 42`, 37.185 dòng) và chấm `val`, tuyệt đối không đọc `test`.
+- Chạy tái lập LightGBM 33 cột làm nguồn TreeSHAP (`20261220-2251_lgbm_4236f5c`), lượt đối chứng 29 cột (`20261220-2303_lgbm_4236f5c`) và lượt TreeSHAP + đường cong 10 mốc `k` (`20261220-2319_shap_4236f5c`), đều qua 5 seed.
+- TV1 duyệt **`k* = 8`** (giữ gốc 33 đặc trưng D11) kèm 2 lưu ý bắt buộc; ghi nhận toàn bộ quyết định và bằng chứng vào [D16](decisions.md#d16--chọn-top-k-đặc-trưng-từ-treeshap-b10) và [`experiment_log.md`](experiment_log.md).
+
+**Kết quả:** nguồn 33 cột đạt val macro-F1 0,7879 ± 0,0021 (khớp B07); đối chứng 29 cột đạt **0,7787 ± 0,0026** (-0,0092, vẫn trên RF 0,7708 và MLP 0,7406). TreeSHAP ổn định cao (sai số cộng tính tối đa `6,87e-10`, Spearman 5 seed TB 0,9912). Top 8 (`57,1%` `|SHAP|`): `L7_PROTO`, `TCP_WIN_MAX_OUT`, `TCP_WIN_MAX_IN`, `LONGEST_FLOW_PKT`, `IN_BYTES`, `FLOW_DURATION_MILLISECONDS`, `RETRANSMITTED_OUT_PKTS`, `OUT_BYTES`. Tại **`k* = 8`**, val macro-F1 đạt **0,7762 ± 0,0042** (~98,5% điểm 33 cột với 8/33 đặc trưng; thời gian đo ở B10 phụ thuộc `best_iteration` và tải máy, không đơn điệu theo `k`, sẽ đo lại ở B11); 4 cột dấu vân tay chiếm 20,14% `|SHAP|` (`MIN_TTL` #21 nhưng #2 riêng trên `backdoor`), 3 cột cờ TCP chia 8,56% (gộp sẽ hạng 3). Chi tiết: [D16](decisions.md#d16--chọn-top-k-đặc-trưng-từ-treeshap-b10) và [`experiment_log.md`](experiment_log.md).
+
+**Còn mở / chuyển cho mục sau:**
+- B11: huấn luyện lại LR, RF, LightGBM, MLP với đúng **8 cột theo thứ tự hạng TreeSHAP** trong D16; theo dõi kỹ mức giảm ở `dos`/`backdoor` và sự khác biệt giữa các họ mô hình (nhất là khi thiếu `DNS_TTL_ANSWER` và nhóm cờ TCP). Vẫn còn mở câu hỏi dùng lại hay tinh chỉnh lại siêu tham số ở B11 (D12).
+- B12: đối chiếu thứ hạng TreeSHAP với gain importance của LightGBM (từ B07/run nguồn).
+- B13 & B15: kiểm tra vai trò của các cột đã qua sửa lỗi nProbe (D15) trong top 15 — đặc biệt hai cột nằm trong `k* = 8` là `IN_BYTES` (#5) và `FLOW_DURATION_MILLISECONDS` (#6, sửa tràn `uint32` ở 3.127.422 dòng gốc), cùng `NUM_PKTS_UP_TO_128_BYTES` (#11), `NUM_PKTS_128_TO_256_BYTES` (#13), `*_AVG_THROUGHPUT` (#14–#15) — và ghi rõ phụ thuộc vào 2 cột cửa sổ TCP khi bàn về tổng quát hóa ngoài testbed.
+- Chờ TV3 đọc lại nhánh/PR và chuyển B10 sang *Xong*.
 
 ### Cổng 2 — Phạm vi deep learning (đã qua)
 
@@ -169,7 +190,7 @@ Ghi lại **những gì đã làm** ở từng mục backlog, để người kh�
 - B09: thử `class_weight` cho RF, xem recall `dos`, `backdoor`, `mitm`, `ransomware` có tăng không.
 - B11: dùng lại bộ params này hay tinh chỉnh lại khi train với top-k đặc trưng (D12, còn mở).
 
-### B09–B15 — Chưa có trên `main`
+### B09, B11–B15 — Chưa có trên `main`
 
 Các mục này chưa merge vào `main`; mục nào đang làm trên nhánh riêng sẽ được ghi khi merge.
 
