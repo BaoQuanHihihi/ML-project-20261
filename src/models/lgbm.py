@@ -11,6 +11,7 @@ import numpy as np
 import pandas as pd
 
 from src.models.base import ModelSkeleton
+from src.models.class_weight import balanced_sqrt_weights, split_class_weight
 
 DEFAULT_EARLY_STOPPING_ROUNDS = 50
 EARLY_STOPPING_METRIC = "macro_f1"
@@ -24,7 +25,8 @@ class LightGBMModel(ModelSkeleton):
     """LightGBM đa lớp, dừng sớm theo macro-F1 trên val.
 
     - Mọi tham số trong config (trừ `early_stopping_rounds` và các tham số trong _RESERVED) chuyển thẳng
-      cho LGBMClassifier, ví dụ num_leaves, class_weight: balanced.
+      cho LGBMClassifier, ví dụ num_leaves, class_weight: balanced. Riêng `class_weight: balanced_sqrt`
+      (B09) được tính từ y_train trong fit() (src.models.class_weight).
     - `n_estimators` là trần số vòng boosting; dừng sớm chọn số vòng thật (`best_iteration`).
     - Dừng sớm theo macro-F1 trên (X_val, y_val), cùng chỉ số với việc chọn mô hình và với MLP (D14).
       Val chỉ dùng để chọn số vòng, không dùng để fit cây. Tắt metric mặc định (multi_logloss) để
@@ -49,7 +51,9 @@ class LightGBMModel(ModelSkeleton):
             raise ValueError("lgbm: early_stopping_rounds phải là số nguyên dương.")
         super().__init__(params, seed)
         self._early_stopping_rounds = rounds
-        lgbm_params = {name: value for name, value in self.params.items() if name != "early_stopping_rounds"}
+        lgbm_params, self._balanced_sqrt = split_class_weight(
+            {name: value for name, value in self.params.items() if name != "early_stopping_rounds"}
+        )
         self._classifier = lgb.LGBMClassifier(
             **{"verbose": -1, **lgbm_params},
             objective="multiclass",
@@ -61,6 +65,8 @@ class LightGBMModel(ModelSkeleton):
     def fit(
         self, X_train: pd.DataFrame, y_train: np.ndarray, X_val: pd.DataFrame, y_val: np.ndarray
     ) -> None:
+        if self._balanced_sqrt:
+            self._classifier.set_params(class_weight=balanced_sqrt_weights(y_train))
         self._classifier.fit(
             X_train,
             y_train,
