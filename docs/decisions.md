@@ -310,8 +310,7 @@ Dòng tham chiếu lớp đa số: 0,0421. Độ lệch chuẩn bằng 0 vì câ
 
   Không tinh chỉnh `class_weight` (để mặc định, không trọng số), vì tác dụng của trọng số lớp là câu hỏi riêng của B09. `random_state` (= seed) và `n_jobs = -1` do `RandomForestModel` đặt.
 
-**Còn mở:**
-- Ở B11 (train lại với top-k đặc trưng), dùng lại siêu tham số đã tìm với toàn bộ đặc trưng hay tinh chỉnh lại? TBD — cần duyệt.
+**B11 (train lại với top-k đặc trưng). Đã chốt (TV1):** dùng lại nguyên siêu tham số đã tìm với 33 đặc trưng (B05–B08), **không tinh chỉnh lại**. Câu hỏi của B11 là macro-F1 và thời gian train/infer đổi thế nào khi chỉ bỏ bớt đặc trưng; tinh chỉnh lại sẽ đổi thêm siêu tham số và tốn thêm ngân sách cho riêng bản top-k, nên so sánh không còn công bằng. Config ở `configs/b11/`.
 
 **Không gian random search của LightGBM (B07). Đã chốt (TV2 duyệt):** nằm ở `configs/lgbm.yaml`. B07 đã chạy với không gian này (run tinh chỉnh ghi trong experiment log). Nếu nhóm đổi khoảng hoặc tham số cố định thì phải chạy lại cả lượt tinh chỉnh và lượt 5 seed, rồi thay hai dòng B07 trong experiment log.
 

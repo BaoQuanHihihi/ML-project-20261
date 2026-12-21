@@ -1,0 +1,19 @@
+# B11 — logreg chỉ với top-8 đặc trưng TreeSHAP (D16, đúng thứ tự hạng).
+# Giữ nguyên params của configs/logreg.yaml, không tinh chỉnh lại (D12).
+# Chạy: python -m src.experiment configs/b11/logreg_top8.yaml
+model: logreg
+
+features:
+  - L7_PROTO
+  - TCP_WIN_MAX_OUT
+  - TCP_WIN_MAX_IN
+  - LONGEST_FLOW_PKT
+  - IN_BYTES
+  - FLOW_DURATION_MILLISECONDS
+  - RETRANSMITTED_OUT_PKTS
+  - OUT_BYTES
+
+params:
+  C: 10
+  max_iter: 1000   # lbfgs cần khoảng 314 vòng; 100 (mặc định) chưa hội tụ
+  log1p: true   # D15 (TV1 duyệt): log1p mọi cột đầu vào (ở đây 8 cột) trước StandardScaler

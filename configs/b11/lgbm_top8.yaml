@@ -1,0 +1,28 @@
+# B11 — lgbm chỉ với top-8 đặc trưng TreeSHAP (D16, đúng thứ tự hạng).
+# Giữ nguyên params của configs/lgbm.yaml, không tinh chỉnh lại (D12).
+# Chạy: python -m src.experiment configs/b11/lgbm_top8.yaml
+model: lgbm
+
+features:
+  - L7_PROTO
+  - TCP_WIN_MAX_OUT
+  - TCP_WIN_MAX_IN
+  - LONGEST_FLOW_PKT
+  - IN_BYTES
+  - FLOW_DURATION_MILLISECONDS
+  - RETRANSMITTED_OUT_PKTS
+  - OUT_BYTES
+
+params:
+  n_estimators: 3000
+  early_stopping_rounds: 100
+  min_child_weight: 1.0
+  subsample_freq: 1
+  n_jobs: -1
+  # Từ tinh chỉnh runs/lgbm/20261219-1028_lgbm_tune_ba49548 (lần thử #15, macro-F1 val 0,7902, seed 0)
+  learning_rate: 0.05324
+  num_leaves: 242
+  min_child_samples: 50
+  subsample: 0.998
+  colsample_bytree: 0.9745
+  reg_lambda: 0.24
