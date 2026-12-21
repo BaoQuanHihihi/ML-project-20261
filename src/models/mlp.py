@@ -81,7 +81,7 @@ class MLPModel(ModelSkeleton):
     - Tiền xử lý chỉ fit trên X_train: log1p (float64) cho cả 33 cột rồi StandardScaler (D15, dùng chung
       với LR qua src.models.preprocessing). `log1p: false` chỉ để chạy đối chứng.
     - Kiến trúc: hidden_layers lớp ẩn rộng hidden_width, ReLU, dropout. Loss cross-entropy không trọng số
-      lớp (trọng số lớp là câu hỏi của B09). Adam, learning rate cố định, weight_decay.
+      lớp (B09 cho thấy trọng số lớp không có lợi trên mô hình cây, D14, D17). Adam, learning rate cố định, weight_decay.
     - Dừng sớm theo macro-F1 trên (X_val, y_val): dừng khi `patience` epoch liền không tăng, tối đa
       `max_epochs`; giữ trọng số của epoch tốt nhất. Val chỉ dùng để chọn epoch, không dùng để fit.
     - Sau fit(): `epochs_trained` (số epoch đã chạy, src.tune dùng để phát hiện chạm trần max_epochs) và

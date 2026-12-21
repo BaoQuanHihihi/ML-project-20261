@@ -29,7 +29,8 @@ params:
 # Không gian random search (20 lần thử theo tuning_budget), lý do ở docs/decisions.md D12.
 # Cách viết: xem docstring của src/tune.py.
 # Không tinh chỉnh class_weight: mô hình gốc B05–B08 không dùng trọng số lớp, tác dụng của trọng số lớp
-# là câu hỏi của B09 (giống configs/rf.yaml của B06 và D14 của MLP).
+# là câu hỏi riêng của B09 (giống configs/rf.yaml của B06 và D14 của MLP).
+# B09 (D17): balanced / balanced_sqrt làm macro-F1 val giảm (0,7762 / 0,7807 so với 0,7879), nên giữ không trọng số.
 search_space:
   learning_rate: {log_uniform: [0.02, 0.2]}
   num_leaves: {int_uniform: [15, 255]}

@@ -73,7 +73,7 @@ Mỗi mục backlog một dòng. Cột *Người làm* và *Người đọc lạ
 | B06 | `feat/b06-random-forest` | #12 | TV4 | TV1 | RF tinh chỉnh 20 lần thử; 5 seed đạt val macro-F1 0,7708 ± 0,0020 |
 | B07 | `feat/b07-lgbm` | #14 | TV3 | TV2 (chưa có review trên PR #14; TV2 xác nhận đã đọc) | LightGBM tinh chỉnh 20 lần thử, không trọng số lớp; 5 seed đạt val macro-F1 0,7879 ± 0,0021 |
 | B08 | `feat/b08-mlp` | #15 | TV3 | TV1 (chưa có review trên PR #15; TV1 xác nhận đã đọc) | MLP cơ bản tinh chỉnh 20 lần thử, không trọng số lớp; 5 seed đạt val macro-F1 0,7406 ± 0,0085 |
-| B09 | `feat/b09-class-weight` | Chưa có PR | TV1 | TV4 (đọc bản pull về máy, chưa có PR) | `balanced` / `balanced_sqrt` trên RF, LightGBM, LR, giữ params: LightGBM 0,7762 / 0,7807 (mốc 0,7879), RF 0,7580 / 0,7711 (mốc 0,7708), LR 0,4132 / 0,5416 (mốc 0,5111); giữ không trọng số (D17) |
+| B09 | `feat/b09-class-weight` | #20 | TV1 | TV4 (chưa có review trên PR #20; TV4 xác nhận đã đọc) | `balanced` / `balanced_sqrt` trên RF, LightGBM, LR, giữ params: LightGBM 0,7762 / 0,7807 (mốc 0,7879), RF 0,7580 / 0,7711 (mốc 0,7708), LR 0,4132 / 0,5416 (mốc 0,5111); giữ không trọng số (D17) |
 | B10 | `feat/b10-shap` | #16 | TV2 | TV3 (chưa có review trên PR #16; TV3 xác nhận đã đọc) | TreeSHAP + đường cong top-k trên LightGBM 33 cột (Spearman 0,9912) và đối chứng 29 cột bỏ dấu vân tay (0,7787 ± 0,0026); TV1 chốt `k* = 8` (0,7762 ± 0,0042, D16) |
 | B11 | `feat/b11-topk` | #17 | TV3 | TV1 (chưa có review trên PR #17; TV1 xác nhận đã đọc) | Top-8 (D16), giữ siêu tham số (D12): LightGBM 0,7762 (-0,0117), RF 0,7585 (-0,0123), MLP 0,7089 (-0,0317), LR 0,3071 (-0,2040); train nhanh hơn ở cả 4 mô hình, infer LightGBM chậm gần gấp đôi |
 | B12–B15 | — | — | — | — | Chưa có trên `main` |
@@ -103,8 +103,8 @@ Ghi lại **những gì đã làm** ở từng mục backlog, để người kh�
 
 ### B09 — Trọng số lớp
 
-**Nhánh / PR:** `feat/b09-class-weight` · chưa có PR · commit `e027996`, `d704e1e`, `1b72e2f`
-**Người làm:** TV1 (nhận thay TV3) · **Người đọc lại:** TV4 (đọc bản pull về máy, chưa có PR)
+**Nhánh / PR:** `feat/b09-class-weight` · #20 · commit `e027996`, `d704e1e`, `1b72e2f`, `560fcee`
+**Người làm:** TV1 (nhận thay TV3) · **Người đọc lại:** TV4 (chưa có review trên PR #20; TV4 xác nhận đã đọc)
 
 **Đã làm:**
 - TV1 chốt cách làm: thử trên RF, LightGBM, LR (MLP theo D14, chỉ thêm nếu mô hình cây có lợi); hai kiểu `balanced` và `balanced_sqrt`; giữ nguyên siêu tham số đã tinh chỉnh như B11 (D12).
