@@ -70,7 +70,7 @@ Chọn đặc trưng:
 
 Trọng số lớp:
 
-- B09: chờ TV4 đọc lại. `balanced` và `balanced_sqrt` tăng recall lớp hiếm nhưng không tăng macro-F1 của mô hình cây; giữ không trọng số (D17).
+- B09: xong. `balanced` và `balanced_sqrt` tăng recall lớp hiếm nhưng không tăng macro-F1 của mô hình cây; giữ không trọng số (D17).
 
 Còn lại trước Cổng 3: B12–B14.
 

@@ -374,7 +374,7 @@ Không tinh chỉnh `max_bin` (mặc định 255 đủ cho 33 cột số) và `m
 |---|---|
 | Tiền xử lý | Chuẩn hóa (`StandardScaler`), chỉ fit trên train. Hai cột `*_SECOND_BYTES` đã bỏ (D15) nên bước xử lý riêng của D13 không còn dùng. Trước `StandardScaler`, áp `log1p` (float64) cho cả 33 cột (TV1 duyệt, xem mục "Còn mở" của D15) |
 | Kiến trúc | Mạng truyền thẳng (feed-forward) vài lớp ẩn, ReLU, dropout |
-| Loss | Cross-entropy; thêm trọng số lớp chỉ khi B09 cho thấy có lợi, giống các mô hình cây |
+| Loss | Cross-entropy; thêm trọng số lớp chỉ khi B09 cho thấy có lợi, giống các mô hình cây. *(B09: không có lợi trên mô hình cây, giữ không trọng số, D17.)* |
 | Tối ưu | Adam, learning rate cố định |
 | Dừng sớm | Theo macro-F1 trên val, patience 5 epoch, tối đa 50 epoch |
 | Tinh chỉnh | Theo `tuning_budget` (D12), cùng ngân sách với RF và LightGBM |
@@ -544,7 +544,7 @@ Phải giữ **đúng thứ tự cột** khi nạp dữ liệu ở B11 vì `load
 ---
 
 ## D17 — Trọng số lớp (B09): giữ không trọng số
-**Trạng thái:** Đã chốt (TV1 duyệt; chờ TV4 đọc lại B09)
+**Trạng thái:** Đã chốt (TV1 duyệt; TV4 đã đọc lại B09)
 
 **Bối cảnh:** B09 hỏi trọng số lớp có tăng recall `ransomware`, `mitm`, `backdoor` mà không làm giảm macro-F1 không. Mô hình gốc B05–B08 không dùng trọng số lớp (D12, D14); D14 quy định MLP chỉ thêm trọng số lớp nếu B09 cho thấy có lợi trên mô hình cây.
 
