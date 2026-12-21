@@ -1,0 +1,26 @@
+# B11 — mlp chỉ với top-8 đặc trưng TreeSHAP (D16, đúng thứ tự hạng).
+# Giữ nguyên params của configs/mlp.yaml, không tinh chỉnh lại (D12).
+# Chạy: python -m src.experiment configs/b11/mlp_top8.yaml
+model: mlp
+
+features:
+  - L7_PROTO
+  - TCP_WIN_MAX_OUT
+  - TCP_WIN_MAX_IN
+  - LONGEST_FLOW_PKT
+  - IN_BYTES
+  - FLOW_DURATION_MILLISECONDS
+  - RETRANSMITTED_OUT_PKTS
+  - OUT_BYTES
+
+params:
+  max_epochs: 50
+  patience: 5
+  log1p: true   # D15 (TV1 duyệt): log1p mọi cột đầu vào (ở đây 8 cột) trước StandardScaler
+  # Từ tinh chỉnh runs/mlp/20261220-0808_mlp_tune_354fc70 (lần thử #3, macro-F1 val 0,7511, seed 0)
+  hidden_layers: 3
+  hidden_width: 512
+  dropout: 0.0
+  learning_rate: 0.005186
+  batch_size: 4096
+  weight_decay: 0.0

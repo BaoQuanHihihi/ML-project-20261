@@ -75,7 +75,8 @@ Mỗi mục backlog một dòng. Cột *Người làm* và *Người đọc lạ
 | B08 | `feat/b08-mlp` | #15 | TV3 | TV1 (chưa có review trên PR #15; TV1 xác nhận đã đọc) | MLP cơ bản tinh chỉnh 20 lần thử, không trọng số lớp; 5 seed đạt val macro-F1 0,7406 ± 0,0085 |
 | B09 | — | — | — | — | Chưa có trên `main` |
 | B10 | `feat/b10-shap` | Chờ mở PR | TV2 | Chờ TV3 | TreeSHAP + đường cong top-k trên LightGBM 33 cột (Spearman 0,9912) và đối chứng 29 cột bỏ dấu vân tay (0,7787 ± 0,0026); TV1 chốt `k* = 8` (0,7762 ± 0,0042, D16) |
-| B11–B15 | — | — | — | — | Chưa có trên `main` |
+| B11 | `feat/b11-topk` | Chờ mở PR | TV3 | Chờ TV1 | Top-8 (D16), giữ siêu tham số (D12): LightGBM 0,7762 (-0,0117), RF 0,7585 (-0,0123), MLP 0,7089 (-0,0317), LR 0,3071 (-0,2040); train nhanh hơn ở cả 4 mô hình, infer LightGBM chậm gần gấp đôi |
+| B12–B15 | — | — | — | — | Chưa có trên `main` |
 
 ## Nhật ký từng bước
 
@@ -99,6 +100,34 @@ Ghi lại **những gì đã làm** ở từng mục backlog, để người kh�
 **Còn mở / chuyển cho mục sau:**
 - …
 -->
+
+### B11 — Train lại 4 mô hình với top-8 đặc trưng TreeSHAP
+
+**Nhánh / PR:** `feat/b11-topk` · Chờ mở PR · commit `c683a59`
+**Người làm:** TV3 · **Người đọc lại:** Chờ TV1
+
+**Đã làm:**
+- TV1 chốt câu hỏi còn mở của D12: dùng lại nguyên siêu tham số của bản 33 cột, không tinh chỉnh lại, vì B11 hỏi macro-F1 và thời gian đổi thế nào khi chỉ bỏ bớt đặc trưng.
+- Thêm `configs/b11/{logreg,rf,lgbm,mlp}_top8.yaml`: 8 cột của D16 đúng thứ tự hạng TreeSHAP, `params` chép nguyên từ config 33 cột.
+- Chạy 8 lượt 5 seed nối tiếp trên cùng máy và cùng commit `c683a59`: với mỗi mô hình, mốc 33 cột rồi bản top-8, để thời gian train/infer so được với nhau (thời gian ở B05–B08 và B10 đo trên máy và tải khác nhau).
+
+**Kết quả** (val, 5 seed; thời gian là trung bình mỗi seed):
+
+| Mô hình | Macro-F1 33 cột | Macro-F1 top-8 | Chênh | Train 33 → 8 (s) | Infer 33 → 8 (s) |
+|---|---:|---:|---:|---:|---:|
+| LightGBM | 0,7879 ± 0,0021 | 0,7762 ± 0,0042 | -0,0117 | 49,5 → 43,7 (-12%) | 2,67 → 5,17 (+94%) |
+| RF | 0,7708 ± 0,0020 | 0,7585 ± 0,0013 | -0,0123 | 22,2 → 8,9 (-60%) | 0,81 → 0,73 (-10%) |
+| MLP | 0,7406 ± 0,0085 | 0,7089 ± 0,0055 | -0,0317 | 134,2 → 102,4 (-24%) | 0,83 → 0,71 (-14%) |
+| LR | 0,5111 ± 0,0000 | 0,3071 ± 0,0000 | -0,2040 | 71,7 → 24,0 (-67%) | 0,11 → 0,05 |
+
+- Ba mốc 33 cột LightGBM, RF, MLP khớp đúng B07, B06, B08. LR ra 0,5111 thay vì 0,5128 của B05: cùng code và thư viện, nhưng lbfgs dừng ở 430 vòng trên máy này so với 314 vòng trên máy chạy B05.
+- Hai mô hình cây mất khoảng 0,012; MLP mất gần gấp 3; LR gần như hỏng (recall `dos`, `backdoor`, `mitm` về 0%). Thứ hạng TreeSHAP lấy từ LightGBM, nên 8 cột này hợp với mô hình cây hơn.
+- Ở cả 3 mô hình còn dùng được, điểm mất dồn vào lớp hiếm, nhất là `backdoor` (-8 đến -13 pp recall). Riêng `dos`: cây mất recall (-8 đến -20 pp), MLP lại tăng (+10 pp).
+- Thời gian không giảm theo tỉ lệ số cột: RF nhanh hơn rõ nhất; LightGBM mỗi vòng nhanh hơn nhưng cần gần gấp đôi số vòng (TB 236 so với 128) nên infer chậm hơn; MLP gần như cùng thời gian mỗi epoch, nhanh hơn chủ yếu do dừng sớm hơn.
+
+**Còn mở / chuyển cho mục sau:**
+- B15: khi viết báo cáo, nói rõ top-8 chỉ đáng dùng cho mô hình cây; LR và MLP cần nhiều cột hơn.
+- Chờ TV1 đọc lại nhánh/PR và chuyển B11 sang *Xong*.
 
 ### B10 — TreeSHAP trên LightGBM và chọn top-k đặc trưng
 

@@ -1,0 +1,20 @@
+# B11 — rf chỉ với top-8 đặc trưng TreeSHAP (D16, đúng thứ tự hạng).
+# Giữ nguyên params của configs/rf.yaml, không tinh chỉnh lại (D12).
+# Chạy: python -m src.experiment configs/b11/rf_top8.yaml
+model: rf
+
+features:
+  - L7_PROTO
+  - TCP_WIN_MAX_OUT
+  - TCP_WIN_MAX_IN
+  - LONGEST_FLOW_PKT
+  - IN_BYTES
+  - FLOW_DURATION_MILLISECONDS
+  - RETRANSMITTED_OUT_PKTS
+  - OUT_BYTES
+
+params:
+  n_estimators: 100
+  max_depth: 24
+  min_samples_leaf: 2
+  max_features: 0.33
