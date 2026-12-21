@@ -17,7 +17,7 @@ Trạng thái của từng mục nằm ở cột *Trạng thái* trong [`backlog
 |---|---|---|
 | Cổng 1 — Khóa giao thức | B01–B03 | Đã qua (trước B05, B06) |
 | Cổng 2 — Phạm vi deep learning | B05–B08 | Đã qua (2026-12-20, sau B08; giữ D14) |
-| Cổng 3 — Mở tập test | B09–B14 (B15 làm tại cổng) | Chưa tới |
+| Cổng 3 — Mở tập test | B09–B14 (B15 làm tại cổng) | Chưa tới (B09 chờ đọc lại) |
 | Xong báo cáo | B15 | Chưa tới |
 
 Báo cáo nên viết dần ở mỗi cổng, không dồn tới cuối (biện pháp của R4 trong [`risks.md`](risks.md)).
@@ -73,7 +73,7 @@ Mỗi mục backlog một dòng. Cột *Người làm* và *Người đọc lạ
 | B06 | `feat/b06-random-forest` | #12 | TV4 | TV1 | RF tinh chỉnh 20 lần thử; 5 seed đạt val macro-F1 0,7708 ± 0,0020 |
 | B07 | `feat/b07-lgbm` | #14 | TV3 | TV2 (chưa có review trên PR #14; TV2 xác nhận đã đọc) | LightGBM tinh chỉnh 20 lần thử, không trọng số lớp; 5 seed đạt val macro-F1 0,7879 ± 0,0021 |
 | B08 | `feat/b08-mlp` | #15 | TV3 | TV1 (chưa có review trên PR #15; TV1 xác nhận đã đọc) | MLP cơ bản tinh chỉnh 20 lần thử, không trọng số lớp; 5 seed đạt val macro-F1 0,7406 ± 0,0085 |
-| B09 | — | — | — | — | Chưa có trên `main` |
+| B09 | `feat/b09-class-weight` | TBD | TV1 | TV4 (chờ đọc lại) | `balanced` / `balanced_sqrt` trên RF, LightGBM, LR, giữ params: LightGBM 0,7762 / 0,7807 (mốc 0,7879), RF 0,7580 / 0,7711 (mốc 0,7708), LR 0,4132 / 0,5416 (mốc 0,5111); giữ không trọng số (D17) |
 | B10 | `feat/b10-shap` | #16 | TV2 | TV3 (chưa có review trên PR #16; TV3 xác nhận đã đọc) | TreeSHAP + đường cong top-k trên LightGBM 33 cột (Spearman 0,9912) và đối chứng 29 cột bỏ dấu vân tay (0,7787 ± 0,0026); TV1 chốt `k* = 8` (0,7762 ± 0,0042, D16) |
 | B11 | `feat/b11-topk` | #17 | TV3 | TV1 (chưa có review trên PR #17; TV1 xác nhận đã đọc) | Top-8 (D16), giữ siêu tham số (D12): LightGBM 0,7762 (-0,0117), RF 0,7585 (-0,0123), MLP 0,7089 (-0,0317), LR 0,3071 (-0,2040); train nhanh hơn ở cả 4 mô hình, infer LightGBM chậm gần gấp đôi |
 | B12–B15 | — | — | — | — | Chưa có trên `main` |
@@ -100,6 +100,23 @@ Ghi lại **những gì đã làm** ở từng mục backlog, để người kh�
 **Còn mở / chuyển cho mục sau:**
 - …
 -->
+
+### B09 — Trọng số lớp
+
+**Nhánh / PR:** `feat/b09-class-weight` · PR: TBD · commit `e027996`, `d704e1e`
+**Người làm:** TV1 (nhận thay TV3) · **Người đọc lại:** TV4 (chờ đọc lại)
+
+**Đã làm:**
+- TV1 chốt cách làm: thử trên RF, LightGBM, LR (MLP theo D14, chỉ thêm nếu mô hình cây có lợi); hai kiểu `balanced` và `balanced_sqrt`; giữ nguyên siêu tham số đã tinh chỉnh như B11 (D12).
+- Thêm `class_weight: balanced_sqrt` (căn bậc hai của `balanced`, tính từ `y_train` trong `fit()`) ở `src/models/class_weight.py`, nối vào `RandomForestModel`, `LightGBMModel`, `LogisticRegressionModel`; `balanced` vẫn chuyển thẳng cho thư viện. Test: `tests/test_class_weight.py` (`e027996`).
+- Thêm 6 config `configs/b09/{rf,lgbm,logreg}_{balanced,balanced_sqrt}.yaml`, `params` chép nguyên từ config gốc (`d704e1e`), chạy 5 seed. Mốc không trọng số là các run 33 cột của B11 (cùng máy).
+
+**Kết quả:** trọng số lớp tăng recall `backdoor`, `ransomware`, `mitm` và nhất là `dos` (38–52% lên khoảng 85%), `scanning`, nhưng precision các lớp đó và recall `Benign` giảm. Macro-F1 val: LightGBM 0,7762 / 0,7807 (mốc 0,7879; `balanced_sqrt` dưới mốc ở cả 5 seed, train chậm gấp 2,6 lần), RF 0,7580 / 0,7711 (mốc 0,7708), LR 0,4132 / 0,5416 (mốc 0,5111). Câu hỏi B09 có câu trả lời là không: với mô hình cây, trọng số lớp không tăng recall lớp hiếm mà giữ nguyên macro-F1, trừ RF `balanced_sqrt` chỉ ngang mốc. TV1 chốt giữ không trọng số cho mọi mô hình; MLP không đổi (D14). Chi tiết: [D17](decisions.md#d17--trọng-số-lớp-b09-giữ-không-trọng-số), 6 run `*_d704e1e` trong [`experiment_log.md`](experiment_log.md).
+
+**Còn mở / chuyển cho mục sau:**
+- TV4 đọc lại; đạt Definition of Done thì B09 chuyển sang *Xong*.
+- B13: trọng số lớp đổi `dos` từ bị đoán thành `xss`/`Benign` sang được gom rộng (precision khoảng 32%); dùng confusion matrix của các run B09 khi phân tích `dos`.
+- B15: ghi trọng số lớp là đánh đổi recall ↔ precision; nêu kết quả LR `balanced_sqrt` (0,5416) như một phát hiện, không phải cấu hình cuối.
 
 ### B11 — Train lại 4 mô hình với top-8 đặc trưng TreeSHAP
 
@@ -219,7 +236,7 @@ Ghi lại **những gì đã làm** ở từng mục backlog, để người kh�
 - B09: thử `class_weight` cho RF, xem recall `dos`, `backdoor`, `mitm`, `ransomware` có tăng không.
 - B11: dùng lại bộ params này hay tinh chỉnh lại khi train với top-k đặc trưng (D12, còn mở). *(Đã chốt ở B11: dùng lại, D12.)*
 
-### B09, B12–B15 — Chưa có trên `main`
+### B12–B15 — Chưa có trên `main`
 
 Các mục này chưa merge vào `main`; mục nào đang làm trên nhánh riêng sẽ được ghi khi merge.
 
