@@ -20,7 +20,9 @@ from src.error_analysis import (
     marker_table,
     pair_table,
     run_error_analysis,
+    printed_pairs,
     swap_recalls,
+    throughput_trace,
     top_two,
 )
 from src.experiment import run_experiment
@@ -96,13 +98,18 @@ def test_pair_table_ranks_by_share_and_compares_twins_with_correct_rows():
 
 
 def test_marker_table_compares_recall_with_and_without_marker():
-    y = np.array([1, 1, 1, 0])
-    seeds = [(np.array([1, 0, 0, 0]), np.zeros(4, dtype=int))]
+    y = np.array([1, 1, 1, 1, 0])
+    seeds = [(np.array([1, 1, 0, 0, 0]), np.zeros(5, dtype=int))]
+    marked = np.array([True, False, False, False, False])
+    conflict = np.array([False, False, True, True, False])
 
-    table = marker_table(y, seeds, {"m": np.array([True, False, False, False])}, CLASSES)
+    table = marker_table(y, seeds, {"m": marked}, conflict, CLASSES)
 
     row = table[(table["marker"] == "m") & (table["class"] == "dos")].iloc[0]
-    assert (row["rows"], row["recall_marked"], row["recall_unmarked"]) == (1, 1.0, 0.0)
+    assert (row["rows"], row["recall_marked"]) == (1, 1.0)
+    assert row["recall_unmarked"] == pytest.approx(1 / 3)
+    # Bỏ dòng xung đột nhãn thì dấu vết không còn tạo ra khác biệt
+    assert (row["recall_marked_clean"], row["recall_unmarked_clean"]) == (1.0, 1.0)
 
 
 def test_class_scores_reads_recall_and_precision_from_matrix():
@@ -125,6 +132,54 @@ def test_swap_recalls_only_drop_for_the_feature_the_model_uses():
 
     assert recalls == {"A": 0.0, "B": 1.0}
     pd.testing.assert_frame_equal(rows, original)
+
+
+def test_throughput_trace_restores_the_rule_from_either_side():
+    class UsesInBytes:
+        """Đoán mitm khi IN_BYTES đúng bằng 140, bất kể throughput."""
+
+        def predict(self, X):
+            is_mitm = (X["IN_BYTES"].to_numpy() == 140).astype(float)
+            return np.column_stack([1 - is_mitm, is_mitm])
+
+    X = pd.DataFrame(
+        {
+            "IN_BYTES": [140, 140, 134, 140],
+            "IN_PKTS": 1,
+            "SHORTEST_FLOW_PKT": 70,
+            "DURATION_IN": 0,
+            "DURATION_OUT": 0,
+            "FLOW_DURATION_MILLISECONDS": 0,
+            "SRC_TO_DST_AVG_THROUGHPUT": [422 * 8000, 422 * 8000, 300 * 8000, 140 * 8000],
+        }
+    )
+    y = np.array([1, 1, 0, 1])  # dòng cuối là mitm nhưng đúng quy tắc nên không được tính
+
+    trace = throughput_trace([UsesInBytes()], X, y, ("Benign", "mitm"))
+
+    assert (trace["rows"], trace["reference_rows"], trace["recall_original"]) == (2, 1, 1.0)
+    assert trace["recall_throughput_from_in_bytes"] == 1.0
+    assert trace["recall_in_bytes_from_throughput"] == 0.0
+    assert trace["recall_when_swapped"]["IN_BYTES"] == 0.0
+    assert trace["recall_when_swapped"]["SRC_TO_DST_AVG_THROUGHPUT"] == 1.0
+
+
+def test_throughput_trace_without_marked_rows_reports_only_counts():
+    X = pd.DataFrame(
+        {name: [0, 0] for name in ("IN_BYTES", "IN_PKTS", "SHORTEST_FLOW_PKT", "DURATION_IN", "DURATION_OUT",
+                                   "FLOW_DURATION_MILLISECONDS", "SRC_TO_DST_AVG_THROUGHPUT")}
+    )
+    trace = throughput_trace([], X, np.array([0, 1]), ("Benign", "mitm"))
+    assert trace == {"class": "mitm", "rows": 0, "reference_rows": 0}
+
+
+def test_printed_pairs_keeps_runs_with_the_same_config_apart():
+    rows = [("r1", "a.yaml", 0.2), ("r2", "a.yaml", 0.4), ("r3", "b.yaml", 0.6)]
+    table = pd.DataFrame(
+        [{"run": r, "config": c, "true": "dos", "pred": "xss", "share_of_true": v} for r, c, v in rows]
+    )
+    wide = printed_pairs(table, [("dos", "xss")])
+    assert wide.iloc[0].to_dict() == {"a.yaml (r1)": 0.2, "a.yaml (r2)": 0.4, "b.yaml": 0.6}
 
 
 # ---------- Đầu-cuối ----------

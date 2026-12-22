@@ -9,8 +9,9 @@ Không train mô hình nào: nạp lại 5 booster đã lưu, dự đoán lại 
 2. Lỗi do dữ liệu hay do ranh giới? Dòng bị nhầm có dòng train trùng hệt mọi đặc trưng nhưng mang nhãn bị
    đoán không ("bản trùng", D15)? Nhãn thật có đứng thứ hai không?
 3. Dấu vết lỗi nProbe và phép sửa D15 (src.leakage) có làm recall khác đi không?
-4. `mitm` có bị nhận ra nhờ dấu vết throughput không (D11)? Thay throughput bằng giá trị đúng quy tắc rồi dự
-   đoán lại. Đối chứng: lần lượt thay từng cột bằng trung vị của các dòng `Benign` mang cùng dấu vết.
+4. `mitm` có bị nhận ra nhờ dấu vết throughput không (D11)? Quy tắc throughput = IN_BYTES × 8000 có hai vế, nên
+   khôi phục theo cả hai chiều (sửa throughput theo IN_BYTES, sửa IN_BYTES theo throughput) rồi dự đoán lại.
+   Đối chứng: lần lượt thay từng cột bằng trung vị của các dòng `Benign` mang cùng dấu vết.
 
 Số đếm cộng dồn qua các seed rồi mới chia, giống confusion matrix của run.
 Kết quả: runs/errors/<thời gian>_errors_<commit>/ gồm meta.json, classes.csv, pairs.csv, markers.csv,
@@ -163,9 +164,14 @@ def marker_table(
     y: np.ndarray,
     seeds: Sequence[SeedPrediction],
     markers: Mapping[str, np.ndarray],
+    conflict: np.ndarray,
     class_names: Sequence[str],
 ) -> pd.DataFrame:
-    """Recall từng lớp ở dòng có và không có mỗi dấu vết nProbe / D15."""
+    """Recall từng lớp ở dòng có và không có mỗi dấu vết nProbe / D15.
+
+    Hai cột *_clean bỏ các dòng xung đột nhãn: dòng xung đột phân bố lệch giữa hai nhóm (ở `mitm` chúng đều
+    không mang dấu vết throughput), nên so thẳng hai nhóm sẽ gán nhầm ảnh hưởng của xung đột cho dấu vết.
+    """
 
     def recall(rows: np.ndarray, code: int) -> float:
         hits = sum(int((pred[rows] == code).sum()) for pred, _ in seeds)
@@ -180,6 +186,8 @@ def marker_table(
                 "share_of_class": _ratio(int((mask & (y == code)).sum()), int((y == code).sum())),
                 "recall_marked": recall(mask & (y == code), code),
                 "recall_unmarked": recall(~mask & (y == code), code),
+                "recall_marked_clean": recall(mask & (y == code) & ~conflict, code),
+                "recall_unmarked_clean": recall(~mask & (y == code) & ~conflict, code),
             }
             for marker, mask in markers.items()
             for code, name in enumerate(class_names)
@@ -206,7 +214,7 @@ def swap_recalls(
 def throughput_trace(
     boosters: Sequence[lgb.Booster], X: pd.DataFrame, y: np.ndarray, class_names: Sequence[str]
 ) -> dict[str, Any]:
-    """Trên các dòng TRACE_CLASS lệch quy tắc throughput: recall gốc, khi sửa về đúng quy tắc, khi thay từng cột."""
+    """Trên các dòng TRACE_CLASS lệch quy tắc throughput: recall gốc, khi khôi phục quy tắc, khi thay từng cột."""
     marked = repair_marker_masks(X)[THROUGHPUT_MARKER]
     code = list(class_names).index(TRACE_CLASS)
     rows = X[marked & (y == code)]
@@ -214,13 +222,21 @@ def throughput_trace(
     result: dict[str, Any] = {"class": TRACE_CLASS, "rows": len(rows), "reference_rows": len(others)}
     if rows.empty or others.empty:
         return result
-    by_rule = rows["IN_BYTES"].to_numpy(dtype=np.int64) * THROUGHPUT_STEP_BPS
-    repaired = rows.assign(SRC_TO_DST_AVG_THROUGHPUT=by_rule)
+    in_bytes, throughput = (
+        rows[name].to_numpy(dtype=np.int64) for name in ("IN_BYTES", "SRC_TO_DST_AVG_THROUGHPUT")
+    )
+    fixed_throughput = rows.assign(SRC_TO_DST_AVG_THROUGHPUT=in_bytes * THROUGHPUT_STEP_BPS)
+    fixed_in_bytes = rows.assign(IN_BYTES=throughput // THROUGHPUT_STEP_BPS)
     swaps = pd.DataFrame([swap_recalls(b, rows, code, others.median().to_dict()) for b in boosters]).mean()
     return {
         **result,
         "recall_original": float(np.mean([_recall_of(b, rows, code) for b in boosters])),
-        "recall_rule_restored": float(np.mean([_recall_of(b, repaired, code) for b in boosters])),
+        "recall_throughput_from_in_bytes": float(
+            np.mean([_recall_of(b, fixed_throughput, code) for b in boosters])
+        ),
+        "recall_in_bytes_from_throughput": float(
+            np.mean([_recall_of(b, fixed_in_bytes, code) for b in boosters])
+        ),
         "recall_when_swapped": {name: float(value) for name, value in swaps.sort_values().items()},
     }
 
@@ -323,7 +339,7 @@ def run_error_analysis(
     with analysis_run(root, RUN_NAME, commit, protocol, details) as run_dir:
         classes = class_table(split.y_val, seeds, conflict, names)
         pairs = pair_table(split.y_val, seeds, twins, names)
-        markers = marker_table(split.y_val, seeds, repair_marker_masks(split.X_val), names)
+        markers = marker_table(split.y_val, seeds, repair_marker_masks(split.X_val), conflict, names)
         trace = throughput_trace(boosters, split.X_val, split.y_val, names)
         run_classes, run_pairs = compare_runs(matrices, names)
         for name, table in (
@@ -334,6 +350,14 @@ def run_error_analysis(
         _write_json(run_dir / "throughput_trace.json", trace)
     _print_report(classes, pairs, markers, run_pairs, trace, run_dir)
     return run_dir
+
+
+def printed_pairs(run_pairs: pd.DataFrame, pairs: Sequence[tuple[str, str]]) -> pd.DataFrame:
+    """Bảng cặp × run để in; config trùng nhau thì thêm run ID, không gộp trung bình các run."""
+    per_config = run_pairs.groupby("config")["run"].transform("nunique")
+    label = run_pairs["config"].where(per_config == 1, run_pairs["config"] + " (" + run_pairs["run"] + ")")
+    wide = run_pairs.assign(label=label).pivot(index=["true", "pred"], columns="label", values="share_of_true")
+    return wide.loc[list(pairs)]
 
 
 def _print_report(
@@ -350,15 +374,16 @@ def _print_report(
     print(f"\n=== Cặp lớp bị nhầm nhiều nhất (≥ {MIN_ERRORS_PER_SEED} dòng mỗi seed)")
     print(top.round(3).to_string(index=False))
     if len(top):
-        wide = run_pairs.pivot_table(index=["true", "pred"], columns="config", values="share_of_true")
         print("\n=== Cùng các cặp đó ở các run khác (tỷ lệ của lớp thật)")
-        print(wide.loc[list(zip(top["true"], top["pred"]))].round(3).to_string())
+        print(printed_pairs(run_pairs, list(zip(top["true"], top["pred"]))).round(3).to_string())
     print("\n=== Recall theo dấu vết nProbe / D15")
     print(markers[markers["rows"] > 0].round(3).to_string(index=False))
     print(f"\n=== `{trace['class']}` lệch quy tắc throughput: {trace['rows']} dòng val")
     if "recall_original" in trace:
         print(
-            f"recall gốc {trace['recall_original']:.1%} · sửa về đúng quy tắc {trace['recall_rule_restored']:.1%}"
+            f"recall gốc {trace['recall_original']:.1%} · "
+            f"sửa throughput theo IN_BYTES {trace['recall_throughput_from_in_bytes']:.1%} · "
+            f"sửa IN_BYTES theo throughput {trace['recall_in_bytes_from_throughput']:.1%}"
         )
         lowest = list(trace["recall_when_swapped"].items())[:5]
         print("thay từng cột, recall thấp nhất: " + ", ".join(f"{k} {v:.1%}" for k, v in lowest))
