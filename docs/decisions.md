@@ -288,6 +288,8 @@ Dòng tham chiếu lớp đa số: 0,0421. Độ lệch chuẩn bằng 0 vì câ
 
 **Cập nhật sau B10:** xem [D16](#d16--chọn-top-k-đặc-trưng-từ-treeshap-b10) về thứ hạng TreeSHAP của bốn cột trên (`TCP_WIN_MAX_OUT` hạng 2, `TCP_WIN_MAX_IN` hạng 3, `MIN_TTL` hạng 21, `MAX_TTL` hạng 27) và lượt đối chứng bỏ cả bốn cột (val macro-F1 0,7787 ± 0,0026, giảm 0,0092).
 
+**Cập nhật sau B13 (sau khi xem test, chỉ dùng val):** LightGBM gần như không cần dấu vết throughput để nhận ra `mitm`. Khôi phục quy tắc ở các dòng `mitm` bị lệch, recall chỉ giảm từ 99,9% xuống 97,9% (sửa throughput) hoặc 92,1% (sửa `IN_BYTES`). Chi tiết: [`progress.md`](progress.md#b13--phân-tích-lỗi-trên-val).
+
 ---
 
 ## D12 — Số seed và ngân sách tinh chỉnh (quyết định #4)
@@ -468,7 +470,7 @@ Không gian tìm kiếm cho 20 lần thử (đã chốt):
     | `ransomware` | 0 | 0% |
 
   - **Tổ hợp nhãn hay gặp nhất** (số nhóm đặc trưng giống hệt nhau): `dos`+`injection`+`xss` 542, `Benign`+`dos`+`injection`+`xss` 446, `dos`+`xss` 267, `injection`+`xss` 216, `ddos`+`dos`+`injection`+`xss` 201, `dos`+`injection` 157.
-  - **Hệ quả:** với 33 đặc trưng này, không mô hình nào đoán đúng hết được các dòng xung đột, nên điểm của `dos` bị giới hạn bởi chính dữ liệu. Đây nhiều khả năng là một lý do chính khiến `dos` có F1 thấp và hay bị đoán thành `xss`; B13 kiểm tra thêm nếu làm.
+  - **Hệ quả:** với 33 đặc trưng này, không mô hình nào đoán đúng hết được các dòng xung đột, nên điểm của `dos` bị giới hạn bởi chính dữ liệu. Đây nhiều khả năng là một lý do chính khiến `dos` có F1 thấp và hay bị đoán thành `xss`. **B13 xác nhận (trên val):** 61,0% số dòng `dos` bị đoán thành `xss` có dòng train giống hệt mang nhãn `xss`; recall `dos` là 76,0% ở dòng không xung đột và 33,5% ở dòng xung đột ([`progress.md`](progress.md#b13--phân-tích-lỗi-trên-val)).
 
 ---
 

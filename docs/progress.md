@@ -103,6 +103,44 @@ Ghi lại **những gì đã làm** ở từng mục backlog, để người kh�
 - …
 -->
 
+### B13 — Phân tích lỗi trên val
+
+**Nhánh / PR:** `feat/b12-b13-analysis` (chung với B12) · PR: chưa mở · commit `66914fe`, `76084b1`, `2a40bd5`
+**Người làm:** TV1 (nhận thay TV4) · **Người đọc lại:** TV3 (chưa đọc)
+
+**Làm sau khi xem test:** chỉ dùng train/val, không đổi mô hình cuối (D18). Cách diễn giải có thể đã bị ảnh hưởng vì nhóm biết kết quả test; báo cáo cần ghi rõ điều này.
+
+**Đã làm:** thêm `python -m src.error_analysis`: nạp lại 5 booster LightGBM 33 cột (`20261221-1751_lgbm_c683a59`), dự đoán lại val (ra đúng confusion matrix đã lưu), rồi so với confusion matrix của RF, MLP, LR, LightGBM top-8, LightGBM 29 cột và hai bản trọng số lớp B09.
+
+**Kết quả** (LightGBM 33 cột, cộng dồn 5 seed). *Bản trùng* là dòng train giống hệt cả 33 đặc trưng nhưng mang nhãn bị đoán:
+
+| Thật → đoán | Tỷ lệ của lớp thật | Dòng nhầm có bản trùng | Dòng đúng có bản trùng | Nhãn thật đứng thứ hai |
+|---|---:|---:|---:|---:|
+| `scanning` → `Benign` | 37,1% | 0,4% | 0,0% | 94,9% |
+| `dos` → `xss` | 33,0% | 61,0% | 19,6% | 38,1% |
+| `injection` → `xss` | 17,4% | 4,9% | 0,0% | 66,8% |
+| `password` → `xss` | 11,0% | 1,3% | 0,0% | 55,6% |
+| `injection` → `password` | 10,5% | 0,0% | 0,0% | 72,3% |
+| `mitm` → `dos` | 10,0% | 51,9% | 0,5% | 9,8% |
+| `mitm` → `xss` | 6,5% | 65,5% | 0,5% | 2,2% |
+
+- **DoS ↔ DDoS hầu như không nhầm:** `dos`→`ddos` 1,7%, `ddos`→`dos` 0,3%.
+- **`dos` và `mitm`: lỗi chủ yếu do dữ liệu.** 78,1% số lỗi của `dos` và 59,2% của `mitm` nằm ở dòng xung đột nhãn (D15). Ở dòng không xung đột, recall là 76,0% (`dos`) và 87,3% (`mitm`); ở dòng xung đột chỉ còn 33,5% và 7,3%. Với 33 đặc trưng hiện có, đổi mô hình không tách được các dòng này.
+- **`scanning` ↔ `Benign`: lỗi sát ranh giới.** Gần như không có bản trùng, và nhãn thật thường đứng thứ hai. Trọng số lớp `balanced` (B09) giảm `scanning`→`Benign` từ 37,1% còn 6,7%, nhưng precision `scanning` giảm từ 63,6% còn 49,4%: hai lớp chồng lấn và trọng số chỉ dời ranh giới.
+- **`injection`, `xss`, `password`: nhiều lỗi nhất về số dòng.** Nhầm lẫn giữa ba lớp này chiếm 62% tổng số lỗi trên val; bản trùng rất ít (≤ 4,9%) nên đây là chồng lấn, không phải trùng hệt.
+- **Các mô hình khác nhầm giống vậy:** RF gần như trùng với LightGBM (`scanning`→`Benign` 41,7%, `dos`→`xss` 31,2%). LR đẩy hầu hết `dos` về `Benign` (83,5%). LightGBM top-8 tăng `dos`→`xss` lên 49,1%.
+- **`mitm` không được nhận ra nhờ dấu vết throughput (câu hỏi từ D11):** 267/693 dòng `mitm` val lệch quy tắc throughput = `IN_BYTES` × 8000 và có recall 99,9%; các dòng còn lại 57,7%, hoặc 76,4% nếu bỏ dòng xung đột nhãn. Nhưng khôi phục quy tắc thì recall vẫn cao: 97,9% khi sửa throughput, 92,1% khi sửa `IN_BYTES`. Đối chứng thay từng cột bằng trung vị của `Benign` cùng dấu vết: `IN_BYTES` làm recall còn 8,2%, `SHORTEST_FLOW_PKT` 57,6%, các cột khác ≥ 99,0%.
+- **Cột đã sửa lỗi nProbe (D15):** ở dòng có `IN_BYTES` đúng bằng cận dưới, recall `password` là 59,5% so với 83,4% ở các dòng khác, nhưng phần lớn do xung đột nhãn: bỏ dòng xung đột thì còn 80,6% so với 83,4%. `xss`, lớp mà phép sửa không đụng tới, cũng chênh tương tự (83,7% so với 91,2%). Vì vậy không thấy dấu hiệu phép sửa tự gây ra lỗi.
+
+**Giới hạn:**
+- Dữ liệu đã xử lý không ghi dòng nào từng được sửa ở D15, nên chỉ kiểm tra được qua dấu vết. Dòng có `FLOW_DURATION_MILLISECONDS` được khôi phục không để lại dấu vết, nên chưa kiểm tra được.
+- Phép thay từng cột giữ nguyên các cột khác nên có thể tạo ra dòng không có thật; nó cho biết mô hình dựa vào cột nào, không cho biết nguyên nhân trong mạng thật.
+- `backdoor` chỉ có 25 dòng val, không đủ để kết luận về cặp lớp.
+
+**Còn mở / chuyển cho mục sau:**
+- Báo cáo: nêu trần do dữ liệu của `dos` và `mitm`, và nói rõ B12, B13 làm sau khi xem test.
+- Chờ TV3 đọc lại.
+
 ### B12 — TreeSHAP và gain importance
 
 **Nhánh / PR:** `feat/b12-b13-analysis` (chung với B13) · PR: chưa mở · commit `823adba`, `498f498`
