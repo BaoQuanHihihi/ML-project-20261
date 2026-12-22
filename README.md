@@ -81,8 +81,10 @@ Phân tích sau Cổng 3 (làm sau khi xem test, chỉ dùng train/val, không �
 - B12: xong. TreeSHAP và gain importance xếp hạng gần giống nhau (Spearman 0,9218, top-8 chung 7/8 cột), nhưng LightGBM với top-8 theo gain chỉ đạt val macro-F1 0,7498, thấp hơn top-8 TreeSHAP (0,7762).
 - B13: xong. LightGBM nhầm nhiều nhất ở `scanning`→`Benign` (sát ranh giới) và `dos`→`xss` (nhiều dòng giống hệt nhau nhưng khác nhãn); DoS và DDoS hầu như không nhầm.
 - B16: xong. Cross-validation 5 phần trên train + val (D19): LightGBM 0,7888 ± 0,0129, RF 0,7682 ± 0,0092, LightGBM cao hơn ở cả 5 lượt. Chỉ kiểm tra độ ổn định theo cách chia.
+- B17: xong. Train với 10–100% dữ liệu (D20): cả ba mô hình còn tăng điểm nhưng chậm dần, LightGBM cao nhất ở mọi cỡ. Chênh train − val ở 100%: RF 0,1121, LightGBM 0,0679, MLP 0,0197.
+- B18: xong. Làm hỏng val (D20): nhiễu 20% làm MLP mất ít điểm nhất (0,0514) và LightGBM mất nhiều nhất (0,1227); thiếu 20% thì MLP mất nhiều nhất (0,3019).
 
-Cả 16 mục backlog (B01–B16) đã xong. Còn lại: viết báo cáo.
+Cả 18 mục backlog (B01–B18) đã xong. Còn lại: viết báo cáo.
 
 Tiến độ chi tiết: [`docs/progress.md`](docs/progress.md). Giá trị nào trong `configs/` còn ghi `TBD` thì script từ chối chạy.
 
@@ -127,6 +129,10 @@ ML-project-20261/
 │   ├── gain_ranking.py          So thứ hạng TreeSHAP với gain importance (B12)
 │   ├── error_analysis.py        Phân tích các cặp lớp bị nhầm trên val (B13)
 │   ├── cross_validate.py        Cross-validation 5 phần cho RF và LightGBM (B16)
+│   ├── scalability.py           Điểm và thời gian train theo cỡ tập train (B17)
+│   ├── robustness.py            Điểm val khi dữ liệu bị nhiễu hoặc thiếu (B18)
+│   ├── model_worker.py          Phần dùng chung của B17, B18: chạy từng mô hình trong tiến trình riêng
+│   ├── saved_models.py          Nạp mô hình đã lưu ở B15 mà không đọc điểm test
 │   └── models/                  Mỗi mô hình một file, cùng một giao diện
 ├── tests/                       Test cho các file trong src/
 ├── docs/                        Tài liệu dự án, xem mục Tài liệu
@@ -191,6 +197,10 @@ Bước tiền xử lý cần khoảng 16 GB RAM.
 
 # 8. Cross-validation 5 phần cho RF và LightGBM trên train + val (B16)
 .venv/bin/python -m src.cross_validate
+
+# 9. Scalability rồi robustness (B17, B18); B18 cần run B17 để làm mốc 0% cho RF
+.venv/bin/python -m src.scalability
+.venv/bin/python -m src.robustness --scalability-run runs/scalability/<run>
 ```
 
 Kết quả nằm trong `runs/<mô hình>/<thời gian>_<mô hình>_<commit>/`: `metrics.json` (macro-F1, recall từng lớp, trung bình ± độ lệch chuẩn), confusion matrix, và `meta.json` (thông tin tái lập).

@@ -81,6 +81,8 @@ Mỗi mục backlog một dòng. Cột *Người làm* và *Người đọc lạ
 | B12 | `feat/b12-b13-analysis` | #23 | TV1 | TV4 (chưa có review trên PR #23; TV4 xác nhận đã đọc) | Sau khi xem test, chỉ train/val: TreeSHAP và gain gần giống nhau (Spearman 0,9218, top-8 chung 7/8 cột), nhưng LightGBM top-8 theo gain chỉ đạt 0,7498 ± 0,0023 (SHAP 0,7762); giữ D16 |
 | B13 | `feat/b12-b13-analysis` | #23 | TV1 | TV3 (chưa có review trên PR #23; TV3 xác nhận đã đọc) | Sau khi xem test, chỉ train/val: `scanning`→`Benign` 37,1% (sát ranh giới), `dos`→`xss` 33,0% (dòng trùng khác nhãn); `mitm` gần như không cần dấu vết throughput |
 | B16 | `feat/cv-rf-lgbm` | #24 | TV1 | — (TV1 tự duyệt) | Sau khi xem test, chỉ train + val: CV 5 phần, LightGBM 0,7888 ± 0,0129, RF 0,7682 ± 0,0092, LightGBM cao hơn 5/5 lượt; không đổi cấu hình cuối (D19) |
+| B17 | `feat/scalability-robustness` | TBD — chưa mở PR | TV1 | — (TV1 tự duyệt) | Sau khi xem test, chỉ train/val: từ 10% lên 100% train, val macro-F1 LightGBM 0,7062 → 0,7879, RF 0,6782 → 0,7708, MLP 0,6621 → 0,7471; chênh train − val ở 100%: RF 0,1121, LightGBM 0,0679, MLP 0,0197 (D20) |
+| B18 | `feat/scalability-robustness` | TBD — chưa mở PR | TV1 | — (TV1 tự duyệt) | Sau khi xem test, chỉ val, không train lại: nhiễu 20% làm LightGBM / RF / MLP mất 0,1227 / 0,0933 / 0,0514; thiếu 20% làm mất 0,1793 / 0,1893 / 0,3019 (D20) |
 
 ## Nhật ký từng bước
 
@@ -104,6 +106,115 @@ Ghi lại **những gì đã làm** ở từng mục backlog, để người kh�
 **Còn mở / chuyển cho mục sau:**
 - …
 -->
+
+### B18 — Robustness khi val bị nhiễu hoặc thiếu
+
+**Nhánh / PR:** `feat/scalability-robustness` · chưa mở PR · commit `45ca3d6`
+**Người làm:** TV1 · **Người đọc lại:** — (TV1 tự duyệt)
+
+**Làm sau khi xem test:** không dùng để đổi cấu hình cuối (D20). Không train lại, không đọc tập test.
+
+**Đã làm:**
+- Viết `src/robustness.py` và `src/saved_models.py`: nạp 15 mô hình 33 cột đã lưu ở B15, làm hỏng bản sao của val trong bộ nhớ rồi dự đoán lại. Cách làm hỏng và danh sách cột ở D20.
+- Kiểm tra mức 0% trước: khớp mốc val ở **15/15** mô hình. RF so với lượt train lại ở mốc 100% của B17.
+- Thêm test: cột mã không bị nhiễu, val gốc không bị sửa, không yêu cầu tập test, không đọc file điểm test, mức 0% lệch thì dừng, run hỏng bị từ chối.
+
+**Kết quả đo được** (run `20261222-2138_robustness_45ca3d6`; macro-F1 val, trung bình ± std qua 5 seed, trong ngoặc là mức giảm so với 0%):
+
+| Mức | RF | LightGBM | MLP |
+|---|---:|---:|---:|
+| 0% | 0,7708 ± 0,0013 | 0,7879 ± 0,0021 | 0,7471 ± 0,0064 |
+| Nhiễu 5% | 0,7303 ± 0,0050 (-0,0406) | 0,7240 ± 0,0022 (-0,0639) | 0,7435 ± 0,0052 (-0,0036) |
+| Nhiễu 10% | 0,7109 ± 0,0042 (-0,0599) | 0,6978 ± 0,0021 (-0,0901) | 0,7315 ± 0,0065 (-0,0156) |
+| Nhiễu 20% | 0,6776 ± 0,0048 (-0,0933) | 0,6652 ± 0,0054 (-0,1227) | 0,6957 ± 0,0127 (-0,0514) |
+| Thiếu 5% | 0,7393 ± 0,0031 (-0,0316) | 0,7481 ± 0,0017 (-0,0398) | 0,6452 ± 0,0054 (-0,1019) |
+| Thiếu 10% | 0,6992 ± 0,0079 (-0,0716) | 0,7082 ± 0,0088 (-0,0797) | 0,5659 ± 0,0119 (-0,1812) |
+| Thiếu 20% | 0,5816 ± 0,0082 (-0,1893) | 0,6086 ± 0,0016 (-0,1793) | 0,4452 ± 0,0090 (-0,3019) |
+
+- **Khi có nhiễu, thứ hạng đảo lại:** MLP > RF > LightGBM ở cả ba mức, đúng ở 5/5 seed. Riêng RF và LightGBM ở nhiễu 5% cách nhau ít, có seed chỉ hơn 0,00002.
+- **Khi thiếu dữ liệu, thứ hạng giữ nguyên:** LightGBM > RF > MLP ở cả ba mức, 5/5 seed. MLP mất nhiều nhất.
+- **Phần giảm do nhiễu của hai mô hình cây tập trung ở `mitm`:** F1 lớp này ở nhiễu 20% còn 31,1% (RF, từ 79,9%) và 28,4% (LightGBM, từ 79,6%), chiếm 52% và 42% mức giảm macro-F1. MLP còn 60,9% (từ 75,0%).
+- **Khi thiếu 20%,** F1 giảm mạnh ở các lớp ít dòng: `backdoor` giảm 39–53 điểm, `ransomware` 33–47 điểm.
+- Không phải lớp nào cũng giảm: ở nhiễu 5%, F1 `dos` của RF tăng 2,1 điểm (35,2% → 37,3%).
+
+**Tỷ lệ ô thật sự đổi giá trị** (tính trên 33 cột): nhiễu 5 / 10 / 20% đổi 24 / 27 / 30% số ô; thiếu 5 / 10 / 20% đổi 2,6 / 5,3 / 10,5%. Nhiễu gần như không đụng tới cột có số đếm nhỏ (nhiễu 5% chỉ đổi 10,5% ô `IN_PKTS`, vì làm tròn) nhưng đổi 97% ô `IN_BYTES`. Vì vậy không so mức nhiễu với mức thiếu cùng phần trăm. Chi tiết: `changed_cells.csv`.
+
+**Giả thuyết, chưa kiểm chứng:**
+- Cây chia theo ngưỡng chính xác trên các giá trị lặp lại nhiều lần, nên lệch nhỏ cũng có thể đẩy dòng sang nhánh khác; MLP dùng hàm trơn trên giá trị đã `log1p` nên ít đổi khi lệch vài phần trăm.
+- Khi thay một ô bằng trung vị, đầu vào đổi nhiều và tạo tổ hợp cột chưa có trong train. MLP cộng mọi cột vào từng nơ-ron nên có thể bị ảnh hưởng nhiều hơn cây.
+
+**Còn mở / chuyển cho mục sau:**
+- Báo cáo: chỉ nói về nhiễu và thiếu nhân tạo như định nghĩa ở D20; không suy ra độ bền trong mạng thật.
+
+### B17 — Scalability và điểm train so với val
+
+**Nhánh / PR:** `feat/scalability-robustness` · chưa mở PR · commit `45ca3d6`
+**Người làm:** TV1 · **Người đọc lại:** — (TV1 tự duyệt)
+
+**Làm sau khi xem test:** không dùng để đổi cấu hình cuối (D20). Chỉ dùng train và val, không đọc tập test.
+
+**Đã làm:**
+- Viết `src/scalability.py` và `src/model_worker.py`: 3 mô hình × 5 seed × 4 cỡ = 60 lượt train, chạy lần lượt trên cùng máy (Apple M4).
+- Thêm test: mẫu lồng nhau, phân tầng đúng, cỡ 100% đúng bằng tập train cũ, ba mô hình dùng cùng dòng, không nạp test.
+
+**Số dòng train từng lớp** (giống nhau ở mọi seed):
+
+| Cỡ | Tổng | `Benign` | `scanning` | `xss` | `ddos` | `password` | `dos` | `injection` | `backdoor` | `mitm` | `ransomware` |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 10% | 62.287 | 16.597 | 1.431 | 12.344 | 12.964 | 10.226 | 470 | 8.006 | 7 | 208 | 34 |
+| 25% | 155.713 | 41.492 | 3.578 | 30.859 | 32.409 | 25.565 | 1.174 | 20.014 | 18 | 520 | 84 |
+| 50% | 311.427 | 82.985 | 7.156 | 61.718 | 64.818 | 51.130 | 2.348 | 40.028 | 36 | 1.040 | 168 |
+| 100% | 622.857 | 165.970 | 14.312 | 123.437 | 129.637 | 102.259 | 4.697 | 80.057 | 73 | 2.080 | 335 |
+
+**Kết quả đo được** (run `20261222-2101_scalability_45ca3d6`; trung bình ± std qua 5 seed):
+
+| Cỡ | RF | LightGBM | MLP | Train RF (s) | Train LightGBM (s) | Train MLP (s) |
+|---|---:|---:|---:|---:|---:|---:|
+| 10% | 0,6782 ± 0,0308 | 0,7062 ± 0,0189 | 0,6621 ± 0,0201 | 1,1 | 65,1 | 6,9 |
+| 25% | 0,7354 ± 0,0100 | 0,7577 ± 0,0049 | 0,7015 ± 0,0155 | 3,4 | 72,8 | 9,6 |
+| 50% | 0,7584 ± 0,0053 | 0,7797 ± 0,0031 | 0,7290 ± 0,0085 | 9,1 | 72,4 | 14,3 |
+| 100% | 0,7708 ± 0,0013 | 0,7879 ± 0,0021 | 0,7471 ± 0,0064 | 15,6 | 83,4 | 34,2 |
+
+Macro-F1 train, val và chênh lệch ở mốc 100%:
+
+| Mô hình | Train | Val | Train − val |
+|---|---:|---:|---:|
+| RF | 0,8829 ± 0,0010 | 0,7708 ± 0,0013 | 0,1121 ± 0,0018 |
+| LightGBM | 0,8558 ± 0,0048 | 0,7879 ± 0,0021 | 0,0679 ± 0,0061 |
+| MLP | 0,7668 ± 0,0088 | 0,7471 ± 0,0064 | 0,0197 ± 0,0042 |
+
+F1 val của `dos` và `backdoor` (%, trung bình ± std):
+
+| Cỡ | `dos` RF | `dos` LightGBM | `dos` MLP | `backdoor` RF | `backdoor` LightGBM | `backdoor` MLP |
+|---|---:|---:|---:|---:|---:|---:|
+| 10% | 39,7 ± 0,3 | 40,9 ± 0,6 | 32,8 ± 4,4 | 31,7 ± 25,9 | 49,5 ± 17,1 | 39,6 ± 22,9 |
+| 25% | 39,9 ± 0,8 | 42,8 ± 0,6 | 36,9 ± 4,9 | 65,4 ± 7,9 | 74,2 ± 4,9 | 66,6 ± 11,2 |
+| 50% | 38,8 ± 0,9 | 43,5 ± 0,8 | 40,6 ± 4,0 | 75,6 ± 4,6 | 82,6 ± 2,7 | 77,6 ± 2,8 |
+| 100% | 35,2 ± 0,2 | 43,7 ± 0,1 | 42,1 ± 2,3 | 78,8 ± 1,2 | 81,0 ± 1,8 | 77,5 ± 3,5 |
+
+- Bước 50% → 100% vẫn làm val macro-F1 tăng: MLP +0,0181, RF +0,0124, LightGBM +0,0082. Mức tăng nhỏ dần ở cả ba mô hình.
+- LightGBM cao hơn RF ở cả 20 cặp seed × cỡ. RF cao hơn MLP ở 18/20 cặp; hai ngoại lệ đều ở cỡ 10%.
+- Từ 10% lên 100%, phần lớn mức tăng macro-F1 đến từ `backdoor` và `ransomware`: 77% ở RF, 65% ở MLP, 64% ở LightGBM.
+- **Trái kỳ vọng:** F1 `dos` của RF giảm khi có thêm dữ liệu, từ 39,9% (cỡ 25%) xuống 35,2% (cỡ 100%). F1 `backdoor` của LightGBM và MLP không tăng ở bước 50% → 100%, nhưng lớp này chỉ có 25 dòng val.
+- RF chênh train − val nhiều nhất nhưng điểm val vẫn trên MLP; chênh lệch lớn không đồng nghĩa điểm val thấp.
+- Thời gian train LightGBM gần như không giảm theo cỡ (65 s ở 10%, 83 s ở 100%). RF seed 4 ở cỡ 50% mất 21,0 s so với khoảng 6 s ở các seed khác, có thể do máy bận, nên thời gian chỉ nên đọc ở mức xấp xỉ.
+- Không lượt nào chạm trần `n_estimators` hoặc `max_epochs`.
+
+**Đối chiếu mốc 100%:**
+
+| Mô hình | Mốc val cũ (D18, máy Windows) | Chạy lại trên máy này | Mô hình B15 (cùng máy này) |
+|---|---:|---:|---|
+| RF | 0,7708 ± 0,0020 | 0,7708 ± 0,0013 | không ghi điểm val; khớp khi chấm lại ở B18, 5/5 seed |
+| LightGBM | 0,7879 ± 0,0021 | 0,7879 ± 0,0021, khớp 5/5 seed | khớp 5/5 seed |
+| MLP | 0,7406 ± 0,0085 | 0,7471 ± 0,0064 | khớp 5/5 seed |
+
+RF lệch từng seed tối đa 0,0024 và MLP tối đa 0,0171 so với mốc cũ, vì mốc cũ train trên máy khác (MLP: CPU, ở đây là GPU MPS).
+
+**Giả thuyết, chưa kiểm chứng:**
+- F1 `dos` của RF giảm có thể vì nhiều dòng `dos` trùng hệt đặc trưng với `xss` (B13): càng nhiều dữ liệu, các lá trộn hai lớp càng nghiêng về `xss` vì lớp này đông hơn.
+- LightGBM train lâu ở cỡ nhỏ có thể vì mỗi vòng đều phải chấm trên toàn bộ val để dừng sớm.
+
+**Hạn chế:** xem D20. Quan trọng nhất: điểm val của LightGBM và MLP hơi lạc quan do dừng sớm trên val, và ở cỡ nhỏ MLP còn có ít bước cập nhật hơn.
 
 ### B16 — Cross-validation RF và LightGBM
 
