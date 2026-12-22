@@ -17,7 +17,7 @@ Trạng thái của từng mục nằm ở cột *Trạng thái* trong [`backlog
 |---|---|---|
 | Cổng 1 — Khóa giao thức | B01–B03 | Đã qua (trước B05, B06) |
 | Cổng 2 — Phạm vi deep learning | B05–B08 | Đã qua (2026-12-20, sau B08; giữ D14) |
-| Cổng 3 — Mở tập test | B09–B11 (B14, B15 làm tại cổng; B12, B13 hoãn sang sau cổng, D18) | Đã mở test (2026-12-22), chạy xong 9 cấu hình; chờ đọc lại B14, B15 |
+| Cổng 3 — Mở tập test | B09–B11 (B14, B15 làm tại cổng; B12, B13 hoãn sang sau cổng, D18) | Đã qua (2026-12-22; 9 cấu hình đã chấm test, B14 và B15 đã đọc lại) |
 | Xong báo cáo | B15 | Chưa tới |
 
 Báo cáo nên viết dần ở mỗi cổng, không dồn tới cuối (biện pháp của R4 trong [`risks.md`](risks.md)).
@@ -76,8 +76,8 @@ Mỗi mục backlog một dòng. Cột *Người làm* và *Người đọc lạ
 | B09 | `feat/b09-class-weight` | #20 | TV1 | TV4 (chưa có review trên PR #20; TV4 xác nhận đã đọc) | `balanced` / `balanced_sqrt` trên RF, LightGBM, LR, giữ params: LightGBM 0,7762 / 0,7807 (mốc 0,7879), RF 0,7580 / 0,7711 (mốc 0,7708), LR 0,4132 / 0,5416 (mốc 0,5111); giữ không trọng số (D17) |
 | B10 | `feat/b10-shap` | #16 | TV2 | TV3 (chưa có review trên PR #16; TV3 xác nhận đã đọc) | TreeSHAP + đường cong top-k trên LightGBM 33 cột (Spearman 0,9912) và đối chứng 29 cột bỏ dấu vân tay (0,7787 ± 0,0026); TV1 chốt `k* = 8` (0,7762 ± 0,0042, D16) |
 | B11 | `feat/b11-topk` | #17 | TV3 | TV1 (chưa có review trên PR #17; TV1 xác nhận đã đọc) | Top-8 (D16), giữ siêu tham số (D12): LightGBM 0,7762 (-0,0117), RF 0,7585 (-0,0123), MLP 0,7089 (-0,0317), LR 0,3071 (-0,2040); train nhanh hơn ở cả 4 mô hình, infer LightGBM chậm gần gấp đôi |
-| B14 | `feat/b15-test-eval` | chưa mở | TV1 | TV4 (chưa đọc) | `python -m src.summarize`: bảng mean ± std từ `runs/` |
-| B15 | `feat/b15-test-eval` | chưa mở | TV1 | TV2 (chưa đọc) | Test macro-F1: LightGBM 0,7682, RF 0,7503, MLP 0,7243, LR 0,5099 (33 cột); RF 0,7433, LightGBM 0,7482, MLP 0,6876, LR 0,3037 (top-8); LightGBM 29 cột 0,7519 |
+| B14 | `feat/b15-test-eval` | #21 | TV1 | TV4 (chưa có review trên PR #21; TV4 xác nhận đã đọc) | `python -m src.summarize`: bảng mean ± std từ `runs/` |
+| B15 | `feat/b15-test-eval` | #21 | TV1 | TV2 (chưa có review trên PR #21; TV2 xác nhận đã đọc) | Test macro-F1: LightGBM 0,7682, RF 0,7503, MLP 0,7243, LR 0,5099 (33 cột); RF 0,7433, LightGBM 0,7482, MLP 0,6876, LR 0,3037 (top-8); LightGBM 29 cột 0,7519 |
 | B12, B13 | — | — | — | — | Hoãn sang sau Cổng 3 (D18) |
 
 ## Nhật ký từng bước
@@ -105,8 +105,8 @@ Ghi lại **những gì đã làm** ở từng mục backlog, để người kh�
 
 ### B15 — Đánh giá test
 
-**Nhánh / PR:** `feat/b15-test-eval` · PR: chưa mở · commit `4751716` (D18), `e9da166` (mở test)
-**Người làm:** TV1 · **Người đọc lại:** TV2 (chưa đọc)
+**Nhánh / PR:** `feat/b15-test-eval` · #21 · commit `4751716` (D18), `e9da166` (mở test), `8793254`, `92e7c4d`, `e5a1e42` (D15)
+**Người làm:** TV1 · **Người đọc lại:** TV2 (chưa có review trên PR #21; TV2 xác nhận đã đọc)
 
 **Đã làm:**
 - Chốt D18: 9 cấu hình cuối, liệt kê trước khi mở test; B12, B13 hoãn sang sau Cổng 3.
@@ -140,13 +140,13 @@ Ghi lại **những gì đã làm** ở từng mục backlog, để người kh�
 - Thời gian chỉ so trong bảng này, không so với B05–B11. Máy chạy bằng pin và có mở ứng dụng khác; MLP chạy trên GPU, các mô hình còn lại trên CPU.
 
 **Còn mở / chuyển cho mục sau:**
-- TV2 đọc lại B15, TV4 đọc lại B14.
+- TV2 đã đọc lại B15, TV4 đã đọc lại B14; cả hai chuyển sang *Xong*. Việc còn lại là viết báo cáo.
 - B12, B13 làm sau thì chỉ dùng train/val và ghi rõ "sau khi xem test".
 
 ### B14 — Script tổng hợp `runs/`
 
-**Nhánh / PR:** `feat/b15-test-eval` (chung với B15) · PR: chưa mở · commit `0a2fe92`
-**Người làm:** TV1 · **Người đọc lại:** TV4 (chưa đọc)
+**Nhánh / PR:** `feat/b15-test-eval` (chung với B15) · #21 · commit `0a2fe92`
+**Người làm:** TV1 · **Người đọc lại:** TV4 (chưa có review trên PR #21; TV4 xác nhận đã đọc)
 
 **Đã làm:** `python -m src.summarize` đọc `meta.json` và `metrics.json`, in hai bảng Markdown mean ± std (điểm và thời gian; recall từng lớp); lọc theo tập, commit hoặc run ID; bỏ qua run chưa hoàn tất; cảnh báo nếu một config có nhiều hơn một run test. Test: `tests/test_summarize.py`.
 
