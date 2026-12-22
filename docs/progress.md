@@ -17,7 +17,7 @@ Trạng thái của từng mục nằm ở cột *Trạng thái* trong [`backlog
 |---|---|---|
 | Cổng 1 — Khóa giao thức | B01–B03 | Đã qua (trước B05, B06) |
 | Cổng 2 — Phạm vi deep learning | B05–B08 | Đã qua (2026-12-20, sau B08; giữ D14) |
-| Cổng 3 — Mở tập test | B09–B11 (B14, B15 làm tại cổng; B12, B13 làm sau cổng, D18) | Đã qua (2026-12-22; 9 cấu hình đã chấm test, B14 và B15 đã đọc lại) |
+| Cổng 3 — Mở tập test | B09–B11 (B14, B15 làm tại cổng; B12, B13 làm sau cổng, D18) | Đã qua (2026-12-22; 9 cấu hình đã chấm test; B14, B15 và B12, B13 làm sau cổng đều đã đọc lại) |
 | Xong báo cáo | B15 | Chưa tới |
 
 Báo cáo nên viết dần ở mỗi cổng, không dồn tới cuối (biện pháp của R4 trong [`risks.md`](risks.md)).
@@ -78,8 +78,8 @@ Mỗi mục backlog một dòng. Cột *Người làm* và *Người đọc lạ
 | B11 | `feat/b11-topk` | #17 | TV3 | TV1 (chưa có review trên PR #17; TV1 xác nhận đã đọc) | Top-8 (D16), giữ siêu tham số (D12): LightGBM 0,7762 (-0,0117), RF 0,7585 (-0,0123), MLP 0,7089 (-0,0317), LR 0,3071 (-0,2040); train nhanh hơn ở cả 4 mô hình, infer LightGBM chậm gần gấp đôi |
 | B14 | `feat/b15-test-eval` | #21 | TV1 | TV4 (chưa có review trên PR #21; TV4 xác nhận đã đọc) | `python -m src.summarize`: bảng mean ± std từ `runs/` |
 | B15 | `feat/b15-test-eval` | #21 | TV1 | TV2 (chưa có review trên PR #21; TV2 xác nhận đã đọc) | Test macro-F1: LightGBM 0,7682, RF 0,7503, MLP 0,7243, LR 0,5099 (33 cột); RF 0,7433, LightGBM 0,7482, MLP 0,6876, LR 0,3037 (top-8); LightGBM 29 cột 0,7519 |
-| B12 | `feat/b12-b13-analysis` | chưa mở | TV1 | TV4 (chưa đọc) | Sau khi xem test, chỉ train/val: TreeSHAP và gain gần giống nhau (Spearman 0,9218, top-8 chung 7/8 cột), nhưng LightGBM top-8 theo gain chỉ đạt 0,7498 ± 0,0023 (SHAP 0,7762); giữ D16 |
-| B13 | `feat/b12-b13-analysis` | chưa mở | TV1 | TV3 (chưa đọc) | Sau khi xem test, chỉ train/val: `scanning`→`Benign` 37,1% (sát ranh giới), `dos`→`xss` 33,0% (dòng trùng khác nhãn); `mitm` gần như không cần dấu vết throughput |
+| B12 | `feat/b12-b13-analysis` | chưa mở | TV1 | TV4 (PR chưa mở; TV4 xác nhận đã đọc) | Sau khi xem test, chỉ train/val: TreeSHAP và gain gần giống nhau (Spearman 0,9218, top-8 chung 7/8 cột), nhưng LightGBM top-8 theo gain chỉ đạt 0,7498 ± 0,0023 (SHAP 0,7762); giữ D16 |
+| B13 | `feat/b12-b13-analysis` | chưa mở | TV1 | TV3 (PR chưa mở; TV3 xác nhận đã đọc) | Sau khi xem test, chỉ train/val: `scanning`→`Benign` 37,1% (sát ranh giới), `dos`→`xss` 33,0% (dòng trùng khác nhãn); `mitm` gần như không cần dấu vết throughput |
 
 ## Nhật ký từng bước
 
@@ -107,7 +107,7 @@ Ghi lại **những gì đã làm** ở từng mục backlog, để người kh�
 ### B13 — Phân tích lỗi trên val
 
 **Nhánh / PR:** `feat/b12-b13-analysis` (chung với B12) · PR: chưa mở · commit `66914fe`, `76084b1`, `2a40bd5`
-**Người làm:** TV1 (nhận thay TV4) · **Người đọc lại:** TV3 (chưa đọc)
+**Người làm:** TV1 (nhận thay TV4) · **Người đọc lại:** TV3 (PR chưa mở; TV3 xác nhận đã đọc)
 
 **Làm sau khi xem test:** chỉ dùng train/val, không đổi mô hình cuối (D18). Cách diễn giải có thể đã bị ảnh hưởng vì nhóm biết kết quả test; báo cáo cần ghi rõ điều này.
 
@@ -140,12 +140,12 @@ Ghi lại **những gì đã làm** ở từng mục backlog, để người kh�
 
 **Còn mở / chuyển cho mục sau:**
 - Báo cáo: nêu trần do dữ liệu của `dos` và `mitm`, và nói rõ B12, B13 làm sau khi xem test.
-- Chờ TV3 đọc lại.
+- TV3 đã đọc lại; B13 chuyển sang *Xong*. Cả 15 mục backlog đã xong, việc còn lại là viết báo cáo.
 
 ### B12 — TreeSHAP và gain importance
 
 **Nhánh / PR:** `feat/b12-b13-analysis` (chung với B13) · PR: chưa mở · commit `823adba`, `498f498`
-**Người làm:** TV1 (nhận thay TV2) · **Người đọc lại:** TV4 (chưa đọc)
+**Người làm:** TV1 (nhận thay TV2) · **Người đọc lại:** TV4 (PR chưa mở; TV4 xác nhận đã đọc)
 
 **Làm sau khi xem test:** chỉ dùng train/val, không đổi mô hình cuối (D18).
 
@@ -174,7 +174,7 @@ Ghi lại **những gì đã làm** ở từng mục backlog, để người kh�
 
 **Còn mở / chuyển cho mục sau:**
 - Giữ nguyên D16: tập top-8 đã chốt trước khi mở test, và kết quả này trên val ủng hộ lựa chọn đó.
-- Chờ TV4 đọc lại.
+- TV4 đã đọc lại; B12 chuyển sang *Xong*.
 
 ### B15 — Đánh giá test
 

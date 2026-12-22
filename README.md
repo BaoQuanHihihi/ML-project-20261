@@ -76,12 +76,12 @@ Cổng 3:
 
 - B14, B15: xong. Đã chấm test 9 cấu hình cuối (D18), xem [Kết quả trên tập test](#kết-quả-trên-tập-test).
 
-Phân tích sau Cổng 3 (làm sau khi xem test, chỉ dùng train/val, không đổi mô hình cuối; đang chờ đọc lại):
+Phân tích sau Cổng 3 (làm sau khi xem test, chỉ dùng train/val, không đổi mô hình cuối):
 
-- B12: TreeSHAP và gain importance xếp hạng gần giống nhau (Spearman 0,9218, top-8 chung 7/8 cột), nhưng LightGBM với top-8 theo gain chỉ đạt val macro-F1 0,7498, thấp hơn top-8 TreeSHAP (0,7762).
-- B13: LightGBM nhầm nhiều nhất ở `scanning`→`Benign` (sát ranh giới) và `dos`→`xss` (nhiều dòng giống hệt nhau nhưng khác nhãn); DoS và DDoS hầu như không nhầm.
+- B12: xong. TreeSHAP và gain importance xếp hạng gần giống nhau (Spearman 0,9218, top-8 chung 7/8 cột), nhưng LightGBM với top-8 theo gain chỉ đạt val macro-F1 0,7498, thấp hơn top-8 TreeSHAP (0,7762).
+- B13: xong. LightGBM nhầm nhiều nhất ở `scanning`→`Benign` (sát ranh giới) và `dos`→`xss` (nhiều dòng giống hệt nhau nhưng khác nhãn); DoS và DDoS hầu như không nhầm.
 
-Còn lại: viết báo cáo.
+Cả 15 mục backlog (B01–B15) đã xong. Còn lại: viết báo cáo.
 
 Tiến độ chi tiết: [`docs/progress.md`](docs/progress.md). Giá trị nào trong `configs/` còn ghi `TBD` thì script từ chối chạy.
 
