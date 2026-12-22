@@ -127,8 +127,8 @@ def fingerprints(
     return result
 
 
-def repair_markers(X: pd.DataFrame, y: np.ndarray, class_names: Sequence[str]) -> dict[str, dict[str, float]]:
-    """Tỷ lệ dòng mỗi lớp mang dấu vết của lỗi nProbe hoặc phép sửa D15 (xem 'Rủi ro còn lại' của D15).
+def repair_marker_masks(X: pd.DataFrame) -> dict[str, np.ndarray]:
+    """Dòng nào mang dấu vết của lỗi nProbe hoặc phép sửa D15 (xem 'Rủi ro còn lại' của D15).
 
     - in_bytes_at_lower_bound: IN_BYTES đúng bằng IN_PKTS × max(SHORTEST_FLOW_PKT, 20), giá trị mà phép sửa
       in_bytes_lower_bound gán vào. Đây chỉ là cận trên của số dòng bị sửa: flow 1 gói hoặc có mọi gói chiều vào
@@ -140,7 +140,7 @@ def repair_markers(X: pd.DataFrame, y: np.ndarray, class_names: Sequence[str]) -
     def col(name: str) -> np.ndarray:
         return X[name].to_numpy(dtype=np.int64)
 
-    markers = {
+    return {
         "in_bytes_at_lower_bound": col("IN_BYTES")
         == col("IN_PKTS") * np.maximum(col("SHORTEST_FLOW_PKT"), MIN_IP_PACKET_BYTES),
         "throughput_rule_broken": (col("DURATION_IN") == 0)
@@ -148,12 +148,16 @@ def repair_markers(X: pd.DataFrame, y: np.ndarray, class_names: Sequence[str]) -
         "flow_duration_zero_but_dir_positive": (col("FLOW_DURATION_MILLISECONDS") == 0)
         & (np.maximum(col("DURATION_IN"), col("DURATION_OUT")) > 0),
     }
+
+
+def repair_markers(X: pd.DataFrame, y: np.ndarray, class_names: Sequence[str]) -> dict[str, dict[str, float]]:
+    """Tỷ lệ dòng mỗi lớp mang từng dấu vết của repair_marker_masks."""
     return {
         marker: {
             name: float(mask[y == code].mean()) if (y == code).any() else 0.0
             for code, name in enumerate(class_names)
         }
-        for marker, mask in markers.items()
+        for marker, mask in repair_marker_masks(X).items()
     }
 
 
