@@ -24,6 +24,7 @@ Cụ thể:
 | D15 | Sửa dữ liệu lỗi của nProbe trong `prepare`, bỏ cột rác và cột trùng | Đã chốt |
 | D16 | Chọn top-k đặc trưng từ TreeSHAP (B10) | Đã chốt |
 | D17 | Trọng số lớp (B09): giữ không trọng số | Đã chốt |
+| D18 | Hoãn B12–B13, làm B14 cùng B15 và danh sách cấu hình cuối cho Cổng 3 | Đã chốt |
 
 ---
 
@@ -356,7 +357,7 @@ Không tinh chỉnh `max_bin` (mặc định 255 đủ cho 33 cột số) và `m
 | Câu hỏi | Đề xuất |
 |---|---|
 | Ở Cổng 3, có gộp train + val để train lại trước khi chạy test không? | **Đã chốt: không gộp.** Mô hình cuối vẫn train trên train, chấm trên test (đúng như `--test` đang làm). Lý do: LightGBM và MLP cần val để dừng sớm; val không được lấy mẫu nên gộp vào sẽ thêm khoảng 3 triệu dòng, phá cách lấy mẫu của D09; không phải sửa code |
-| Xử lý thế nào với các dòng trùng đặc trưng nhưng khác nhãn? | **Bằng chứng B01 (Q4):** Kịch bản A (bỏ 5 cột cơ bản) có **0 dòng xung đột** (không cần xử lý thêm). Kịch bản B (bỏ thêm `DNS_QUERY_ID`, `MIN_TTL`, `MAX_TTL`) có **5.291 nhóm / 20.603 dòng sau khử trùng** xung đột (1,97% bảng sau dedup, chủ yếu giữa `Benign`, `dos`, `injection`, `xss`). Nếu Cổng 1 chốt Kịch bản B, đề xuất giữ nguyên như `src/data.py` đang làm (khử trùng lặp theo `(đặc trưng, nhãn)` và ghi nhận tỷ lệ xung đột ~2% trong báo cáo như nhiễu Bayes tự nhiên khi không dùng IP/port/TTL) hoặc bỏ nhóm xung đột; cần nhóm duyệt ở Cổng 1 |
+| Xử lý thế nào với các dòng trùng đặc trưng nhưng khác nhãn? | **Bằng chứng B01 (Q4):** Kịch bản A (bỏ 5 cột cơ bản) có **0 dòng xung đột** (không cần xử lý thêm). Kịch bản B (bỏ thêm `DNS_QUERY_ID`, `MIN_TTL`, `MAX_TTL`) có **5.291 nhóm / 20.603 dòng sau khử trùng** xung đột (1,97% bảng sau dedup, chủ yếu giữa `Benign`, `dos`, `injection`, `xss`). Nếu Cổng 1 chốt Kịch bản B, đề xuất giữ nguyên như `src/data.py` đang làm (khử trùng lặp theo `(đặc trưng, nhãn)` và ghi nhận tỷ lệ xung đột ~2% trong báo cáo như nhiễu Bayes tự nhiên khi không dùng IP/port/TTL) hoặc bỏ nhóm xung đột; cần nhóm duyệt ở Cổng 1. **Đã chốt (TV1, 2026-12-22): giữ nguyên**; với 33 đặc trưng hiện tại là 19.983 dòng (1,92%), ảnh hưởng theo lớp ở D15 |
 | Xử lý thế nào với giá trị cực lớn (tới khoảng 10³⁰⁴) ở `SRC_TO_DST_SECOND_BYTES` và `DST_TO_SRC_SECOND_BYTES`? | **Thay thế bởi D15:** hai cột đã bỏ khỏi dữ liệu. *Nội dung cũ:* **Đã chốt:** chỉ với LR và MLP, trong `fit()`: biến đổi `log1p`, rồi cắt ở phân vị 99,9 tính trên train, sau đó mới chuẩn hóa. Mô hình cây không cần xử lý (cây chỉ dùng thứ tự giá trị). `prepare` không sửa dữ liệu |
 | Độ lệch chuẩn qua các seed tính kiểu gì? | Độ lệch chuẩn mẫu (ddof = 1); code đang tính theo cách này |
 | Khi chọn top-k đặc trưng bằng TreeSHAP (B10), chọn k thế nào? | **Đã chốt:** không đặt ngưỡng giảm macro-F1 cố định. Vẽ biểu đồ macro-F1 trên val (mean ± std qua các seed) theo số đặc trưng k; nhóm xem biểu đồ rồi chọn k phù hợp và ghi lý do vào một mục mới trong file này. Chỉ dùng train/val, test vẫn khóa |
@@ -449,7 +450,25 @@ Không gian tìm kiếm cho 20 lần thử (đã chốt):
 
 **Còn mở:**
 - LR và MLP có áp `log1p` cho các cột đuôi dài còn lại (bytes, throughput, thời lượng) trước `StandardScaler` không? **Đã chốt (TV1 duyệt, TV4 đồng ý):** áp `log1p` (float64) cho cả 33 cột trước `StandardScaler` (scaler chỉ fit trên train), dùng chung cho B05, B08, B11; không dùng `class_weight` (như B06–B07; trọng số lớp thuộc B09). Bằng chứng trên train: 24/33 cột có skew > 10 (tối đa 473); mọi cột ≥ 0 nên `log1p` an toàn; 9 cột còn lại sau `log1p` có skew trong −2,5..+1,1, tức không bị méo thêm. Nếu đối chứng có/không `log1p` trên val hoặc B08 cho kết quả ngược lại thì báo nhóm để đổi. B08 (MLP, val macro-F1 0,7406) không cho kết quả ngược lại nhưng cũng không chạy đối chứng, nên đối chứng vẫn chưa có.
-- 1,92% dòng trùng đặc trưng nhưng khác nhãn: giữ (như code hiện tại) hay bỏ (D13)? TBD — cần duyệt.
+- ~~1,92% dòng trùng đặc trưng nhưng khác nhãn: giữ (như code hiện tại) hay bỏ (D13)?~~ Đã chốt (TV1 duyệt, 2026-12-22, sau khi mở test): **giữ nguyên**, ghi là hạn chế trong báo cáo.
+  - **Lý do:** các dòng này phản ánh độ khó thật của dữ liệu; bỏ đi có thể làm điểm đẹp hơn thực tế và mất hơn nửa số dòng `dos`. Bỏ còn phải chạy lại `prepare`, tinh chỉnh, SHAP và test, trái quy tắc test một lần.
+  - **Ảnh hưởng theo lớp** (đếm trên train + val, không dùng test: 15.604 / 830.476 dòng, 1,88%; con số 19.983 là của toàn bộ dữ liệu):
+
+    | Lớp | Số dòng xung đột | Tỷ lệ trong lớp |
+    |---|---:|---:|
+    | `dos` | 3.534 | **56,4%** |
+    | `mitm` | 431 | **15,5%** |
+    | `backdoor` | 5 | 5,1% |
+    | `scanning` | 656 | 3,4% |
+    | `injection` | 3.064 | 2,9% |
+    | `xss` | 3.546 | 2,2% |
+    | `Benign` | 2.180 | 1,0% |
+    | `ddos` | 1.460 | 0,8% |
+    | `password` | 728 | 0,5% |
+    | `ransomware` | 0 | 0% |
+
+  - **Tổ hợp nhãn hay gặp nhất** (số nhóm đặc trưng giống hệt nhau): `dos`+`injection`+`xss` 542, `Benign`+`dos`+`injection`+`xss` 446, `dos`+`xss` 267, `injection`+`xss` 216, `ddos`+`dos`+`injection`+`xss` 201, `dos`+`injection` 157.
+  - **Hệ quả:** với 33 đặc trưng này, không mô hình nào đoán đúng hết được các dòng xung đột, nên điểm của `dos` bị giới hạn bởi chính dữ liệu. Đây nhiều khả năng là một lý do chính khiến `dos` có F1 thấp và hay bị đoán thành `xss`; B13 kiểm tra thêm nếu làm.
 
 ---
 
@@ -587,6 +606,56 @@ Phải giữ **đúng thứ tự cột** khi nạp dữ liệu ở B11 vì `load
 - Tinh chỉnh lại siêu tham số khi bật trọng số lớp: tốn thêm ngân sách cho riêng bản có trọng số, lệch với D12.
 
 **Ghi vào báo cáo (B15):** trọng số lớp là đánh đổi recall ↔ precision của lớp hiếm, không phải cải thiện miễn phí. Nếu ưu tiên phát hiện tấn công hiếm hơn báo động giả, RF `balanced_sqrt` cho cùng macro-F1 với recall lớp hiếm cao hơn. Với LR, `balanced_sqrt` nâng mức sàn tuyến tính lên 0,5416.
+
+---
+
+## D18 — Hoãn B12–B13, làm B14 cùng B15 và danh sách cấu hình cuối cho Cổng 3
+**Trạng thái:** Đã chốt (2026-12-22; TV1 đề xuất, cả nhóm đồng ý, TV1 xác nhận)
+
+**Bối cảnh:**
+- Bảng mốc trong `progress.md` ghi Cổng 3 cần xong B09–B14. Hiện B09, B10, B11 đã xong; B12, B13, B14 chưa làm. Nhóm cần mở test và viết báo cáo (B15) cho kịp tiến độ.
+- `backlog.md` quy định khi thiếu thời gian thì bỏ Could trước, rồi tới Should; Must không được bỏ. B12 và B13 là Could, B14 là Should, B15 là Must.
+- Điều kiện vào Cổng 3 (`progress.md`) chỉ yêu cầu mọi cấu hình cuối đã commit, đạt Definition of Done và **được liệt kê trước khi mở test**. Danh sách này chưa có ở file nào.
+- B12, B13 không tạo hay đổi cấu hình cuối: B12 so sánh hai cách xếp hạng đặc trưng, B13 phân tích lỗi trên confusion matrix val đã có. B14 là script tổng hợp `runs/`, không ảnh hưởng kết quả.
+
+**Lựa chọn:**
+
+1. **Hoãn B12 và B13 sang sau Cổng 3**, không bỏ hẳn. Nếu làm thì chỉ dùng train/val, không đổi mô hình, và ghi rõ là "sau khi xem test" (theo `progress.md`, mục Sau Cổng 3). Nếu tới hạn nộp vẫn không kịp thì chuyển sang *Won't*.
+2. **B14 làm cùng B15** (TV1), trên nhánh này. Script chỉ đọc `runs/`, không ảnh hưởng mô hình. Dùng để lập bảng mean ± std cho cả run val và run test.
+3. **Danh sách cấu hình cuối (9 cấu hình)**, mỗi cấu hình chạy test đúng một lần bằng `python -m src.experiment <config> --test`, đủ 5 seed (D12), train trên train, không gộp val (D13), không trọng số lớp (D17):
+
+   | # | Mô hình | Tập đặc trưng | Config | Mốc val (5 seed, run B11 commit `c683a59`) |
+   |---|---|---|---|---|
+   | 1 | Logistic regression | 33 cột | `configs/logreg.yaml` | 0,5111 ± 0,0000 |
+   | 2 | Random Forest | 33 cột | `configs/rf.yaml` | 0,7708 ± 0,0020 |
+   | 3 | LightGBM | 33 cột | `configs/lgbm.yaml` | 0,7879 ± 0,0021 |
+   | 4 | MLP | 33 cột | `configs/mlp.yaml` | 0,7406 ± 0,0085 |
+   | 5 | Logistic regression | top-8 (D16) | `configs/b11/logreg_top8.yaml` | 0,3071 ± 0,0000 |
+   | 6 | Random Forest | top-8 (D16) | `configs/b11/rf_top8.yaml` | 0,7585 ± 0,0013 |
+   | 7 | LightGBM | top-8 (D16) | `configs/b11/lgbm_top8.yaml` | 0,7762 ± 0,0042 |
+   | 8 | MLP | top-8 (D16) | `configs/b11/mlp_top8.yaml` | 0,7089 ± 0,0055 |
+   | 9 | LightGBM | 29 cột, bỏ 4 cột dấu vân tay (B10) | `configs/b10/lgbm_without_fingerprint.yaml` | 0,7787 ± 0,0026 (run B10 `20261220-2303_lgbm_4236f5c`) |
+
+   Cấu hình 9 là phép đối chứng: đo trên test xem LightGBM phụ thuộc bao nhiêu vào TTL và cửa sổ TCP (D11, D16), không cạnh tranh vị trí mô hình tốt nhất.
+
+   Không đưa vào: các bản trọng số lớp `configs/b09/` (D17 đã loại; LR `balanced_sqrt` chỉ nêu như một phát hiện trên val), cây quyết định `configs/b03/` (phép thử rò rỉ, không phải mô hình so sánh).
+
+4. **Thứ tự mở test:** commit chốt D18 → một commit riêng đặt `test_set_open: true` trong `configs/protocol.yaml` → chạy lần lượt các cấu hình trong bảng trên, mỗi cái một lần → ghi từng run vào `experiment_log.md`. Sau đó không sửa mô hình, siêu tham số hay tập đặc trưng dựa trên kết quả test. Các bước này nằm trên cùng nhánh `feat/b15-test-eval`; nhóm đã đồng ý danh sách trước khi mở test nên không chờ merge PR riêng cho D18.
+
+   *Ghi chú khi thực hiện (2026-12-22):* chạy đủ 9 cấu hình trên commit `e9da166`, mỗi cấu hình có đúng một kết quả test. Lượt MLP 33 cột đầu tiên bị segfault trước khi chấm test nên được chạy lại (xem [`risks.md`](risks.md)).
+
+**Phương án đã loại:**
+- Làm đủ B12–B14 rồi mới mở test: đúng bảng mốc, nhưng không kịp tiến độ.
+- Bỏ hẳn B12–B13 (*Won't*) ngay bây giờ: mất phần phân tích lỗi mà D11, D16, D17 đã hẹn cho báo cáo (`dos`↔`xss`, `scanning`↔`Benign`, `mitm` và dấu vết throughput, các cột đã sửa lỗi nProbe trong top-8), trong khi làm sau Cổng 3 trên val vẫn được phép.
+- Bỏ B14 và tổng hợp tay từ `metrics.json`: dễ chép sai khi có 9 cấu hình × 5 seed, và B15 cần bảng cho cả val lẫn test.
+
+**Lý do:**
+- Đúng thứ tự ưu tiên MoSCoW của `backlog.md`: chỉ hoãn Could (B12, B13), giữ Should (B14) và Must (B15).
+- Không đổi giao thức và không vi phạm điều kiện vào Cổng 3: các mục hoãn không tạo cấu hình cuối, và danh sách cấu hình cuối được ghi ở đây trước khi mở test.
+
+**Rủi ro còn lại:**
+- Nếu B13 làm sau Cổng 3, cách diễn giải lỗi có thể bị ảnh hưởng vì đã thấy test. Báo cáo phải ghi rõ phân tích nào làm sau khi xem test.
+- Mốc val trong bảng lấy từ các run B11 (cùng máy, commit `c683a59`); LR 33 cột ở đó là 0,5111, lệch 0,0017 so với B05 (0,5128). B15 nên dùng các run này làm mốc val để so với test.
 
 ---
 

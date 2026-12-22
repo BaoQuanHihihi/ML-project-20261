@@ -17,7 +17,7 @@ Trạng thái của từng mục nằm ở cột *Trạng thái* trong [`backlog
 |---|---|---|
 | Cổng 1 — Khóa giao thức | B01–B03 | Đã qua (trước B05, B06) |
 | Cổng 2 — Phạm vi deep learning | B05–B08 | Đã qua (2026-12-20, sau B08; giữ D14) |
-| Cổng 3 — Mở tập test | B09–B14 (B15 làm tại cổng) | Chưa tới (B09 xong; còn B12–B14) |
+| Cổng 3 — Mở tập test | B09–B11 (B14, B15 làm tại cổng; B12, B13 hoãn sang sau cổng, D18) | Đã mở test (2026-12-22), chạy xong 9 cấu hình; chờ đọc lại B14, B15 |
 | Xong báo cáo | B15 | Chưa tới |
 
 Báo cáo nên viết dần ở mỗi cổng, không dồn tới cuối (biện pháp của R4 trong [`risks.md`](risks.md)).
@@ -41,7 +41,7 @@ Báo cáo nên viết dần ở mỗi cổng, không dồn tới cuối (biện 
 
 - **Câu hỏi:** đầu tư thêm cho MLP như tinh chỉnh sâu hơn, kỹ thuật cho lớp hiếm... hay dừng ở MLP cơ bản?
 - **Đã quyết trước:** dừng ở **MLP cơ bản**, không đầu tư thêm (xem [`decisions.md`](decisions.md) D14, trong đó có định nghĩa MLP cơ bản).
-- **Cổng 2 còn dùng để:** xác nhận B05–B08 đã xong và đạt Definition of Done, trước khi dồn sức cho B09–B14.
+- **Cổng 2 còn dùng để:** xác nhận B05–B08 đã xong và đạt Definition of Done, trước khi dồn sức cho các mục trước Cổng 3.
 - **Đầu vào:** kết quả B05–B08 trên val (mean ± std, recall lớp hiếm, thời gian).
 - **Đầu ra:** ghi kết quả kiểm tra vào [nhật ký từng bước](#nhật-ký-từng-bước). Chỉ khi nhóm muốn đổi D14 mới thêm mục mới vào `decisions.md`.
 - Ngoài phạm vi: CNN, LSTM (xem `decisions.md` D02).
@@ -76,7 +76,9 @@ Mỗi mục backlog một dòng. Cột *Người làm* và *Người đọc lạ
 | B09 | `feat/b09-class-weight` | #20 | TV1 | TV4 (chưa có review trên PR #20; TV4 xác nhận đã đọc) | `balanced` / `balanced_sqrt` trên RF, LightGBM, LR, giữ params: LightGBM 0,7762 / 0,7807 (mốc 0,7879), RF 0,7580 / 0,7711 (mốc 0,7708), LR 0,4132 / 0,5416 (mốc 0,5111); giữ không trọng số (D17) |
 | B10 | `feat/b10-shap` | #16 | TV2 | TV3 (chưa có review trên PR #16; TV3 xác nhận đã đọc) | TreeSHAP + đường cong top-k trên LightGBM 33 cột (Spearman 0,9912) và đối chứng 29 cột bỏ dấu vân tay (0,7787 ± 0,0026); TV1 chốt `k* = 8` (0,7762 ± 0,0042, D16) |
 | B11 | `feat/b11-topk` | #17 | TV3 | TV1 (chưa có review trên PR #17; TV1 xác nhận đã đọc) | Top-8 (D16), giữ siêu tham số (D12): LightGBM 0,7762 (-0,0117), RF 0,7585 (-0,0123), MLP 0,7089 (-0,0317), LR 0,3071 (-0,2040); train nhanh hơn ở cả 4 mô hình, infer LightGBM chậm gần gấp đôi |
-| B12–B15 | — | — | — | — | Chưa có trên `main` |
+| B14 | `feat/b15-test-eval` | chưa mở | TV1 | TV4 (chưa đọc) | `python -m src.summarize`: bảng mean ± std từ `runs/` |
+| B15 | `feat/b15-test-eval` | chưa mở | TV1 | TV2 (chưa đọc) | Test macro-F1: LightGBM 0,7682, RF 0,7503, MLP 0,7243, LR 0,5099 (33 cột); RF 0,7433, LightGBM 0,7482, MLP 0,6876, LR 0,3037 (top-8); LightGBM 29 cột 0,7519 |
+| B12, B13 | — | — | — | — | Hoãn sang sau Cổng 3 (D18) |
 
 ## Nhật ký từng bước
 
@@ -100,6 +102,55 @@ Ghi lại **những gì đã làm** ở từng mục backlog, để người kh�
 **Còn mở / chuyển cho mục sau:**
 - …
 -->
+
+### B15 — Đánh giá test
+
+**Nhánh / PR:** `feat/b15-test-eval` · PR: chưa mở · commit `4751716` (D18), `e9da166` (mở test)
+**Người làm:** TV1 · **Người đọc lại:** TV2 (chưa đọc)
+
+**Đã làm:**
+- Chốt D18: 9 cấu hình cuối, liệt kê trước khi mở test; B12, B13 hoãn sang sau Cổng 3.
+- Mở test bằng một commit riêng, chạy nối tiếp 9 cấu hình trên cùng máy, cùng commit `e9da166`, 5 seed, train trên train (không gộp val, D13).
+- Lượt MLP 33 cột đầu tiên segfault trước khi chấm test (xung đột OpenMP trên macOS); chạy lại cùng commit với `OMP_NUM_THREADS=1`. Lượt MLP top-8 cũng dùng biến này.
+
+**Kết quả** (5 seed; mốc val theo D18):
+
+| Mô hình | Số cột | Val macro-F1 | Test macro-F1 | Test − val | Train (s/seed) | Infer (s/seed) |
+|---|---:|---:|---:|---:|---:|---:|
+| LightGBM | 33 | 0,7879 ± 0,0021 | **0,7682 ± 0,0020** | -0,0197 | 86,5 ± 8,7 | 3,89 ± 0,85 |
+| RF | 33 | 0,7708 ± 0,0020 | 0,7503 ± 0,0025 | -0,0205 | 14,8 ± 2,3 | 0,27 ± 0,03 |
+| MLP | 33 | 0,7406 ± 0,0085 | 0,7243 ± 0,0040 | -0,0163 | 32,1 ± 9,5 | 0,20 ± 0,01 |
+| LR | 33 | 0,5111 ± 0,0000 | 0,5099 ± 0,0000 | -0,0012 | 16,4 ± 0,2 | 0,04 ± 0,01 |
+| LightGBM, bỏ dấu vân tay | 29 | 0,7787 ± 0,0026 | 0,7519 ± 0,0032 | -0,0268 | 94,8 ± 41,7 | 5,69 ± 5,50 |
+| LightGBM | 8 | 0,7762 ± 0,0042 | 0,7482 ± 0,0026 | -0,0281 | 106,8 ± 21,0 | 7,64 ± 3,01 |
+| RF | 8 | 0,7585 ± 0,0013 | 0,7433 ± 0,0020 | -0,0151 | 4,6 ± 0,1 | 0,22 ± 0,01 |
+| MLP | 8 | 0,7089 ± 0,0055 | 0,6876 ± 0,0118 | -0,0213 | 18,1 ± 3,4 | 0,17 ± 0,01 |
+| LR | 8 | 0,3071 ± 0,0000 | 0,3037 ± 0,0000 | -0,0034 | 5,6 ± 0,0 | 0,01 ± 0,00 |
+
+- **Câu hỏi 1 (LightGBM có vượt các mô hình khác không):** có. LightGBM 33 cột hơn RF 0,0179, MLP 0,0439, LR 0,2583; thứ hạng giống trên val.
+- **Câu hỏi 2 (top-8 có giữ macro-F1 và giảm thời gian không):** tùy mô hình. So với 33 cột trên test: RF mất 0,0070 và train nhanh hơn 69%; LightGBM mất 0,0200 mà không nhanh hơn (train +23%, infer +96%); MLP mất 0,0367; LR mất 0,2062.
+- **Dấu vân tay (TTL, cửa sổ TCP):** bỏ 4 cột làm LightGBM mất 0,0163 trên test (val: 0,0092), chỉ còn ngang RF 33 cột.
+- **Vì sao test thấp hơn val:** với LightGBM và RF 33 cột, gần hết mức giảm đến từ F1 của `backdoor` (khoảng -16 điểm) và `ransomware` (-3 đến -4 điểm); các lớp khác lệch không quá 2 điểm. `backdoor` chỉ có 24 dòng test, mỗi dòng ứng với 4,2 điểm recall.
+
+**Lưu ý khi viết báo cáo:**
+- Độ lệch chuẩn chỉ phản ánh seed của mô hình, không phản ánh việc test có ít dòng lớp hiếm. Chênh lệch nhỏ (ví dụ LightGBM top-8 và RF top-8, 0,0049) không nên coi là khác biệt chắc chắn.
+- Nêu hạn chế về nhãn: 1,92% số dòng có 33 đặc trưng giống hệt nhau nhưng khác nhãn, nhóm giữ lại (D15). Trong train + val, **56,4% số dòng `dos`** và 15,5% số dòng `mitm` thuộc nhóm này, chủ yếu lẫn với `injection` và `xss`, nên điểm của `dos` bị giới hạn bởi chính dữ liệu.
+- Val đã dùng để tinh chỉnh, dừng sớm và chọn k nên có thể cao hơn thực tế một chút.
+- Mốc val của B11 và B10 chạy trên máy khác. MLP lần này train trên GPU MPS nên không phải cùng mô hình với mốc val; val của chính các mô hình này (epoch tốt nhất) là 0,7471 (33 cột) và 0,7032 (top-8).
+- Thời gian chỉ so trong bảng này, không so với B05–B11. Máy chạy bằng pin và có mở ứng dụng khác; MLP chạy trên GPU, các mô hình còn lại trên CPU.
+
+**Còn mở / chuyển cho mục sau:**
+- TV2 đọc lại B15, TV4 đọc lại B14.
+- B12, B13 làm sau thì chỉ dùng train/val và ghi rõ "sau khi xem test".
+
+### B14 — Script tổng hợp `runs/`
+
+**Nhánh / PR:** `feat/b15-test-eval` (chung với B15) · PR: chưa mở · commit `0a2fe92`
+**Người làm:** TV1 · **Người đọc lại:** TV4 (chưa đọc)
+
+**Đã làm:** `python -m src.summarize` đọc `meta.json` và `metrics.json`, in hai bảng Markdown mean ± std (điểm và thời gian; recall từng lớp); lọc theo tập, commit hoặc run ID; bỏ qua run chưa hoàn tất; cảnh báo nếu một config có nhiều hơn một run test. Test: `tests/test_summarize.py`.
+
+**Kết quả:** bảng của 8 run val B11 khớp số liệu đã ghi trong `experiment_log.md`; bảng B15 ở trên lấy từ script này.
 
 ### B09 — Trọng số lớp
 
@@ -178,7 +229,7 @@ Ghi lại **những gì đã làm** ở từng mục backlog, để người kh�
 
 **Chuyển cho Cổng 3 / báo cáo:**
 - Giới hạn của MLP cơ bản: độ lệch giữa các seed lớn hơn LightGBM 4 lần (`patience` 5 cắt sớm khi macro-F1 val dao động), bộ tốt nhất nằm ở biên không gian D14.
-- Còn mở từ B05–B08: đối chứng có/không `log1p` (D15); B11 dùng lại hay tinh chỉnh lại siêu tham số (D12; đã chốt ở B11: dùng lại); giữ hay bỏ 1,92% dòng trùng khác nhãn (D13).
+- Còn mở từ B05–B08: đối chứng có/không `log1p` (D15); B11 dùng lại hay tinh chỉnh lại siêu tham số (D12; đã chốt ở B11: dùng lại); giữ hay bỏ 1,92% dòng trùng khác nhãn (D13; đã chốt 2026-12-22: giữ, D15).
 - Việc tiếp theo: B09–B14, trước Cổng 3.
 
 ### B08 — MLP cơ bản (PyTorch) trên toàn bộ đặc trưng
@@ -236,9 +287,9 @@ Ghi lại **những gì đã làm** ở từng mục backlog, để người kh�
 - B09: thử `class_weight` cho RF, xem recall `dos`, `backdoor`, `mitm`, `ransomware` có tăng không. *(Đã làm ở B09: recall cả bốn lớp tăng nhưng precision giảm; macro-F1 `balanced` 0,7580, `balanced_sqrt` 0,7711; giữ không trọng số, D17.)*
 - B11: dùng lại bộ params này hay tinh chỉnh lại khi train với top-k đặc trưng (D12, còn mở). *(Đã chốt ở B11: dùng lại, D12.)*
 
-### B12–B15 — Chưa có trên `main`
+### B12, B13 — Hoãn sang sau Cổng 3
 
-Các mục này chưa merge vào `main`; mục nào đang làm trên nhánh riêng sẽ được ghi khi merge.
+Chưa làm; lý do và điều kiện khi làm sau ở [D18](decisions.md#d18--hoãn-b12b13-làm-b14-cùng-b15-và-danh-sách-cấu-hình-cuối-cho-cổng-3).
 
 ### B05 — Logistic regression (mức sàn tuyến tính)
 
@@ -322,7 +373,7 @@ Các mục này chưa merge vào `main`; mục nào đang làm trên nhánh riê
 
 **Còn mở:**
 - TV2 đã đọc lại lần 2; B02 chuyển sang *Xong*.
-- D15: câu hỏi `log1p` cho LR/MLP đã chốt ở B05 (áp cho cả 33 cột). Còn mở: giữ hay bỏ 1,92% dòng trùng khác nhãn.
+- D15: câu hỏi `log1p` cho LR/MLP đã chốt ở B05 (áp cho cả 33 cột). 1,92% dòng trùng khác nhãn: đã chốt giữ nguyên (2026-12-22).
 
 ### B01 — EDA để chốt giao thức
 

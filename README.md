@@ -72,11 +72,28 @@ Trọng số lớp:
 
 - B09: xong. `balanced` và `balanced_sqrt` tăng recall lớp hiếm nhưng không tăng macro-F1 của mô hình cây; giữ không trọng số (D17).
 
-Còn lại trước Cổng 3: B12–B14.
+Cổng 3: đã mở test và chạy xong 9 cấu hình cuối (D18, B15), dùng script tổng hợp của B14; đang chờ đọc lại. B12, B13 hoãn sang sau Cổng 3.
 
 Tiến độ chi tiết: [`docs/progress.md`](docs/progress.md). Giá trị nào trong `configs/` còn ghi `TBD` thì script từ chối chạy.
 
-**Kết quả:** chưa có, sẽ cập nhật sau khi đánh giá trên tập test.
+## Kết quả trên tập test
+
+Macro-F1, trung bình ± độ lệch chuẩn qua 5 seed, mỗi cấu hình chạy test một lần:
+
+| Mô hình | 33 đặc trưng | Top-8 TreeSHAP |
+|---|---:|---:|
+| LightGBM | **0,7682 ± 0,0020** | 0,7482 ± 0,0026 |
+| Random Forest | 0,7503 ± 0,0025 | 0,7433 ± 0,0020 |
+| MLP | 0,7243 ± 0,0040 | 0,6876 ± 0,0118 |
+| Logistic regression | 0,5099 ± 0,0000 | 0,3037 ± 0,0000 |
+| Lớp đa số (tham chiếu) | 0,0421 | 0,0421 |
+
+- LightGBM đạt macro-F1 cao nhất, hơn Random Forest 0,0179.
+- Top-8 hợp nhất với Random Forest: mất 0,0070 và train nhanh hơn 69%. LightGBM mất 0,0200 mà không nhanh hơn; MLP và logistic regression mất nhiều hơn.
+- LightGBM bỏ 4 cột TTL và cửa sổ TCP (29 đặc trưng) đạt 0,7519 ± 0,0032.
+- Các lớp hiếm có rất ít dòng test (`backdoor` 24, `ransomware` 112), nên chênh lệch nhỏ cần đọc thận trọng.
+
+Phân tích và lưu ý đầy đủ: [`docs/progress.md`](docs/progress.md#b15--đánh-giá-test).
 
 ## Cấu trúc thư mục
 
@@ -94,6 +111,7 @@ ML-project-20261/
 │   ├── evaluate.py              Thước đo dùng chung cho mọi mô hình
 │   ├── experiment.py            Chạy một mô hình với mọi seed và ghi lại kết quả
 │   ├── tune.py                  Tinh chỉnh siêu tham số trên val với một seed (B04)
+│   ├── summarize.py             Tổng hợp runs/ thành bảng mean ± std (B14)
 │   └── models/                  Mỗi mô hình một file, cùng một giao diện
 ├── tests/                       Test cho các file trong src/
 ├── docs/                        Tài liệu dự án, xem mục Tài liệu
@@ -118,7 +136,7 @@ python3.12 -m venv .venv
 .venv/bin/pytest
 ```
 
-**macOS:** LightGBM cần OpenMP. Nếu `import lightgbm` báo lỗi `libomp.dylib` thì chạy `brew install libomp`.
+**macOS:** LightGBM cần OpenMP. Nếu `import lightgbm` báo lỗi `libomp.dylib` thì chạy `brew install libomp`. Nếu chạy MLP bị `segmentation fault` (nhiều bản OpenMP xung đột) thì thêm `OMP_NUM_THREADS=1` trước lệnh.
 
 ## Dữ liệu
 
@@ -148,6 +166,9 @@ Bước tiền xử lý cần khoảng 16 GB RAM.
 # 5. Đánh giá trên test
 #    Chỉ chạy được khi giao thức đã mở tập test
 .venv/bin/python -m src.experiment lgbm --test
+
+# 6. Tổng hợp các run thành bảng Markdown mean ± std
+.venv/bin/python -m src.summarize --on test
 ```
 
 Kết quả nằm trong `runs/<mô hình>/<thời gian>_<mô hình>_<commit>/`: `metrics.json` (macro-F1, recall từng lớp, trung bình ± độ lệch chuẩn), confusion matrix, và `meta.json` (thông tin tái lập).

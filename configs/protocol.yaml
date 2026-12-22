@@ -81,4 +81,4 @@ tuning_budget:
 primary_metric: macro_f1
 
 # Cổng 3: đổi thành true trong một commit riêng khi cả nhóm đồng ý mở test.
-test_set_open: false
+test_set_open: true

@@ -54,6 +54,8 @@ Bạn không phải ghi tay thứ gì.
 ### Bước 3: Ghi một dòng vào experiment log
 Mở [`experiment_log.md`](experiment_log.md) và ghi run ID, giả thuyết, kết quả, một câu diễn giải. Máy không làm được bước này, vì chỉ người làm mới biết vì sao mình chạy thí nghiệm đó và kết quả nghĩa là gì.
 
+Để lập bảng so sánh nhiều run, dùng `python -m src.summarize` (B14): lọc theo tập (`--on val`, `--on test`), theo commit (`--commit c683a59`) hoặc nêu thẳng run ID. Lệnh in bảng Markdown mean ± std và cảnh báo nếu một config bị chạy test nhiều hơn một lần.
+
 ### Bước 4: Dữ liệu dùng chung
 Dataset và file chia tập đặt trên Drive chung, checksum ghi vào giao thức đánh giá. Từ đó về sau bước 2 tự kiểm tra checksum. Nếu lệch, nghĩa là có người đang dùng sai dữ liệu, và script sẽ báo.
 
