@@ -1,6 +1,7 @@
-"""Phần dùng chung của các script phân tích sau Cổng 3 (B12, B13): chỉ đọc run val, ghi hồ sơ run.
+"""Phần dùng chung của các script làm sau Cổng 3 (B12, B13, B16–B18): kiểm tra run val, ghi hồ sơ run.
 
-Các script này không train mô hình: chúng nạp mô hình đã lưu trong runs/ và chỉ dùng train/val (D18).
+Các script này chỉ dùng train/val (D18–D20). B12, B13, B18 nạp mô hình đã lưu trong runs/; B16, B17 train mô hình
+mới nhưng không đổi cấu hình cuối.
 """
 
 from __future__ import annotations

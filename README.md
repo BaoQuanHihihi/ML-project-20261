@@ -125,7 +125,7 @@ ML-project-20261/
 │   ├── tune.py                  Tinh chỉnh siêu tham số trên val với một seed (B04)
 │   ├── shap_select.py           Xếp hạng đặc trưng bằng TreeSHAP và đường cong top-k (B10)
 │   ├── summarize.py             Tổng hợp runs/ thành bảng mean ± std (B14)
-│   ├── analysis_run.py          Phần dùng chung của B12, B13: chỉ nhận run val, ghi hồ sơ run
+│   ├── analysis_run.py          Phần dùng chung của B12, B13, B16–B18: kiểm tra run val, ghi hồ sơ run
 │   ├── gain_ranking.py          So thứ hạng TreeSHAP với gain importance (B12)
 │   ├── error_analysis.py        Phân tích các cặp lớp bị nhầm trên val (B13)
 │   ├── cross_validate.py        Cross-validation 5 phần cho RF và LightGBM (B16)
