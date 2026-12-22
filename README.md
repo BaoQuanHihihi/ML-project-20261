@@ -72,7 +72,7 @@ Trọng số lớp:
 
 - B09: xong. `balanced` và `balanced_sqrt` tăng recall lớp hiếm nhưng không tăng macro-F1 của mô hình cây; giữ không trọng số (D17).
 
-Còn lại trước Cổng 3: B12–B14.
+Danh sách 9 cấu hình cuối đã chốt (D18). Đang làm B14 (script tổng hợp) và B15 (chạy test); B12, B13 hoãn sang sau Cổng 3.
 
 Tiến độ chi tiết: [`docs/progress.md`](docs/progress.md). Giá trị nào trong `configs/` còn ghi `TBD` thì script từ chối chạy.
 

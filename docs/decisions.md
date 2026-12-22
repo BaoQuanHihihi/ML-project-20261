@@ -24,6 +24,7 @@ Cụ thể:
 | D15 | Sửa dữ liệu lỗi của nProbe trong `prepare`, bỏ cột rác và cột trùng | Đã chốt |
 | D16 | Chọn top-k đặc trưng từ TreeSHAP (B10) | Đã chốt |
 | D17 | Trọng số lớp (B09): giữ không trọng số | Đã chốt |
+| D18 | Hoãn B12–B13, làm B14 cùng B15 và danh sách cấu hình cuối cho Cổng 3 | Đã chốt |
 
 ---
 
@@ -587,6 +588,54 @@ Phải giữ **đúng thứ tự cột** khi nạp dữ liệu ở B11 vì `load
 - Tinh chỉnh lại siêu tham số khi bật trọng số lớp: tốn thêm ngân sách cho riêng bản có trọng số, lệch với D12.
 
 **Ghi vào báo cáo (B15):** trọng số lớp là đánh đổi recall ↔ precision của lớp hiếm, không phải cải thiện miễn phí. Nếu ưu tiên phát hiện tấn công hiếm hơn báo động giả, RF `balanced_sqrt` cho cùng macro-F1 với recall lớp hiếm cao hơn. Với LR, `balanced_sqrt` nâng mức sàn tuyến tính lên 0,5416.
+
+---
+
+## D18 — Hoãn B12–B13, làm B14 cùng B15 và danh sách cấu hình cuối cho Cổng 3
+**Trạng thái:** Đã chốt (2026-12-22; TV1 đề xuất, cả nhóm đồng ý, TV1 xác nhận)
+
+**Bối cảnh:**
+- Bảng mốc trong `progress.md` ghi Cổng 3 cần xong B09–B14. Hiện B09, B10, B11 đã xong; B12, B13, B14 chưa làm. Nhóm cần mở test và viết báo cáo (B15) cho kịp tiến độ.
+- `backlog.md` quy định khi thiếu thời gian thì bỏ Could trước, rồi tới Should; Must không được bỏ. B12 và B13 là Could, B14 là Should, B15 là Must.
+- Điều kiện vào Cổng 3 (`progress.md`) chỉ yêu cầu mọi cấu hình cuối đã commit, đạt Definition of Done và **được liệt kê trước khi mở test**. Danh sách này chưa có ở file nào.
+- B12, B13 không tạo hay đổi cấu hình cuối: B12 so sánh hai cách xếp hạng đặc trưng, B13 phân tích lỗi trên confusion matrix val đã có. B14 là script tổng hợp `runs/`, không ảnh hưởng kết quả.
+
+**Lựa chọn:**
+
+1. **Hoãn B12 và B13 sang sau Cổng 3**, không bỏ hẳn. Nếu làm thì chỉ dùng train/val, không đổi mô hình, và ghi rõ là "sau khi xem test" (theo `progress.md`, mục Sau Cổng 3). Nếu tới hạn nộp vẫn không kịp thì chuyển sang *Won't*.
+2. **B14 làm cùng B15** (TV1), trên nhánh này. Script chỉ đọc `runs/`, không ảnh hưởng mô hình. Dùng để lập bảng mean ± std cho cả run val và run test.
+3. **Danh sách cấu hình cuối (9 cấu hình)**, mỗi cấu hình chạy test đúng một lần bằng `python -m src.experiment <config> --test`, đủ 5 seed (D12), train trên train, không gộp val (D13), không trọng số lớp (D17):
+
+   | # | Mô hình | Tập đặc trưng | Config | Mốc val (5 seed, run B11 commit `c683a59`) |
+   |---|---|---|---|---|
+   | 1 | Logistic regression | 33 cột | `configs/logreg.yaml` | 0,5111 ± 0,0000 |
+   | 2 | Random Forest | 33 cột | `configs/rf.yaml` | 0,7708 ± 0,0020 |
+   | 3 | LightGBM | 33 cột | `configs/lgbm.yaml` | 0,7879 ± 0,0021 |
+   | 4 | MLP | 33 cột | `configs/mlp.yaml` | 0,7406 ± 0,0085 |
+   | 5 | Logistic regression | top-8 (D16) | `configs/b11/logreg_top8.yaml` | 0,3071 ± 0,0000 |
+   | 6 | Random Forest | top-8 (D16) | `configs/b11/rf_top8.yaml` | 0,7585 ± 0,0013 |
+   | 7 | LightGBM | top-8 (D16) | `configs/b11/lgbm_top8.yaml` | 0,7762 ± 0,0042 |
+   | 8 | MLP | top-8 (D16) | `configs/b11/mlp_top8.yaml` | 0,7089 ± 0,0055 |
+   | 9 | LightGBM | 29 cột, bỏ 4 cột dấu vân tay (B10) | `configs/b10/lgbm_without_fingerprint.yaml` | 0,7787 ± 0,0026 (run B10 `20261220-2303_lgbm_4236f5c`) |
+
+   Cấu hình 9 là phép đối chứng: đo trên test xem LightGBM phụ thuộc bao nhiêu vào TTL và cửa sổ TCP (D11, D16), không cạnh tranh vị trí mô hình tốt nhất.
+
+   Không đưa vào: các bản trọng số lớp `configs/b09/` (D17 đã loại; LR `balanced_sqrt` chỉ nêu như một phát hiện trên val), cây quyết định `configs/b03/` (phép thử rò rỉ, không phải mô hình so sánh).
+
+4. **Thứ tự mở test:** commit chốt D18 → một commit riêng đặt `test_set_open: true` trong `configs/protocol.yaml` → chạy lần lượt các cấu hình trong bảng trên, mỗi cái một lần → ghi từng run vào `experiment_log.md`. Sau đó không sửa mô hình, siêu tham số hay tập đặc trưng dựa trên kết quả test. Các bước này nằm trên cùng nhánh `feat/b15-test-eval`; nhóm đã đồng ý danh sách trước khi mở test nên không chờ merge PR riêng cho D18.
+
+**Phương án đã loại:**
+- Làm đủ B12–B14 rồi mới mở test: đúng bảng mốc, nhưng không kịp tiến độ.
+- Bỏ hẳn B12–B13 (*Won't*) ngay bây giờ: mất phần phân tích lỗi mà D11, D16, D17 đã hẹn cho báo cáo (`dos`↔`xss`, `scanning`↔`Benign`, `mitm` và dấu vết throughput, các cột đã sửa lỗi nProbe trong top-8), trong khi làm sau Cổng 3 trên val vẫn được phép.
+- Bỏ B14 và tổng hợp tay từ `metrics.json`: dễ chép sai khi có 9 cấu hình × 5 seed, và B15 cần bảng cho cả val lẫn test.
+
+**Lý do:**
+- Đúng thứ tự ưu tiên MoSCoW của `backlog.md`: chỉ hoãn Could (B12, B13), giữ Should (B14) và Must (B15).
+- Không đổi giao thức và không vi phạm điều kiện vào Cổng 3: các mục hoãn không tạo cấu hình cuối, và danh sách cấu hình cuối được ghi ở đây trước khi mở test.
+
+**Rủi ro còn lại:**
+- Nếu B13 làm sau Cổng 3, cách diễn giải lỗi có thể bị ảnh hưởng vì đã thấy test. Báo cáo phải ghi rõ phân tích nào làm sau khi xem test.
+- Mốc val trong bảng lấy từ các run B11 (cùng máy, commit `c683a59`); LR 33 cột ở đó là 0,5111, lệch 0,0017 so với B05 (0,5128). B15 nên dùng các run này làm mốc val để so với test.
 
 ---
 

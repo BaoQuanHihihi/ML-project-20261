@@ -17,7 +17,7 @@ Trạng thái của từng mục nằm ở cột *Trạng thái* trong [`backlog
 |---|---|---|
 | Cổng 1 — Khóa giao thức | B01–B03 | Đã qua (trước B05, B06) |
 | Cổng 2 — Phạm vi deep learning | B05–B08 | Đã qua (2026-12-20, sau B08; giữ D14) |
-| Cổng 3 — Mở tập test | B09–B14 (B15 làm tại cổng) | Chưa tới (B09 xong; còn B12–B14) |
+| Cổng 3 — Mở tập test | B09–B11 (B14, B15 làm tại cổng; B12, B13 hoãn sang sau cổng, D18) | Đang mở (danh sách 9 cấu hình cuối đã chốt ở D18) |
 | Xong báo cáo | B15 | Chưa tới |
 
 Báo cáo nên viết dần ở mỗi cổng, không dồn tới cuối (biện pháp của R4 trong [`risks.md`](risks.md)).
@@ -41,7 +41,7 @@ Báo cáo nên viết dần ở mỗi cổng, không dồn tới cuối (biện 
 
 - **Câu hỏi:** đầu tư thêm cho MLP như tinh chỉnh sâu hơn, kỹ thuật cho lớp hiếm... hay dừng ở MLP cơ bản?
 - **Đã quyết trước:** dừng ở **MLP cơ bản**, không đầu tư thêm (xem [`decisions.md`](decisions.md) D14, trong đó có định nghĩa MLP cơ bản).
-- **Cổng 2 còn dùng để:** xác nhận B05–B08 đã xong và đạt Definition of Done, trước khi dồn sức cho B09–B14.
+- **Cổng 2 còn dùng để:** xác nhận B05–B08 đã xong và đạt Definition of Done, trước khi dồn sức cho các mục trước Cổng 3.
 - **Đầu vào:** kết quả B05–B08 trên val (mean ± std, recall lớp hiếm, thời gian).
 - **Đầu ra:** ghi kết quả kiểm tra vào [nhật ký từng bước](#nhật-ký-từng-bước). Chỉ khi nhóm muốn đổi D14 mới thêm mục mới vào `decisions.md`.
 - Ngoài phạm vi: CNN, LSTM (xem `decisions.md` D02).
