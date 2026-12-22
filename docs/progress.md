@@ -80,7 +80,7 @@ Mỗi mục backlog một dòng. Cột *Người làm* và *Người đọc lạ
 | B15 | `feat/b15-test-eval` | #21 | TV1 | TV2 (chưa có review trên PR #21; TV2 xác nhận đã đọc) | Test macro-F1: LightGBM 0,7682, RF 0,7503, MLP 0,7243, LR 0,5099 (33 cột); RF 0,7433, LightGBM 0,7482, MLP 0,6876, LR 0,3037 (top-8); LightGBM 29 cột 0,7519 |
 | B12 | `feat/b12-b13-analysis` | #23 | TV1 | TV4 (chưa có review trên PR #23; TV4 xác nhận đã đọc) | Sau khi xem test, chỉ train/val: TreeSHAP và gain gần giống nhau (Spearman 0,9218, top-8 chung 7/8 cột), nhưng LightGBM top-8 theo gain chỉ đạt 0,7498 ± 0,0023 (SHAP 0,7762); giữ D16 |
 | B13 | `feat/b12-b13-analysis` | #23 | TV1 | TV3 (chưa có review trên PR #23; TV3 xác nhận đã đọc) | Sau khi xem test, chỉ train/val: `scanning`→`Benign` 37,1% (sát ranh giới), `dos`→`xss` 33,0% (dòng trùng khác nhãn); `mitm` gần như không cần dấu vết throughput |
-| B16 | `feat/cv-rf-lgbm` | chưa tạo | TV1 | — (TV1 tự duyệt) | Sau khi xem test, chỉ train + val: CV 5 phần, LightGBM 0,7888 ± 0,0129, RF 0,7682 ± 0,0092, LightGBM cao hơn 5/5 lượt; không đổi cấu hình cuối (D19) |
+| B16 | `feat/cv-rf-lgbm` | #24 | TV1 | — (TV1 tự duyệt) | Sau khi xem test, chỉ train + val: CV 5 phần, LightGBM 0,7888 ± 0,0129, RF 0,7682 ± 0,0092, LightGBM cao hơn 5/5 lượt; không đổi cấu hình cuối (D19) |
 
 ## Nhật ký từng bước
 
@@ -107,7 +107,7 @@ Ghi lại **những gì đã làm** ở từng mục backlog, để người kh�
 
 ### B16 — Cross-validation RF và LightGBM
 
-**Nhánh / PR:** `feat/cv-rf-lgbm` · PR chưa tạo · commit `125d253`
+**Nhánh / PR:** `feat/cv-rf-lgbm` · #24 · commit `125d253`, `3838987`
 **Người làm:** TV1 · **Người đọc lại:** — (TV1 tự duyệt)
 
 **Làm sau khi xem test:** chỉ để kiểm tra độ ổn định theo cách chia, không đổi cấu hình cuối (D19). Chỉ dùng train và val gộp lại, không lấy tập test.
