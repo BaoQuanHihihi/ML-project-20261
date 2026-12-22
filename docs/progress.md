@@ -134,6 +134,7 @@ Ghi lại **những gì đã làm** ở từng mục backlog, để người kh�
 
 **Lưu ý khi viết báo cáo:**
 - Độ lệch chuẩn chỉ phản ánh seed của mô hình, không phản ánh việc test có ít dòng lớp hiếm. Chênh lệch nhỏ (ví dụ LightGBM top-8 và RF top-8, 0,0049) không nên coi là khác biệt chắc chắn.
+- Nêu hạn chế về nhãn: 1,92% số dòng có 33 đặc trưng giống hệt nhau nhưng khác nhãn, nhóm giữ lại (D15). Trong train + val, **56,4% số dòng `dos`** và 15,5% số dòng `mitm` thuộc nhóm này, chủ yếu lẫn với `injection` và `xss`, nên điểm của `dos` bị giới hạn bởi chính dữ liệu.
 - Val đã dùng để tinh chỉnh, dừng sớm và chọn k nên có thể cao hơn thực tế một chút.
 - Mốc val của B11 và B10 chạy trên máy khác. MLP lần này train trên GPU MPS nên không phải cùng mô hình với mốc val; val của chính các mô hình này (epoch tốt nhất) là 0,7471 (33 cột) và 0,7032 (top-8).
 - Thời gian chỉ so trong bảng này, không so với B05–B11. Máy chạy bằng pin và có mở ứng dụng khác; MLP chạy trên GPU, các mô hình còn lại trên CPU.
@@ -228,7 +229,7 @@ Ghi lại **những gì đã làm** ở từng mục backlog, để người kh�
 
 **Chuyển cho Cổng 3 / báo cáo:**
 - Giới hạn của MLP cơ bản: độ lệch giữa các seed lớn hơn LightGBM 4 lần (`patience` 5 cắt sớm khi macro-F1 val dao động), bộ tốt nhất nằm ở biên không gian D14.
-- Còn mở từ B05–B08: đối chứng có/không `log1p` (D15); B11 dùng lại hay tinh chỉnh lại siêu tham số (D12; đã chốt ở B11: dùng lại); giữ hay bỏ 1,92% dòng trùng khác nhãn (D13).
+- Còn mở từ B05–B08: đối chứng có/không `log1p` (D15); B11 dùng lại hay tinh chỉnh lại siêu tham số (D12; đã chốt ở B11: dùng lại); giữ hay bỏ 1,92% dòng trùng khác nhãn (D13; đã chốt 2026-12-22: giữ, D15).
 - Việc tiếp theo: B09–B14, trước Cổng 3.
 
 ### B08 — MLP cơ bản (PyTorch) trên toàn bộ đặc trưng
@@ -372,7 +373,7 @@ Chưa làm; lý do và điều kiện khi làm sau ở [D18](decisions.md#d18--h
 
 **Còn mở:**
 - TV2 đã đọc lại lần 2; B02 chuyển sang *Xong*.
-- D15: câu hỏi `log1p` cho LR/MLP đã chốt ở B05 (áp cho cả 33 cột). Còn mở: giữ hay bỏ 1,92% dòng trùng khác nhãn.
+- D15: câu hỏi `log1p` cho LR/MLP đã chốt ở B05 (áp cho cả 33 cột). 1,92% dòng trùng khác nhãn: đã chốt giữ nguyên (2026-12-22).
 
 ### B01 — EDA để chốt giao thức
 

@@ -357,7 +357,7 @@ Không tinh chỉnh `max_bin` (mặc định 255 đủ cho 33 cột số) và `m
 | Câu hỏi | Đề xuất |
 |---|---|
 | Ở Cổng 3, có gộp train + val để train lại trước khi chạy test không? | **Đã chốt: không gộp.** Mô hình cuối vẫn train trên train, chấm trên test (đúng như `--test` đang làm). Lý do: LightGBM và MLP cần val để dừng sớm; val không được lấy mẫu nên gộp vào sẽ thêm khoảng 3 triệu dòng, phá cách lấy mẫu của D09; không phải sửa code |
-| Xử lý thế nào với các dòng trùng đặc trưng nhưng khác nhãn? | **Bằng chứng B01 (Q4):** Kịch bản A (bỏ 5 cột cơ bản) có **0 dòng xung đột** (không cần xử lý thêm). Kịch bản B (bỏ thêm `DNS_QUERY_ID`, `MIN_TTL`, `MAX_TTL`) có **5.291 nhóm / 20.603 dòng sau khử trùng** xung đột (1,97% bảng sau dedup, chủ yếu giữa `Benign`, `dos`, `injection`, `xss`). Nếu Cổng 1 chốt Kịch bản B, đề xuất giữ nguyên như `src/data.py` đang làm (khử trùng lặp theo `(đặc trưng, nhãn)` và ghi nhận tỷ lệ xung đột ~2% trong báo cáo như nhiễu Bayes tự nhiên khi không dùng IP/port/TTL) hoặc bỏ nhóm xung đột; cần nhóm duyệt ở Cổng 1 |
+| Xử lý thế nào với các dòng trùng đặc trưng nhưng khác nhãn? | **Bằng chứng B01 (Q4):** Kịch bản A (bỏ 5 cột cơ bản) có **0 dòng xung đột** (không cần xử lý thêm). Kịch bản B (bỏ thêm `DNS_QUERY_ID`, `MIN_TTL`, `MAX_TTL`) có **5.291 nhóm / 20.603 dòng sau khử trùng** xung đột (1,97% bảng sau dedup, chủ yếu giữa `Benign`, `dos`, `injection`, `xss`). Nếu Cổng 1 chốt Kịch bản B, đề xuất giữ nguyên như `src/data.py` đang làm (khử trùng lặp theo `(đặc trưng, nhãn)` và ghi nhận tỷ lệ xung đột ~2% trong báo cáo như nhiễu Bayes tự nhiên khi không dùng IP/port/TTL) hoặc bỏ nhóm xung đột; cần nhóm duyệt ở Cổng 1. **Đã chốt (TV1, 2026-12-22): giữ nguyên**; với 33 đặc trưng hiện tại là 19.983 dòng (1,92%), ảnh hưởng theo lớp ở D15 |
 | Xử lý thế nào với giá trị cực lớn (tới khoảng 10³⁰⁴) ở `SRC_TO_DST_SECOND_BYTES` và `DST_TO_SRC_SECOND_BYTES`? | **Thay thế bởi D15:** hai cột đã bỏ khỏi dữ liệu. *Nội dung cũ:* **Đã chốt:** chỉ với LR và MLP, trong `fit()`: biến đổi `log1p`, rồi cắt ở phân vị 99,9 tính trên train, sau đó mới chuẩn hóa. Mô hình cây không cần xử lý (cây chỉ dùng thứ tự giá trị). `prepare` không sửa dữ liệu |
 | Độ lệch chuẩn qua các seed tính kiểu gì? | Độ lệch chuẩn mẫu (ddof = 1); code đang tính theo cách này |
 | Khi chọn top-k đặc trưng bằng TreeSHAP (B10), chọn k thế nào? | **Đã chốt:** không đặt ngưỡng giảm macro-F1 cố định. Vẽ biểu đồ macro-F1 trên val (mean ± std qua các seed) theo số đặc trưng k; nhóm xem biểu đồ rồi chọn k phù hợp và ghi lý do vào một mục mới trong file này. Chỉ dùng train/val, test vẫn khóa |
@@ -450,7 +450,25 @@ Không gian tìm kiếm cho 20 lần thử (đã chốt):
 
 **Còn mở:**
 - LR và MLP có áp `log1p` cho các cột đuôi dài còn lại (bytes, throughput, thời lượng) trước `StandardScaler` không? **Đã chốt (TV1 duyệt, TV4 đồng ý):** áp `log1p` (float64) cho cả 33 cột trước `StandardScaler` (scaler chỉ fit trên train), dùng chung cho B05, B08, B11; không dùng `class_weight` (như B06–B07; trọng số lớp thuộc B09). Bằng chứng trên train: 24/33 cột có skew > 10 (tối đa 473); mọi cột ≥ 0 nên `log1p` an toàn; 9 cột còn lại sau `log1p` có skew trong −2,5..+1,1, tức không bị méo thêm. Nếu đối chứng có/không `log1p` trên val hoặc B08 cho kết quả ngược lại thì báo nhóm để đổi. B08 (MLP, val macro-F1 0,7406) không cho kết quả ngược lại nhưng cũng không chạy đối chứng, nên đối chứng vẫn chưa có.
-- 1,92% dòng trùng đặc trưng nhưng khác nhãn: giữ (như code hiện tại) hay bỏ (D13)? TBD — cần duyệt.
+- ~~1,92% dòng trùng đặc trưng nhưng khác nhãn: giữ (như code hiện tại) hay bỏ (D13)?~~ Đã chốt (TV1 duyệt, 2026-12-22, sau khi mở test): **giữ nguyên**, ghi là hạn chế trong báo cáo.
+  - **Lý do:** các dòng này phản ánh độ khó thật của dữ liệu; bỏ đi có thể làm điểm đẹp hơn thực tế và mất hơn nửa số dòng `dos`. Bỏ còn phải chạy lại `prepare`, tinh chỉnh, SHAP và test, trái quy tắc test một lần.
+  - **Ảnh hưởng theo lớp** (đếm trên train + val, không dùng test: 15.604 / 830.476 dòng, 1,88%; con số 19.983 là của toàn bộ dữ liệu):
+
+    | Lớp | Số dòng xung đột | Tỷ lệ trong lớp |
+    |---|---:|---:|
+    | `dos` | 3.534 | **56,4%** |
+    | `mitm` | 431 | **15,5%** |
+    | `backdoor` | 5 | 5,1% |
+    | `scanning` | 656 | 3,4% |
+    | `injection` | 3.064 | 2,9% |
+    | `xss` | 3.546 | 2,2% |
+    | `Benign` | 2.180 | 1,0% |
+    | `ddos` | 1.460 | 0,8% |
+    | `password` | 728 | 0,5% |
+    | `ransomware` | 0 | 0% |
+
+  - **Tổ hợp nhãn hay gặp nhất** (số nhóm đặc trưng giống hệt nhau): `dos`+`injection`+`xss` 542, `Benign`+`dos`+`injection`+`xss` 446, `dos`+`xss` 267, `injection`+`xss` 216, `ddos`+`dos`+`injection`+`xss` 201, `dos`+`injection` 157.
+  - **Hệ quả:** với 33 đặc trưng này, không mô hình nào đoán đúng hết được các dòng xung đột, nên điểm của `dos` bị giới hạn bởi chính dữ liệu. Đây nhiều khả năng là một lý do chính khiến `dos` có F1 thấp và hay bị đoán thành `xss`; B13 kiểm tra thêm nếu làm.
 
 ---
 

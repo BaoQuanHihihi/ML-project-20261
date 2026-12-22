@@ -91,7 +91,7 @@ Quyết định #2 (D10), đã chốt một phần.
 - **Tỷ lệ chia (đã chốt, D10):** train/val/test = **60/20/20**.
   - Chọn 60/20/20 thay vì 70/10/20 vì macro-F1 bị lớp hiếm chi phối: val nhiều dòng lớp hiếm gấp đôi (trên dữ liệu gốc: khoảng 685 dòng Ransomware thay vì khoảng 342), nên tinh chỉnh và chọn k ổn định hơn.
   - Sau khử trùng lặp (1.038.096 dòng), val có 112 dòng `ransomware`, 693 `mitm`, 25 `backdoor`; test có 112, 693, 24 (số từng lớp ở `prepare_summary.json`).
-- **Còn mở:** xử lý các dòng trùng đặc trưng nhưng khác nhãn (19.983 dòng, 1,92%). Hiện giữ lại như code; giữ hay bỏ: TBD — cần duyệt (D15).
+- **Dòng trùng đặc trưng nhưng khác nhãn (đã chốt, D15):** giữ nguyên 19.983 dòng (1,92%) và nêu là hạn chế trong báo cáo. Ảnh hưởng nặng nhất ở `dos` (56,4% số dòng của lớp) và `mitm` (15,5%), đếm trên train + val.
 
 ## 7. Lấy mẫu
 
@@ -135,7 +135,7 @@ Công cụ: `python -m src.tune <mô hình>` (B04), chỉ dùng train/val. Khôn
 ## 11. Câu hỏi còn mở
 
 - ~~Ở Cổng 3, có gộp train + val để train lại không?~~ Đã chốt (D13): **không gộp**, mô hình cuối vẫn train trên train rồi chấm trên test.
-- Xử lý các dòng trùng đặc trưng nhưng khác nhãn (mục 6).
+- ~~Xử lý các dòng trùng đặc trưng nhưng khác nhãn~~: đã chốt (D15) là giữ nguyên (mục 6).
 - ~~Xử lý các giá trị cực lớn ở `*_SECOND_BYTES`~~: đã chốt (D13), sau đó thay thế bởi D15: bỏ hai cột.
 - ~~B11 dùng lại siêu tham số của bản toàn bộ đặc trưng hay tinh chỉnh lại (D12)~~: đã chốt (D12, TV1) là dùng lại, không tinh chỉnh lại.
 - ~~Ngưỡng giảm macro-F1 khi chọn top-k (B10)~~: đã chốt (D13) là không đặt ngưỡng; nhóm chọn k dựa trên biểu đồ macro-F1 trên val theo k.
