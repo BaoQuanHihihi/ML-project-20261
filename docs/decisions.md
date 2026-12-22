@@ -288,6 +288,8 @@ Dòng tham chiếu lớp đa số: 0,0421. Độ lệch chuẩn bằng 0 vì câ
 
 **Cập nhật sau B10:** xem [D16](#d16--chọn-top-k-đặc-trưng-từ-treeshap-b10) về thứ hạng TreeSHAP của bốn cột trên (`TCP_WIN_MAX_OUT` hạng 2, `TCP_WIN_MAX_IN` hạng 3, `MIN_TTL` hạng 21, `MAX_TTL` hạng 27) và lượt đối chứng bỏ cả bốn cột (val macro-F1 0,7787 ± 0,0026, giảm 0,0092).
 
+**Cập nhật sau B13 (sau khi xem test, chỉ dùng val):** LightGBM gần như không cần dấu vết throughput để nhận ra `mitm`. Khôi phục quy tắc ở các dòng `mitm` bị lệch, recall chỉ giảm từ 99,9% xuống 97,9% (sửa throughput) hoặc 92,1% (sửa `IN_BYTES`). Chi tiết: [`progress.md`](progress.md#b13--phân-tích-lỗi-trên-val).
+
 ---
 
 ## D12 — Số seed và ngân sách tinh chỉnh (quyết định #4)
@@ -468,7 +470,7 @@ Không gian tìm kiếm cho 20 lần thử (đã chốt):
     | `ransomware` | 0 | 0% |
 
   - **Tổ hợp nhãn hay gặp nhất** (số nhóm đặc trưng giống hệt nhau): `dos`+`injection`+`xss` 542, `Benign`+`dos`+`injection`+`xss` 446, `dos`+`xss` 267, `injection`+`xss` 216, `ddos`+`dos`+`injection`+`xss` 201, `dos`+`injection` 157.
-  - **Hệ quả:** với 33 đặc trưng này, không mô hình nào đoán đúng hết được các dòng xung đột, nên điểm của `dos` bị giới hạn bởi chính dữ liệu. Đây nhiều khả năng là một lý do chính khiến `dos` có F1 thấp và hay bị đoán thành `xss`; B13 kiểm tra thêm nếu làm.
+  - **Hệ quả:** với 33 đặc trưng này, không mô hình nào đoán đúng hết được các dòng xung đột, nên điểm của `dos` bị giới hạn bởi chính dữ liệu. Đây nhiều khả năng là một lý do chính khiến `dos` có F1 thấp và hay bị đoán thành `xss`. **B13 xác nhận (trên val):** 61,0% số dòng `dos` bị đoán thành `xss` có dòng train giống hệt mang nhãn `xss`; recall `dos` là 76,0% ở dòng không xung đột và 33,5% ở dòng xung đột ([`progress.md`](progress.md#b13--phân-tích-lỗi-trên-val)).
 
 ---
 
@@ -620,7 +622,7 @@ Phải giữ **đúng thứ tự cột** khi nạp dữ liệu ở B11 vì `load
 
 **Lựa chọn:**
 
-1. **Hoãn B12 và B13 sang sau Cổng 3**, không bỏ hẳn. Nếu làm thì chỉ dùng train/val, không đổi mô hình, và ghi rõ là "sau khi xem test" (theo `progress.md`, mục Sau Cổng 3). Nếu tới hạn nộp vẫn không kịp thì chuyển sang *Won't*.
+1. **Hoãn B12 và B13 sang sau Cổng 3**, không bỏ hẳn. Nếu làm thì chỉ dùng train/val, không đổi mô hình, và ghi rõ là "sau khi xem test" (theo `progress.md`, mục Sau Cổng 3). Nếu tới hạn nộp vẫn không kịp thì chuyển sang *Won't*. *(Cập nhật 2026-12-22: TV1 đã làm cả hai, đúng các điều kiện này; kết quả ở [`progress.md`](progress.md#b13--phân-tích-lỗi-trên-val), không đổi cấu hình cuối.)*
 2. **B14 làm cùng B15** (TV1), trên nhánh này. Script chỉ đọc `runs/`, không ảnh hưởng mô hình. Dùng để lập bảng mean ± std cho cả run val và run test.
 3. **Danh sách cấu hình cuối (9 cấu hình)**, mỗi cấu hình chạy test đúng một lần bằng `python -m src.experiment <config> --test`, đủ 5 seed (D12), train trên train, không gộp val (D13), không trọng số lớp (D17):
 

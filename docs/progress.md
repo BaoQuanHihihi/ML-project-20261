@@ -17,7 +17,7 @@ Trạng thái của từng mục nằm ở cột *Trạng thái* trong [`backlog
 |---|---|---|
 | Cổng 1 — Khóa giao thức | B01–B03 | Đã qua (trước B05, B06) |
 | Cổng 2 — Phạm vi deep learning | B05–B08 | Đã qua (2026-12-20, sau B08; giữ D14) |
-| Cổng 3 — Mở tập test | B09–B11 (B14, B15 làm tại cổng; B12, B13 hoãn sang sau cổng, D18) | Đã qua (2026-12-22; 9 cấu hình đã chấm test, B14 và B15 đã đọc lại) |
+| Cổng 3 — Mở tập test | B09–B11 (B14, B15 làm tại cổng; B12, B13 làm sau cổng, D18) | Đã qua (2026-12-22; 9 cấu hình đã chấm test; B14, B15 và B12, B13 làm sau cổng đều đã đọc lại) |
 | Xong báo cáo | B15 | Chưa tới |
 
 Báo cáo nên viết dần ở mỗi cổng, không dồn tới cuối (biện pháp của R4 trong [`risks.md`](risks.md)).
@@ -78,7 +78,8 @@ Mỗi mục backlog một dòng. Cột *Người làm* và *Người đọc lạ
 | B11 | `feat/b11-topk` | #17 | TV3 | TV1 (chưa có review trên PR #17; TV1 xác nhận đã đọc) | Top-8 (D16), giữ siêu tham số (D12): LightGBM 0,7762 (-0,0117), RF 0,7585 (-0,0123), MLP 0,7089 (-0,0317), LR 0,3071 (-0,2040); train nhanh hơn ở cả 4 mô hình, infer LightGBM chậm gần gấp đôi |
 | B14 | `feat/b15-test-eval` | #21 | TV1 | TV4 (chưa có review trên PR #21; TV4 xác nhận đã đọc) | `python -m src.summarize`: bảng mean ± std từ `runs/` |
 | B15 | `feat/b15-test-eval` | #21 | TV1 | TV2 (chưa có review trên PR #21; TV2 xác nhận đã đọc) | Test macro-F1: LightGBM 0,7682, RF 0,7503, MLP 0,7243, LR 0,5099 (33 cột); RF 0,7433, LightGBM 0,7482, MLP 0,6876, LR 0,3037 (top-8); LightGBM 29 cột 0,7519 |
-| B12, B13 | — | — | — | — | Hoãn sang sau Cổng 3 (D18) |
+| B12 | `feat/b12-b13-analysis` | #23 | TV1 | TV4 (chưa có review trên PR #23; TV4 xác nhận đã đọc) | Sau khi xem test, chỉ train/val: TreeSHAP và gain gần giống nhau (Spearman 0,9218, top-8 chung 7/8 cột), nhưng LightGBM top-8 theo gain chỉ đạt 0,7498 ± 0,0023 (SHAP 0,7762); giữ D16 |
+| B13 | `feat/b12-b13-analysis` | #23 | TV1 | TV3 (chưa có review trên PR #23; TV3 xác nhận đã đọc) | Sau khi xem test, chỉ train/val: `scanning`→`Benign` 37,1% (sát ranh giới), `dos`→`xss` 33,0% (dòng trùng khác nhãn); `mitm` gần như không cần dấu vết throughput |
 
 ## Nhật ký từng bước
 
@@ -102,6 +103,78 @@ Ghi lại **những gì đã làm** ở từng mục backlog, để người kh�
 **Còn mở / chuyển cho mục sau:**
 - …
 -->
+
+### B13 — Phân tích lỗi trên val
+
+**Nhánh / PR:** `feat/b12-b13-analysis` (chung với B12) · #23 · commit `66914fe`, `76084b1`, `2a40bd5`
+**Người làm:** TV1 (nhận thay TV4) · **Người đọc lại:** TV3 (chưa có review trên PR #23; TV3 xác nhận đã đọc)
+
+**Làm sau khi xem test:** chỉ dùng train/val, không đổi mô hình cuối (D18). Cách diễn giải có thể đã bị ảnh hưởng vì nhóm biết kết quả test; báo cáo cần ghi rõ điều này.
+
+**Đã làm:** thêm `python -m src.error_analysis`: nạp lại 5 booster LightGBM 33 cột (`20261221-1751_lgbm_c683a59`), dự đoán lại val (ra đúng confusion matrix đã lưu), rồi so với confusion matrix của RF, MLP, LR, LightGBM top-8, LightGBM 29 cột và hai bản trọng số lớp B09.
+
+**Kết quả** (LightGBM 33 cột, cộng dồn 5 seed). *Bản trùng* là dòng train giống hệt cả 33 đặc trưng nhưng mang nhãn bị đoán:
+
+| Thật → đoán | Tỷ lệ của lớp thật | Dòng nhầm có bản trùng | Dòng đúng có bản trùng | Nhãn thật đứng thứ hai |
+|---|---:|---:|---:|---:|
+| `scanning` → `Benign` | 37,1% | 0,4% | 0,0% | 94,9% |
+| `dos` → `xss` | 33,0% | 61,0% | 19,6% | 38,1% |
+| `injection` → `xss` | 17,4% | 4,9% | 0,0% | 66,8% |
+| `password` → `xss` | 11,0% | 1,3% | 0,0% | 55,6% |
+| `injection` → `password` | 10,5% | 0,0% | 0,0% | 72,3% |
+| `mitm` → `dos` | 10,0% | 51,9% | 0,5% | 9,8% |
+| `mitm` → `xss` | 6,5% | 65,5% | 0,5% | 2,2% |
+
+- **DoS ↔ DDoS hầu như không nhầm:** `dos`→`ddos` 1,7%, `ddos`→`dos` 0,3%.
+- **`dos` và `mitm`: lỗi chủ yếu do dữ liệu.** 78,1% số lỗi của `dos` và 59,2% của `mitm` nằm ở dòng xung đột nhãn (D15). Ở dòng không xung đột, recall là 76,0% (`dos`) và 87,3% (`mitm`); ở dòng xung đột chỉ còn 33,5% và 7,3%. Với 33 đặc trưng hiện có, đổi mô hình không tách được các dòng này.
+- **`scanning` ↔ `Benign`: lỗi sát ranh giới.** Gần như không có bản trùng, và nhãn thật thường đứng thứ hai. Trọng số lớp `balanced` (B09) giảm `scanning`→`Benign` từ 37,1% còn 6,7%, nhưng precision `scanning` giảm từ 63,6% còn 49,4%: hai lớp chồng lấn và trọng số chỉ dời ranh giới.
+- **`injection`, `xss`, `password`: nhiều lỗi nhất về số dòng.** Nhầm lẫn giữa ba lớp này chiếm 62% tổng số lỗi trên val; bản trùng rất ít (≤ 4,9%) nên đây là chồng lấn, không phải trùng hệt.
+- **Các mô hình khác nhầm giống vậy:** RF gần như trùng với LightGBM (`scanning`→`Benign` 41,7%, `dos`→`xss` 31,2%). LR đẩy hầu hết `dos` về `Benign` (83,5%). LightGBM top-8 tăng `dos`→`xss` lên 49,1%.
+- **`mitm` không được nhận ra nhờ dấu vết throughput (câu hỏi từ D11):** 267/693 dòng `mitm` val lệch quy tắc throughput = `IN_BYTES` × 8000 và có recall 99,9%; các dòng còn lại 57,7%, hoặc 76,4% nếu bỏ dòng xung đột nhãn. Nhưng khôi phục quy tắc thì recall vẫn cao: 97,9% khi sửa throughput, 92,1% khi sửa `IN_BYTES`. Đối chứng thay từng cột bằng trung vị của `Benign` cùng dấu vết: `IN_BYTES` làm recall còn 8,2%, `SHORTEST_FLOW_PKT` 57,6%, các cột khác ≥ 99,0%.
+- **Cột đã sửa lỗi nProbe (D15):** ở dòng có `IN_BYTES` đúng bằng cận dưới, recall `password` là 59,5% so với 83,4% ở các dòng khác, nhưng phần lớn do xung đột nhãn: bỏ dòng xung đột thì còn 80,6% so với 83,4%. `xss`, lớp mà phép sửa không đụng tới, cũng chênh tương tự (83,7% so với 91,2%). Vì vậy không thấy dấu hiệu phép sửa tự gây ra lỗi.
+
+**Giới hạn:**
+- Dữ liệu đã xử lý không ghi dòng nào từng được sửa ở D15, nên chỉ kiểm tra được qua dấu vết. Dòng có `FLOW_DURATION_MILLISECONDS` được khôi phục không để lại dấu vết, nên chưa kiểm tra được.
+- Phép thay từng cột giữ nguyên các cột khác nên có thể tạo ra dòng không có thật; nó cho biết mô hình dựa vào cột nào, không cho biết nguyên nhân trong mạng thật.
+- `backdoor` chỉ có 25 dòng val, không đủ để kết luận về cặp lớp.
+
+**Còn mở / chuyển cho mục sau:**
+- Báo cáo: nêu trần do dữ liệu của `dos` và `mitm`, và nói rõ B12, B13 làm sau khi xem test.
+- TV3 đã đọc lại; B13 chuyển sang *Xong*. Cả 15 mục backlog đã xong, việc còn lại là viết báo cáo.
+
+### B12 — TreeSHAP và gain importance
+
+**Nhánh / PR:** `feat/b12-b13-analysis` (chung với B13) · #23 · commit `823adba`, `498f498`
+**Người làm:** TV1 (nhận thay TV2) · **Người đọc lại:** TV4 (chưa có review trên PR #23; TV4 xác nhận đã đọc)
+
+**Làm sau khi xem test:** chỉ dùng train/val, không đổi mô hình cuối (D18).
+
+**Đã làm:**
+- Thêm `python -m src.gain_ranking`: lấy SHAP từ run B10 và gain từ đúng 5 booster mà run đó đã giải thích, nên hai thứ hạng nói về cùng một mô hình. Gain chuẩn hóa theo từng seed vì mỗi seed dừng ở số vòng khác nhau.
+- Chạy đối chứng LightGBM với top-8 theo gain (`configs/b12/lgbm_gain_top8.yaml`, 5 seed, val, giữ siêu tham số).
+
+**Kết quả:** hai cách xếp hạng **khác ít**: Spearman 0,9218, Kendall 0,7576; top-8 chung 7/8 cột.
+
+| Đặc trưng | Hạng SHAP | Hạng gain | Tỷ trọng SHAP | Tỷ trọng gain |
+|---|---:|---:|---:|---:|
+| `L7_PROTO` | 1 | 6 | 12,7% | 4,7% |
+| `TCP_WIN_MAX_OUT` | 2 | 2 | 9,5% | 14,3% |
+| `TCP_WIN_MAX_IN` | 3 | 1 | 7,9% | 21,5% |
+| `LONGEST_FLOW_PKT` | 4 | 5 | 6,9% | 6,6% |
+| `IN_BYTES` | 5 | 4 | 6,2% | 6,6% |
+| `FLOW_DURATION_MILLISECONDS` | 6 | 11 | 6,0% | 2,6% |
+| `RETRANSMITTED_OUT_PKTS` | 7 | 3 | 4,0% | 10,7% |
+| `OUT_BYTES` | 8 | 7 | 3,9% | 4,4% |
+| `TCP_FLAGS` | 12 | 8 | 3,2% | 3,0% |
+
+- **Gain dồn vào ít cột hơn:** hai cột cửa sổ TCP chiếm 35,8% gain nhưng chỉ 17,5% SHAP. Nếu chỉ nhìn gain thì dễ đánh giá quá cao mức phụ thuộc vào dấu vân tay (D11, D16).
+- **Không phải do mẫu cân bằng của B10:** tính lại SHAP theo tỷ lệ lớp thật của train, Spearman với gain gần như không đổi (0,9251).
+- **Một phần do gain dồn vào các vòng đầu:** 10 vòng boosting đầu chiếm 66,3% tổng gain. Bỏ các vòng này, Spearman từng seed tăng từ 0,9240 lên 0,9574. Phần chênh còn lại chưa giải thích được.
+- **Chọn theo gain thì sao:** top-8 theo gain đạt val macro-F1 0,7498 ± 0,0023, top-8 theo SHAP 0,7762 ± 0,0042 (-0,0265); cả 5 seed đều thấp hơn seed thấp nhất của top-8 SHAP. Mất nhiều nhất ở `injection` (recall 66,4% → 57,4%), `scanning` (56,6% → 48,4%) và `password` (81,2% → 76,7%). Vậy thứ hạng tổng thể gần giống nhau, nhưng ở k = 8, thay `FLOW_DURATION_MILLISECONDS` bằng `TCP_FLAGS` làm mất đáng kể. Lưu ý: hai lượt chạy trên hai máy và khác cả thứ tự cột, nhưng mốc LightGBM 33 cột từng ra cùng điểm trên nhiều máy (B07, B10, B11).
+
+**Còn mở / chuyển cho mục sau:**
+- Giữ nguyên D16: tập top-8 đã chốt trước khi mở test, và kết quả này trên val ủng hộ lựa chọn đó.
+- TV4 đã đọc lại; B12 chuyển sang *Xong*.
 
 ### B15 — Đánh giá test
 
@@ -141,7 +214,7 @@ Ghi lại **những gì đã làm** ở từng mục backlog, để người kh�
 
 **Còn mở / chuyển cho mục sau:**
 - TV2 đã đọc lại B15, TV4 đã đọc lại B14; cả hai chuyển sang *Xong*. Việc còn lại là viết báo cáo.
-- B12, B13 làm sau thì chỉ dùng train/val và ghi rõ "sau khi xem test".
+- B12, B13 làm sau thì chỉ dùng train/val và ghi rõ "sau khi xem test". *(Đã làm, xem mục B12 và B13 ở trên.)*
 
 ### B14 — Script tổng hợp `runs/`
 
@@ -286,10 +359,6 @@ Ghi lại **những gì đã làm** ở từng mục backlog, để người kh�
 - B13: `dos` chỉ đạt recall 38,1%, bị nhầm chủ yếu sang `xss` (31,2%) và `injection` (12,4%); `scanning` 52,7%, bị nhầm sang `Benign` (41,7%).
 - B09: thử `class_weight` cho RF, xem recall `dos`, `backdoor`, `mitm`, `ransomware` có tăng không. *(Đã làm ở B09: recall cả bốn lớp tăng nhưng precision giảm; macro-F1 `balanced` 0,7580, `balanced_sqrt` 0,7711; giữ không trọng số, D17.)*
 - B11: dùng lại bộ params này hay tinh chỉnh lại khi train với top-k đặc trưng (D12, còn mở). *(Đã chốt ở B11: dùng lại, D12.)*
-
-### B12, B13 — Hoãn sang sau Cổng 3
-
-Chưa làm; lý do và điều kiện khi làm sau ở [D18](decisions.md#d18--hoãn-b12b13-làm-b14-cùng-b15-và-danh-sách-cấu-hình-cuối-cho-cổng-3).
 
 ### B05 — Logistic regression (mức sàn tuyến tính)
 

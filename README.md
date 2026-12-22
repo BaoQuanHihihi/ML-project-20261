@@ -75,9 +75,13 @@ Trọng số lớp:
 Cổng 3:
 
 - B14, B15: xong. Đã chấm test 9 cấu hình cuối (D18), xem [Kết quả trên tập test](#kết-quả-trên-tập-test).
-- B12, B13: chưa làm, hoãn sang sau Cổng 3 (D18).
 
-Còn lại: viết báo cáo.
+Phân tích sau Cổng 3 (làm sau khi xem test, chỉ dùng train/val, không đổi mô hình cuối):
+
+- B12: xong. TreeSHAP và gain importance xếp hạng gần giống nhau (Spearman 0,9218, top-8 chung 7/8 cột), nhưng LightGBM với top-8 theo gain chỉ đạt val macro-F1 0,7498, thấp hơn top-8 TreeSHAP (0,7762).
+- B13: xong. LightGBM nhầm nhiều nhất ở `scanning`→`Benign` (sát ranh giới) và `dos`→`xss` (nhiều dòng giống hệt nhau nhưng khác nhãn); DoS và DDoS hầu như không nhầm.
+
+Cả 15 mục backlog (B01–B15) đã xong. Còn lại: viết báo cáo.
 
 Tiến độ chi tiết: [`docs/progress.md`](docs/progress.md). Giá trị nào trong `configs/` còn ghi `TBD` thì script từ chối chạy.
 
@@ -118,6 +122,9 @@ ML-project-20261/
 │   ├── tune.py                  Tinh chỉnh siêu tham số trên val với một seed (B04)
 │   ├── shap_select.py           Xếp hạng đặc trưng bằng TreeSHAP và đường cong top-k (B10)
 │   ├── summarize.py             Tổng hợp runs/ thành bảng mean ± std (B14)
+│   ├── analysis_run.py          Phần dùng chung của B12, B13: chỉ nhận run val, ghi hồ sơ run
+│   ├── gain_ranking.py          So thứ hạng TreeSHAP với gain importance (B12)
+│   ├── error_analysis.py        Phân tích các cặp lớp bị nhầm trên val (B13)
 │   └── models/                  Mỗi mô hình một file, cùng một giao diện
 ├── tests/                       Test cho các file trong src/
 ├── docs/                        Tài liệu dự án, xem mục Tài liệu
@@ -175,6 +182,10 @@ Bước tiền xử lý cần khoảng 16 GB RAM.
 
 # 6. Tổng hợp các run thành bảng Markdown mean ± std
 .venv/bin/python -m src.summarize --on test
+
+# 7. Phân tích trên val từ các run đã có, không train lại (B12, B13)
+.venv/bin/python -m src.gain_ranking --shap-run runs/shap/<run>
+.venv/bin/python -m src.error_analysis --lgbm-run runs/lgbm/<run val> --compare-run runs/rf/<run val>
 ```
 
 Kết quả nằm trong `runs/<mô hình>/<thời gian>_<mô hình>_<commit>/`: `metrics.json` (macro-F1, recall từng lớp, trung bình ± độ lệch chuẩn), confusion matrix, và `meta.json` (thông tin tái lập).
