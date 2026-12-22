@@ -19,7 +19,7 @@ Cụ thể:
 | D10 | Cách chia tập và khử trùng lặp (#2) | Đã chốt |
 | D11 | Các cột loại bỏ vì nghi rò rỉ (#3) | Đã chốt |
 | D12 | Số seed và ngân sách tinh chỉnh (#4) | Đã chốt |
-| D13 | Các câu hỏi giao thức nhỏ còn mở | Đã chốt (một mục phụ thuộc D11; mục `*_SECOND_BYTES` thay thế bởi D15) |
+| D13 | Các câu hỏi giao thức nhỏ còn mở | Đã chốt (mục `*_SECOND_BYTES` thay thế bởi D15; mục dòng trùng khác nhãn chốt ở D15) |
 | D14 | Phạm vi MLP | Đã chốt |
 | D15 | Sửa dữ liệu lỗi của nProbe trong `prepare`, bỏ cột rác và cột trùng | Đã chốt |
 | D16 | Chọn top-k đặc trưng từ TreeSHAP (B10) | Đã chốt |
@@ -352,7 +352,7 @@ Không tinh chỉnh `max_bin` (mặc định 255 đủ cho 33 cột số) và `m
 ---
 
 ## D13 — Các câu hỏi giao thức nhỏ còn mở
-**Trạng thái:** Đã chốt (TV1 duyệt; mục dòng trùng khác nhãn: Kịch bản B chỉ áp dụng nếu D11 bỏ thêm 3 cột)
+**Trạng thái:** Đã chốt (TV1 duyệt; mục dòng trùng khác nhãn chốt sau, 2026-12-22: giữ nguyên, xem D15)
 
 | Câu hỏi | Đề xuất |
 |---|---|

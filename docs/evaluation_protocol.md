@@ -1,6 +1,6 @@
 # Giao thức đánh giá
 
-> **Trạng thái:** đã khóa ở **Cổng 1**. Muốn sửa thì theo quy tắc ở §1.
+> **Trạng thái:** đã khóa ở **Cổng 1**; tập test đã mở ở **Cổng 3** (2026-12-22, D18). Muốn sửa thì theo quy tắc ở §1.
 > Giá trị chính thức nằm trong [`configs/protocol.yaml`](../configs/protocol.yaml). File này giải thích lý do và quy tắc, về các cổng thì xem trong [`progress.md`](progress.md).
 
 ## 1. Mục đích và quy tắc thay đổi
@@ -77,7 +77,7 @@ Quyết định #3 (D11) và D15 trong [`decisions.md`](decisions.md), đã ch�
 | Bắt buộc | `Label` (nhãn nhị phân) | Suy ra trực tiếp từ nhãn đa lớp, giữ lại là rò rỉ nhãn |
 | Bỏ (D11) | `IPV4_SRC_ADDR`, `IPV4_DST_ADDR`, `L4_SRC_PORT`, `L4_DST_PORT` | Định danh máy hoặc phiên trong testbed: mô hình sẽ học "ai" thay vì "hành vi". Bài báo gốc cũng bỏ các cột này "to avoid learning bias towards attacking and victim end nodes". `L4_DST_PORT` còn gây tranh cãi vì cũng mang thông tin dịch vụ hợp lệ |
 | Bỏ sau B03 (D11) | `DNS_QUERY_ID` | Mã giao dịch ngẫu nhiên, không mang hành vi; giữ lại thì các dòng chỉ khác mã này không được gộp khi khử trùng lặp |
-| Giữ, theo dõi ở B10 (D11) | `MIN_TTL`, `MAX_TTL` | TTL có thể là "dấu vân tay" hệ điều hành của máy tấn công (bài báo chỉ bỏ TTL ở UNSW-NB15), nhưng cây nông ở B03 không dùng tới |
+| Giữ, theo dõi ở B10 (D11) | `MIN_TTL`, `MAX_TTL` | TTL có thể là "dấu vân tay" hệ điều hành của máy tấn công (bài báo chỉ bỏ TTL ở UNSW-NB15), nhưng cây nông ở B03 không dùng tới. B10 và B15: bỏ cặp TTL cùng hai cột cửa sổ TCP làm LightGBM mất 0,0092 trên val và 0,0163 trên test |
 | Rác không sửa được (D15) | `SRC_TO_DST_SECOND_BYTES`, `DST_TO_SRC_SECOND_BYTES` | 95,5% là bản sao `IN_BYTES`/`OUT_BYTES`, phần còn lại là rác tới 8,9×10³⁰⁴ |
 | Trùng 100% cột khác (D15) | `MAX_IP_PKT_LEN`, `ICMP_IPV4_TYPE`, `MIN_IP_PKT_LEN` | Lần lượt bằng `LONGEST_FLOW_PKT`, `ICMP_TYPE // 256`, `SHORTEST_FLOW_PKT` (khi khác 0) |
 

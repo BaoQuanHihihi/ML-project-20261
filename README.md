@@ -56,7 +56,7 @@ Lệnh từ chối chạy khi code còn thay đổi chưa commit hoặc khi chec
 
 ## Trạng thái
 
-Đã qua Cổng 1 (giao thức đánh giá đã khóa, B01–B04 xong) và Cổng 2 (giữ MLP cơ bản theo D14). Các mô hình trên toàn bộ đặc trưng, đánh giá trên val:
+Đã qua cả ba cổng: Cổng 1 (giao thức đánh giá đã khóa, B01–B04 xong), Cổng 2 (giữ MLP cơ bản theo D14) và Cổng 3 (đã đánh giá trên test). Các mô hình trên toàn bộ đặc trưng, đánh giá trên val:
 
 - Logistic regression (B05): xong, val macro-F1 0,5128 ± 0,0000.
 - Random Forest (B06): xong, val macro-F1 0,7708 ± 0,0020.
@@ -72,7 +72,12 @@ Trọng số lớp:
 
 - B09: xong. `balanced` và `balanced_sqrt` tăng recall lớp hiếm nhưng không tăng macro-F1 của mô hình cây; giữ không trọng số (D17).
 
-Cổng 3: đã mở test và chạy xong 9 cấu hình cuối (D18, B15), dùng script tổng hợp của B14; đang chờ đọc lại. B12, B13 hoãn sang sau Cổng 3.
+Cổng 3:
+
+- B14, B15: xong. Đã chấm test 9 cấu hình cuối (D18), xem [Kết quả trên tập test](#kết-quả-trên-tập-test).
+- B12, B13: chưa làm, hoãn sang sau Cổng 3 (D18).
+
+Còn lại: viết báo cáo.
 
 Tiến độ chi tiết: [`docs/progress.md`](docs/progress.md). Giá trị nào trong `configs/` còn ghi `TBD` thì script từ chối chạy.
 
@@ -111,6 +116,7 @@ ML-project-20261/
 │   ├── evaluate.py              Thước đo dùng chung cho mọi mô hình
 │   ├── experiment.py            Chạy một mô hình với mọi seed và ghi lại kết quả
 │   ├── tune.py                  Tinh chỉnh siêu tham số trên val với một seed (B04)
+│   ├── shap_select.py           Xếp hạng đặc trưng bằng TreeSHAP và đường cong top-k (B10)
 │   ├── summarize.py             Tổng hợp runs/ thành bảng mean ± std (B14)
 │   └── models/                  Mỗi mô hình một file, cùng một giao diện
 ├── tests/                       Test cho các file trong src/
