@@ -624,6 +624,8 @@ Phải giữ **đúng thứ tự cột** khi nạp dữ liệu ở B11 vì `load
 
 4. **Thứ tự mở test:** commit chốt D18 → một commit riêng đặt `test_set_open: true` trong `configs/protocol.yaml` → chạy lần lượt các cấu hình trong bảng trên, mỗi cái một lần → ghi từng run vào `experiment_log.md`. Sau đó không sửa mô hình, siêu tham số hay tập đặc trưng dựa trên kết quả test. Các bước này nằm trên cùng nhánh `feat/b15-test-eval`; nhóm đã đồng ý danh sách trước khi mở test nên không chờ merge PR riêng cho D18.
 
+   *Ghi chú khi thực hiện (2026-12-22):* chạy đủ 9 cấu hình trên commit `e9da166`, mỗi cấu hình có đúng một kết quả test. Lượt MLP 33 cột đầu tiên bị segfault trước khi chấm test nên được chạy lại (xem [`risks.md`](risks.md)).
+
 **Phương án đã loại:**
 - Làm đủ B12–B14 rồi mới mở test: đúng bảng mốc, nhưng không kịp tiến độ.
 - Bỏ hẳn B12–B13 (*Won't*) ngay bây giờ: mất phần phân tích lỗi mà D11, D16, D17 đã hẹn cho báo cáo (`dos`↔`xss`, `scanning`↔`Benign`, `mitm` và dấu vết throughput, các cột đã sửa lỗi nProbe trong top-8), trong khi làm sau Cổng 3 trên val vẫn được phép.
