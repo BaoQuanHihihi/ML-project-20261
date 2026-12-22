@@ -30,6 +30,6 @@ Khi thiếu thời gian, bỏ Could trước rồi mới tới Should; Must khô
 | B11 | Train lại LR, RF, LGBM, MLP chỉ với top-k đặc trưng SHAP: macro-F1 và thời gian train/infer đổi thế nào so với toàn bộ đặc trưng? Đã làm: top-8 theo D16, giữ nguyên siêu tham số (D12), chạy lại cả mốc 33 cột trên cùng máy, cùng commit `c683a59` để đo thời gian. Macro-F1 val: LR 0,5111 → 0,3071, RF 0,7708 → 0,7585, LightGBM 0,7879 → 0,7762, MLP 0,7406 → 0,7089 ([experiment log](experiment_log.md)) | TV3 và TV4 | TV1 | Must | trước Cổng 3 | Xong |
 | B12 | Xếp hạng đặc trưng theo TreeSHAP có khác xếp hạng theo gain importance của LightGBM không? Hoãn sang sau Cổng 3, chỉ dùng train/val ([D18](decisions.md#d18--hoãn-b12b13-làm-b14-cùng-b15-và-danh-sách-cấu-hình-cuối-cho-cổng-3)) | TV2 | TV4 | Could | sau Cổng 3 | Chưa làm |
 | B13 | Phân tích lỗi: những cặp lớp nào hay bị nhầm (ví dụ DoS ↔ DDoS), và vì sao? Hoãn sang sau Cổng 3, chỉ dùng train/val (D18) | TV4 | TV3 | Could | sau Cổng 3 | Chưa làm |
-| B14 | Viết script tổng hợp `runs/` thành bảng mean ± std cho báo cáo | TV1 | TV4 | Should | Cổng 3 (cùng B15, D18) | Đang làm |
-| B15 | Đánh giá test một lần cho mọi cấu hình cuối (9 cấu hình, danh sách ở D18) | TV1 | TV2 | Must | Cổng 3 | Đang làm |
+| B14 | Viết script tổng hợp `runs/` thành bảng mean ± std cho báo cáo. Đã làm: `python -m src.summarize` | TV1 | TV4 | Should | Cổng 3 (cùng B15, D18) | Chờ đọc lại |
+| B15 | Đánh giá test một lần cho mọi cấu hình cuối (9 cấu hình, danh sách ở D18). Đã làm: LightGBM 33 cột cao nhất, test macro-F1 0,7682 ± 0,0020; bảng đầy đủ ở [`progress.md`](progress.md#b15--đánh-giá-test) | TV1 | TV2 | Must | Cổng 3 | Chờ đọc lại |
 | — | XGBoost, CatBoost, CNN, LSTM | — | — | Won't | — | Không làm |
