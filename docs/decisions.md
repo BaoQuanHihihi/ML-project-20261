@@ -26,6 +26,7 @@ Cụ thể:
 | D17 | Trọng số lớp (B09): giữ không trọng số | Đã chốt |
 | D18 | Hoãn B12–B13, làm B14 cùng B15 và danh sách cấu hình cuối cho Cổng 3 | Đã chốt |
 | D19 | Cross-validation 5 phần cho RF và LightGBM (B16), làm sau khi xem test | Đã chốt |
+| D20 | Scalability và robustness (B17, B18), làm sau khi xem test | Đã chốt |
 
 ---
 
@@ -685,6 +686,45 @@ Phải giữ **đúng thứ tự cột** khi nạp dữ liệu ở B11 vì `load
 - Siêu tham số của cả hai mô hình và số 128 đều chọn trên val cũ, chiếm 25% dữ liệu gộp. Điểm tuyệt đối vì vậy có thể hơi lạc quan và không thay cho điểm test.
 - `backdoor` chỉ có 98 dòng (19–20 dòng mỗi phần), nên F1 lớp này dao động mạnh và làm tăng độ lệch chuẩn của macro-F1.
 - Các lượt dùng chung phần lớn dữ liệu train nên không độc lập; vì vậy không làm kiểm định thống kê trên 5 hiệu này.
+
+---
+
+## D20 — Scalability và robustness (B17, B18), làm sau khi xem test
+**Trạng thái:** Đã chốt (2026-12-22; TV1 tự duyệt)
+
+**Bối cảnh:** chưa biết ba mô hình RF, LightGBM, MLP còn được lợi từ dữ liệu train tới đâu, và mất bao nhiêu điểm khi dữ liệu lúc dự đoán bị nhiễu hoặc thiếu.
+
+**Phạm vi:** thí nghiệm làm **sau khi đã xem kết quả test**, không dùng để đổi cấu hình cuối, siêu tham số hay tập đặc trưng. Chỉ dùng train và val, không đọc tập test. Kết quả chính thức vẫn là bảng test của B15.
+
+**Lựa chọn chung:** 33 đặc trưng, seed 0–4, siêu tham số giữ nguyên theo `configs/`. Mỗi mô hình chạy trong một tiến trình riêng; tiến trình MLP đặt `OMP_NUM_THREADS=1` (xem [`risks.md`](risks.md)). Code riêng, code và config cũ không đổi.
+
+**B17 — Scalability:**
+- Train với 10%, 25%, 50%, 100% tập train, luôn chấm trên cùng tập val đầy đủ và trên chính phần đã học.
+- Mẫu phân tầng theo lớp, riêng cho từng seed; trong một seed các cỡ lồng nhau; ba mô hình dùng cùng dòng.
+- LightGBM và MLP vẫn dừng sớm theo val như code hiện có.
+
+**B18 — Robustness:**
+- Không train lại: dùng 15 mô hình 33 cột đã lưu ở B15 (`20261222-1052_rf_e9da166`, `20261222-1054_lgbm_e9da166`, `20261222-1104_mlp_e9da166`; bỏ run hỏng `20261222-1101_mlp_e9da166`). Script không mở file điểm test của các run này.
+- Chỉ làm hỏng bản sao của val trong bộ nhớ. Seed nhiễu = seed mô hình; ba mô hình cùng seed dùng cùng bản hỏng.
+- Nhiễu 5%, 10%, 20%: nhân từng ô với `1 + p·u`, `u` đều trong [-1, 1], làm tròn về số nguyên không âm. Ba mức dùng chung `u`.
+  - Áp cho 20 cột số đo: 4 cột byte, 9 cột số gói (gồm 5 cột `NUM_PKTS_*`), 3 cột thời lượng, 2 cột kích thước gói, 2 cột throughput.
+  - Không áp cho 13 cột: `PROTOCOL`, `L7_PROTO`, 3 cột cờ TCP, `MIN_TTL`, `MAX_TTL`, 2 cột cửa sổ TCP, `ICMP_TYPE`, `DNS_QUERY_TYPE`, `DNS_TTL_ANSWER`, `FTP_COMMAND_RET_CODE`.
+- Thiếu 5%, 10%, 20%: chọn đúng p% số ô trên cả 33 cột, thay bằng trung vị của cột trên train. Ô bị thiếu ở mức nhỏ nằm trong mức lớn.
+- Mức 0% phải khớp điểm val của chính mô hình đó, không khớp thì dừng. LightGBM và MLP có điểm val ghi lúc dừng sớm. RF không ghi điểm val nào ở B15, nên so với RF train lại ở mốc 100% của B17 (cùng máy, cùng seed).
+
+**Phương án đã loại:**
+- Dùng điểm val RF cũ (`20261221-1747_rf_c683a59`, `20261219-1111_rf_451bd6b`) làm mốc 0%: hai run đó chạy trên máy khác và ra điểm khác mô hình B15.
+- Rút nhiễu độc lập cho từng mức: chênh lệch giữa các mức sẽ lẫn cả độ ngẫu nhiên của lần rút.
+
+**Kết quả** (run `20261222-2101_scalability_45ca3d6` và `20261222-2138_robustness_45ca3d6`): bảng đầy đủ ở [`progress.md`](progress.md#b17--scalability-và-điểm-train-so-với-val) và [`progress.md`](progress.md#b18--robustness-khi-val-bị-nhiễu-hoặc-thiếu).
+
+**Hạn chế:**
+- Điểm val của LightGBM và MLP hơi lạc quan vì số vòng / epoch được chọn trên chính val. Siêu tham số của cả ba mô hình cũng chọn trên val này, với 100% train, nên có thể bất lợi cho các cỡ nhỏ.
+- Ở cỡ nhỏ, MLP có ít bước cập nhật hơn trong mỗi epoch (10%: 16 bước, 100%: 153 bước). Điểm thấp có thể do học ít bước hơn, không chỉ do ít dữ liệu; thí nghiệm này không tách được hai nguyên nhân.
+- Std ở cỡ nhỏ gồm cả độ ngẫu nhiên của phép lấy mẫu; ở 100% chỉ còn độ ngẫu nhiên của mô hình. Không so trực tiếp hai std này.
+- `backdoor` chỉ có 25 dòng val (và 7 dòng train ở cỡ 10%), nên F1 lớp này dao động mạnh.
+- Nhiễu độc lập từng ô làm vỡ quan hệ giữa các cột (ví dụ byte và throughput); đây là phép thử nhân tạo, không mô phỏng lỗi đo thật.
+- Phần trăm nhiễu và phần trăm thiếu không so được với nhau. Nhiễu 5% đổi giá trị khoảng 24% số ô (tính trên 33 cột), còn thiếu 5% chỉ đổi 2,6% vì nhiều ô vốn đã bằng trung vị.
 
 ---
 
