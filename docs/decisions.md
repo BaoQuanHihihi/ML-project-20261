@@ -622,7 +622,7 @@ Phải giữ **đúng thứ tự cột** khi nạp dữ liệu ở B11 vì `load
 
 **Lựa chọn:**
 
-1. **Hoãn B12 và B13 sang sau Cổng 3**, không bỏ hẳn. Nếu làm thì chỉ dùng train/val, không đổi mô hình, và ghi rõ là "sau khi xem test" (theo `progress.md`, mục Sau Cổng 3). Nếu tới hạn nộp vẫn không kịp thì chuyển sang *Won't*.
+1. **Hoãn B12 và B13 sang sau Cổng 3**, không bỏ hẳn. Nếu làm thì chỉ dùng train/val, không đổi mô hình, và ghi rõ là "sau khi xem test" (theo `progress.md`, mục Sau Cổng 3). Nếu tới hạn nộp vẫn không kịp thì chuyển sang *Won't*. *(Cập nhật 2026-12-22: TV1 đã làm cả hai, đúng các điều kiện này; kết quả ở [`progress.md`](progress.md#b13--phân-tích-lỗi-trên-val), không đổi cấu hình cuối.)*
 2. **B14 làm cùng B15** (TV1), trên nhánh này. Script chỉ đọc `runs/`, không ảnh hưởng mô hình. Dùng để lập bảng mean ± std cho cả run val và run test.
 3. **Danh sách cấu hình cuối (9 cấu hình)**, mỗi cấu hình chạy test đúng một lần bằng `python -m src.experiment <config> --test`, đủ 5 seed (D12), train trên train, không gộp val (D13), không trọng số lớp (D17):
 

@@ -17,7 +17,7 @@ Trạng thái của từng mục nằm ở cột *Trạng thái* trong [`backlog
 |---|---|---|
 | Cổng 1 — Khóa giao thức | B01–B03 | Đã qua (trước B05, B06) |
 | Cổng 2 — Phạm vi deep learning | B05–B08 | Đã qua (2026-12-20, sau B08; giữ D14) |
-| Cổng 3 — Mở tập test | B09–B11 (B14, B15 làm tại cổng; B12, B13 hoãn sang sau cổng, D18) | Đã qua (2026-12-22; 9 cấu hình đã chấm test, B14 và B15 đã đọc lại) |
+| Cổng 3 — Mở tập test | B09–B11 (B14, B15 làm tại cổng; B12, B13 làm sau cổng, D18) | Đã qua (2026-12-22; 9 cấu hình đã chấm test, B14 và B15 đã đọc lại) |
 | Xong báo cáo | B15 | Chưa tới |
 
 Báo cáo nên viết dần ở mỗi cổng, không dồn tới cuối (biện pháp của R4 trong [`risks.md`](risks.md)).
@@ -78,7 +78,8 @@ Mỗi mục backlog một dòng. Cột *Người làm* và *Người đọc lạ
 | B11 | `feat/b11-topk` | #17 | TV3 | TV1 (chưa có review trên PR #17; TV1 xác nhận đã đọc) | Top-8 (D16), giữ siêu tham số (D12): LightGBM 0,7762 (-0,0117), RF 0,7585 (-0,0123), MLP 0,7089 (-0,0317), LR 0,3071 (-0,2040); train nhanh hơn ở cả 4 mô hình, infer LightGBM chậm gần gấp đôi |
 | B14 | `feat/b15-test-eval` | #21 | TV1 | TV4 (chưa có review trên PR #21; TV4 xác nhận đã đọc) | `python -m src.summarize`: bảng mean ± std từ `runs/` |
 | B15 | `feat/b15-test-eval` | #21 | TV1 | TV2 (chưa có review trên PR #21; TV2 xác nhận đã đọc) | Test macro-F1: LightGBM 0,7682, RF 0,7503, MLP 0,7243, LR 0,5099 (33 cột); RF 0,7433, LightGBM 0,7482, MLP 0,6876, LR 0,3037 (top-8); LightGBM 29 cột 0,7519 |
-| B12, B13 | — | — | — | — | Hoãn sang sau Cổng 3 (D18) |
+| B12 | `feat/b12-b13-analysis` | chưa mở | TV1 | TV4 (chưa đọc) | Sau khi xem test, chỉ train/val: TreeSHAP và gain gần giống nhau (Spearman 0,9218, top-8 chung 7/8 cột), nhưng LightGBM top-8 theo gain chỉ đạt 0,7498 ± 0,0023 (SHAP 0,7762); giữ D16 |
+| B13 | `feat/b12-b13-analysis` | chưa mở | TV1 | TV3 (chưa đọc) | Sau khi xem test, chỉ train/val: `scanning`→`Benign` 37,1% (sát ranh giới), `dos`→`xss` 33,0% (dòng trùng khác nhãn); `mitm` gần như không cần dấu vết throughput |
 
 ## Nhật ký từng bước
 
@@ -213,7 +214,7 @@ Ghi lại **những gì đã làm** ở từng mục backlog, để người kh�
 
 **Còn mở / chuyển cho mục sau:**
 - TV2 đã đọc lại B15, TV4 đã đọc lại B14; cả hai chuyển sang *Xong*. Việc còn lại là viết báo cáo.
-- B12, B13 làm sau thì chỉ dùng train/val và ghi rõ "sau khi xem test".
+- B12, B13 làm sau thì chỉ dùng train/val và ghi rõ "sau khi xem test". *(Đã làm, xem mục B12 và B13 ở trên.)*
 
 ### B14 — Script tổng hợp `runs/`
 
@@ -358,10 +359,6 @@ Ghi lại **những gì đã làm** ở từng mục backlog, để người kh�
 - B13: `dos` chỉ đạt recall 38,1%, bị nhầm chủ yếu sang `xss` (31,2%) và `injection` (12,4%); `scanning` 52,7%, bị nhầm sang `Benign` (41,7%).
 - B09: thử `class_weight` cho RF, xem recall `dos`, `backdoor`, `mitm`, `ransomware` có tăng không. *(Đã làm ở B09: recall cả bốn lớp tăng nhưng precision giảm; macro-F1 `balanced` 0,7580, `balanced_sqrt` 0,7711; giữ không trọng số, D17.)*
 - B11: dùng lại bộ params này hay tinh chỉnh lại khi train với top-k đặc trưng (D12, còn mở). *(Đã chốt ở B11: dùng lại, D12.)*
-
-### B12, B13 — Hoãn sang sau Cổng 3
-
-Chưa làm; lý do và điều kiện khi làm sau ở [D18](decisions.md#d18--hoãn-b12b13-làm-b14-cùng-b15-và-danh-sách-cấu-hình-cuối-cho-cổng-3).
 
 ### B05 — Logistic regression (mức sàn tuyến tính)
 
