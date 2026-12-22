@@ -81,8 +81,8 @@ Mỗi mục backlog một dòng. Cột *Người làm* và *Người đọc lạ
 | B12 | `feat/b12-b13-analysis` | #23 | TV1 | TV4 (chưa có review trên PR #23; TV4 xác nhận đã đọc) | Sau khi xem test, chỉ train/val: TreeSHAP và gain gần giống nhau (Spearman 0,9218, top-8 chung 7/8 cột), nhưng LightGBM top-8 theo gain chỉ đạt 0,7498 ± 0,0023 (SHAP 0,7762); giữ D16 |
 | B13 | `feat/b12-b13-analysis` | #23 | TV1 | TV3 (chưa có review trên PR #23; TV3 xác nhận đã đọc) | Sau khi xem test, chỉ train/val: `scanning`→`Benign` 37,1% (sát ranh giới), `dos`→`xss` 33,0% (dòng trùng khác nhãn); `mitm` gần như không cần dấu vết throughput |
 | B16 | `feat/cv-rf-lgbm` | #24 | TV1 | — (TV1 tự duyệt) | Sau khi xem test, chỉ train + val: CV 5 phần, LightGBM 0,7888 ± 0,0129, RF 0,7682 ± 0,0092, LightGBM cao hơn 5/5 lượt; không đổi cấu hình cuối (D19) |
-| B17 | `feat/scalability-robustness` | TBD — chưa mở PR | TV1 | — (TV1 tự duyệt) | Sau khi xem test, chỉ train/val: từ 10% lên 100% train, val macro-F1 LightGBM 0,7062 → 0,7879, RF 0,6782 → 0,7708, MLP 0,6621 → 0,7471; chênh train − val ở 100%: RF 0,1121, LightGBM 0,0679, MLP 0,0197 (D20) |
-| B18 | `feat/scalability-robustness` | TBD — chưa mở PR | TV1 | — (TV1 tự duyệt) | Sau khi xem test, chỉ val, không train lại: nhiễu 20% làm LightGBM / RF / MLP mất 0,1227 / 0,0933 / 0,0514; thiếu 20% làm mất 0,1793 / 0,1893 / 0,3019 (D20) |
+| B17 | `feat/scalability-robustness` | #25 | TV1 | — (TV1 tự duyệt) | Sau khi xem test, chỉ train/val: từ 10% lên 100% train, val macro-F1 LightGBM 0,7062 → 0,7879, RF 0,6782 → 0,7708, MLP 0,6621 → 0,7471; chênh train − val ở 100%: RF 0,1121, LightGBM 0,0679, MLP 0,0197 (D20) |
+| B18 | `feat/scalability-robustness` | #25 | TV1 | — (TV1 tự duyệt) | Sau khi xem test, chỉ val, không train lại: nhiễu 20% làm LightGBM / RF / MLP mất 0,1227 / 0,0933 / 0,0514; thiếu 20% làm mất 0,1793 / 0,1893 / 0,3019 (D20) |
 
 ## Nhật ký từng bước
 
@@ -109,7 +109,7 @@ Ghi lại **những gì đã làm** ở từng mục backlog, để người kh�
 
 ### B18 — Robustness khi val bị nhiễu hoặc thiếu
 
-**Nhánh / PR:** `feat/scalability-robustness` · chưa mở PR · commit `45ca3d6`
+**Nhánh / PR:** `feat/scalability-robustness` · #25 · commit `45ca3d6`, `cb66d4c`
 **Người làm:** TV1 · **Người đọc lại:** — (TV1 tự duyệt)
 
 **Làm sau khi xem test:** không dùng để đổi cấu hình cuối (D20). Không train lại, không đọc tập test.
@@ -148,7 +148,7 @@ Ghi lại **những gì đã làm** ở từng mục backlog, để người kh�
 
 ### B17 — Scalability và điểm train so với val
 
-**Nhánh / PR:** `feat/scalability-robustness` · chưa mở PR · commit `45ca3d6`
+**Nhánh / PR:** `feat/scalability-robustness` · #25 · commit `45ca3d6`, `cb66d4c`
 **Người làm:** TV1 · **Người đọc lại:** — (TV1 tự duyệt)
 
 **Làm sau khi xem test:** không dùng để đổi cấu hình cuối (D20). Chỉ dùng train và val, không đọc tập test.
