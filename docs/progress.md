@@ -80,6 +80,7 @@ Mỗi mục backlog một dòng. Cột *Người làm* và *Người đọc lạ
 | B15 | `feat/b15-test-eval` | #21 | TV1 | TV2 (chưa có review trên PR #21; TV2 xác nhận đã đọc) | Test macro-F1: LightGBM 0,7682, RF 0,7503, MLP 0,7243, LR 0,5099 (33 cột); RF 0,7433, LightGBM 0,7482, MLP 0,6876, LR 0,3037 (top-8); LightGBM 29 cột 0,7519 |
 | B12 | `feat/b12-b13-analysis` | #23 | TV1 | TV4 (chưa có review trên PR #23; TV4 xác nhận đã đọc) | Sau khi xem test, chỉ train/val: TreeSHAP và gain gần giống nhau (Spearman 0,9218, top-8 chung 7/8 cột), nhưng LightGBM top-8 theo gain chỉ đạt 0,7498 ± 0,0023 (SHAP 0,7762); giữ D16 |
 | B13 | `feat/b12-b13-analysis` | #23 | TV1 | TV3 (chưa có review trên PR #23; TV3 xác nhận đã đọc) | Sau khi xem test, chỉ train/val: `scanning`→`Benign` 37,1% (sát ranh giới), `dos`→`xss` 33,0% (dòng trùng khác nhãn); `mitm` gần như không cần dấu vết throughput |
+| B16 | `feat/cv-rf-lgbm` | #24 | TV1 | — (TV1 tự duyệt) | Sau khi xem test, chỉ train + val: CV 5 phần, LightGBM 0,7888 ± 0,0129, RF 0,7682 ± 0,0092, LightGBM cao hơn 5/5 lượt; không đổi cấu hình cuối (D19) |
 
 ## Nhật ký từng bước
 
@@ -103,6 +104,52 @@ Ghi lại **những gì đã làm** ở từng mục backlog, để người kh�
 **Còn mở / chuyển cho mục sau:**
 - …
 -->
+
+### B16 — Cross-validation RF và LightGBM
+
+**Nhánh / PR:** `feat/cv-rf-lgbm` · #24 · commit `125d253`, `3838987`
+**Người làm:** TV1 · **Người đọc lại:** — (TV1 tự duyệt)
+
+**Làm sau khi xem test:** chỉ để kiểm tra độ ổn định theo cách chia, không đổi cấu hình cuối (D19). Chỉ dùng train và val gộp lại, không lấy tập test.
+
+**Đã làm:**
+- Viết `src/cross_validate.py`: 5 phần phân tầng (`random_state` = 42), hai mô hình dùng đúng cùng các phần, seed mô hình 0, siêu tham số giữ nguyên. LightGBM chạy cố định 128 vòng, không dừng sớm.
+- Thêm test: các phần không trùng dòng, mỗi dòng được chấm đúng một lần, không nạp test, LightGBM không dừng sớm.
+
+**Kết quả** (run `20261222-2005_cv_125d253`):
+
+| Lượt | RF | LightGBM | LightGBM − RF |
+|---|---:|---:|---:|
+| 1 | 0,7550 | 0,7684 | +0,0134 |
+| 2 | 0,7697 | 0,7964 | +0,0267 |
+| 3 | 0,7649 | 0,7899 | +0,0250 |
+| 4 | 0,7717 | 0,7870 | +0,0153 |
+| 5 | 0,7798 | 0,8025 | +0,0226 |
+| **Trung bình ± std** | **0,7682 ± 0,0092** | **0,7888 ± 0,0129** | **+0,0206 ± 0,0059** |
+
+F1 từng lớp (%, trung bình ± std qua 5 lượt; cột cuối là số lượt LightGBM cao hơn):
+
+| Lớp | RF | LightGBM | Hiệu (điểm %) | LightGBM cao hơn |
+|---|---:|---:|---:|---:|
+| `Benign` | 94,6 ± 0,1 | 94,8 ± 0,1 | +0,2 | 5/5 |
+| `scanning` | 58,3 ± 0,9 | 60,7 ± 0,5 | +2,4 | 5/5 |
+| `xss` | 83,8 ± 0,2 | 83,8 ± 0,1 | -0,03 | 2/5 |
+| `ddos` | 97,0 ± 0,0 | 97,2 ± 0,0 | +0,2 | 5/5 |
+| `password` | 83,6 ± 0,1 | 83,3 ± 0,1 | -0,3 | 0/5 |
+| `dos` | 34,2 ± 0,8 | 44,7 ± 0,8 | +10,6 | 5/5 |
+| `injection` | 74,2 ± 0,3 | 74,3 ± 0,2 | +0,1 | 4/5 |
+| `backdoor` | 78,0 ± 6,6 | 81,2 ± 11,9 | +3,2 | 4/5 |
+| `mitm` | 80,2 ± 1,9 | 78,4 ± 1,0 | -1,8 | 0/5 |
+| `ransomware` | 84,3 ± 4,2 | 90,4 ± 2,9 | +6,1 | 5/5 |
+
+- LightGBM cao hơn RF ở cả 5 lượt, nên việc LightGBM hơn RF ở B07 và B15 không phải chỉ do cách chia cũ. Mới kiểm tra trên 5 cách chia của cùng một bộ dữ liệu.
+- Khoảng một nửa hiệu macro-F1 (0,0106 trong 0,0206) đến từ `dos`, tiếp theo là `ransomware` (0,0061). Ở các lớp lớn, hai mô hình gần như ngang nhau.
+- RF có F1 cao hơn ở `mitm` và `password` trong cả 5 lượt.
+- Độ lệch chuẩn theo cách chia (0,0092 và 0,0129) lớn hơn nhiều so với theo seed (0,0020 và 0,0021 trên val). Báo cáo chỉ ghi std theo seed thì sẽ đánh giá thấp độ bất định.
+- Thời gian train mỗi lượt: RF 17,9 ± 0,6 s, LightGBM 48,2 ± 1,4 s.
+
+**Còn mở / chuyển cho mục sau:**
+- Báo cáo: nêu các hạn chế ở D19 (siêu tham số và số 128 chọn trên val cũ, `backdoor` 19–20 dòng mỗi phần, các lượt không độc lập).
 
 ### B13 — Phân tích lỗi trên val
 

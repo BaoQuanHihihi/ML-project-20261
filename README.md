@@ -80,8 +80,9 @@ Phân tích sau Cổng 3 (làm sau khi xem test, chỉ dùng train/val, không �
 
 - B12: xong. TreeSHAP và gain importance xếp hạng gần giống nhau (Spearman 0,9218, top-8 chung 7/8 cột), nhưng LightGBM với top-8 theo gain chỉ đạt val macro-F1 0,7498, thấp hơn top-8 TreeSHAP (0,7762).
 - B13: xong. LightGBM nhầm nhiều nhất ở `scanning`→`Benign` (sát ranh giới) và `dos`→`xss` (nhiều dòng giống hệt nhau nhưng khác nhãn); DoS và DDoS hầu như không nhầm.
+- B16: xong. Cross-validation 5 phần trên train + val (D19): LightGBM 0,7888 ± 0,0129, RF 0,7682 ± 0,0092, LightGBM cao hơn ở cả 5 lượt. Chỉ kiểm tra độ ổn định theo cách chia.
 
-Cả 15 mục backlog (B01–B15) đã xong. Còn lại: viết báo cáo.
+Cả 16 mục backlog (B01–B16) đã xong. Còn lại: viết báo cáo.
 
 Tiến độ chi tiết: [`docs/progress.md`](docs/progress.md). Giá trị nào trong `configs/` còn ghi `TBD` thì script từ chối chạy.
 
@@ -125,6 +126,7 @@ ML-project-20261/
 │   ├── analysis_run.py          Phần dùng chung của B12, B13: chỉ nhận run val, ghi hồ sơ run
 │   ├── gain_ranking.py          So thứ hạng TreeSHAP với gain importance (B12)
 │   ├── error_analysis.py        Phân tích các cặp lớp bị nhầm trên val (B13)
+│   ├── cross_validate.py        Cross-validation 5 phần cho RF và LightGBM (B16)
 │   └── models/                  Mỗi mô hình một file, cùng một giao diện
 ├── tests/                       Test cho các file trong src/
 ├── docs/                        Tài liệu dự án, xem mục Tài liệu
@@ -186,6 +188,9 @@ Bước tiền xử lý cần khoảng 16 GB RAM.
 # 7. Phân tích trên val từ các run đã có, không train lại (B12, B13)
 .venv/bin/python -m src.gain_ranking --shap-run runs/shap/<run>
 .venv/bin/python -m src.error_analysis --lgbm-run runs/lgbm/<run val> --compare-run runs/rf/<run val>
+
+# 8. Cross-validation 5 phần cho RF và LightGBM trên train + val (B16)
+.venv/bin/python -m src.cross_validate
 ```
 
 Kết quả nằm trong `runs/<mô hình>/<thời gian>_<mô hình>_<commit>/`: `metrics.json` (macro-F1, recall từng lớp, trung bình ± độ lệch chuẩn), confusion matrix, và `meta.json` (thông tin tái lập).
