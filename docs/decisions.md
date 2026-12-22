@@ -25,6 +25,7 @@ Cụ thể:
 | D16 | Chọn top-k đặc trưng từ TreeSHAP (B10) | Đã chốt |
 | D17 | Trọng số lớp (B09): giữ không trọng số | Đã chốt |
 | D18 | Hoãn B12–B13, làm B14 cùng B15 và danh sách cấu hình cuối cho Cổng 3 | Đã chốt |
+| D19 | Cross-validation 5 phần cho RF và LightGBM (B16), làm sau khi xem test | Đã chốt |
 
 ---
 
@@ -658,6 +659,32 @@ Phải giữ **đúng thứ tự cột** khi nạp dữ liệu ở B11 vì `load
 **Rủi ro còn lại:**
 - Nếu B13 làm sau Cổng 3, cách diễn giải lỗi có thể bị ảnh hưởng vì đã thấy test. Báo cáo phải ghi rõ phân tích nào làm sau khi xem test.
 - Mốc val trong bảng lấy từ các run B11 (cùng máy, commit `c683a59`); LR 33 cột ở đó là 0,5111, lệch 0,0017 so với B05 (0,5128). B15 nên dùng các run này làm mốc val để so với test.
+
+---
+
+## D19 — Cross-validation 5 phần cho RF và LightGBM (B16), làm sau khi xem test
+**Trạng thái:** Đã chốt (2026-12-22; TV1 tự duyệt)
+
+**Bối cảnh:** 5 seed (D12) chỉ đo độ ngẫu nhiên của mô hình trên **một** cách chia cố định (D10). Chưa biết LightGBM có còn hơn Random Forest khi chia dữ liệu khác đi không.
+
+**Phạm vi:** thí nghiệm làm **sau khi đã xem kết quả test**, chỉ để kiểm tra độ ổn định. **Không đổi cấu hình cuối**, siêu tham số hay tập đặc trưng; kết quả chính thức vẫn là bảng test của B15.
+
+**Lựa chọn:**
+- Gộp train và val (830.476 dòng, 33 đặc trưng), không lấy tập test. Chỉ gộp trong thí nghiệm này; D13 (mô hình cuối không gộp val) giữ nguyên.
+- `StratifiedKFold(n_splits=5, shuffle=True, random_state=42)`, hai mô hình dùng đúng cùng các phần. Seed mô hình cố định bằng 0.
+- Siêu tham số giữ nguyên theo `configs/rf.yaml` và `configs/lgbm.yaml`. Riêng LightGBM chạy cố định `n_estimators` = 128 và tắt dừng sớm; 128 là trung bình `best_iteration` của 5 seed B07 (139, 96, 146, 122, 138).
+- Code riêng ở `src/cross_validate.py`; `configs/`, cách chia cũ và code hiện có không đổi.
+
+**Phương án đã loại:**
+- Dừng sớm trên phần đang chấm: LightGBM được chọn số vòng theo chính phần dùng để tính điểm, còn RF thì không.
+- Đặt `early_stopping_rounds` rất lớn với `LightGBMModel` sẵn có: LightGBM vẫn cắt mô hình về vòng tốt nhất trên dữ liệu đánh giá.
+
+**Kết quả** (run `20261222-2005_cv_125d253`): macro-F1 LightGBM **0,7888 ± 0,0129**, RF **0,7682 ± 0,0092** (ddof=1). Hiệu LightGBM − RF trung bình **+0,0206 ± 0,0059**, LightGBM cao hơn ở **5/5 lượt**. Bảng đầy đủ: [`progress.md`](progress.md#b16--cross-validation-rf-và-lightgbm).
+
+**Hạn chế:**
+- Siêu tham số của cả hai mô hình và số 128 đều chọn trên val cũ, chiếm 25% dữ liệu gộp. Điểm tuyệt đối vì vậy có thể hơi lạc quan và không thay cho điểm test.
+- `backdoor` chỉ có 98 dòng (19–20 dòng mỗi phần), nên F1 lớp này dao động mạnh và làm tăng độ lệch chuẩn của macro-F1.
+- Các lượt dùng chung phần lớn dữ liệu train nên không độc lập; vì vậy không làm kiểm định thống kê trên 5 hiệu này.
 
 ---
 
