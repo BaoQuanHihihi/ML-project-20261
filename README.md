@@ -94,6 +94,7 @@ ML-project-20261/
 │   ├── evaluate.py              Thước đo dùng chung cho mọi mô hình
 │   ├── experiment.py            Chạy một mô hình với mọi seed và ghi lại kết quả
 │   ├── tune.py                  Tinh chỉnh siêu tham số trên val với một seed (B04)
+│   ├── summarize.py             Tổng hợp runs/ thành bảng mean ± std (B14)
 │   └── models/                  Mỗi mô hình một file, cùng một giao diện
 ├── tests/                       Test cho các file trong src/
 ├── docs/                        Tài liệu dự án, xem mục Tài liệu
@@ -148,6 +149,9 @@ Bước tiền xử lý cần khoảng 16 GB RAM.
 # 5. Đánh giá trên test
 #    Chỉ chạy được khi giao thức đã mở tập test
 .venv/bin/python -m src.experiment lgbm --test
+
+# 6. Tổng hợp các run thành bảng Markdown mean ± std
+.venv/bin/python -m src.summarize --on test
 ```
 
 Kết quả nằm trong `runs/<mô hình>/<thời gian>_<mô hình>_<commit>/`: `metrics.json` (macro-F1, recall từng lớp, trung bình ± độ lệch chuẩn), confusion matrix, và `meta.json` (thông tin tái lập).
