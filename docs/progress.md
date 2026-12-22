@@ -103,6 +103,40 @@ Ghi lại **những gì đã làm** ở từng mục backlog, để người kh�
 - …
 -->
 
+### B12 — TreeSHAP và gain importance
+
+**Nhánh / PR:** `feat/b12-b13-analysis` (chung với B13) · PR: chưa mở · commit `823adba`, `498f498`
+**Người làm:** TV1 (nhận thay TV2) · **Người đọc lại:** TV4 (chưa đọc)
+
+**Làm sau khi xem test:** chỉ dùng train/val, không đổi mô hình cuối (D18).
+
+**Đã làm:**
+- Thêm `python -m src.gain_ranking`: lấy SHAP từ run B10 và gain từ đúng 5 booster mà run đó đã giải thích, nên hai thứ hạng nói về cùng một mô hình. Gain chuẩn hóa theo từng seed vì mỗi seed dừng ở số vòng khác nhau.
+- Chạy đối chứng LightGBM với top-8 theo gain (`configs/b12/lgbm_gain_top8.yaml`, 5 seed, val, giữ siêu tham số).
+
+**Kết quả:** hai cách xếp hạng **khác ít**: Spearman 0,9218, Kendall 0,7576; top-8 chung 7/8 cột.
+
+| Đặc trưng | Hạng SHAP | Hạng gain | Tỷ trọng SHAP | Tỷ trọng gain |
+|---|---:|---:|---:|---:|
+| `L7_PROTO` | 1 | 6 | 12,7% | 4,7% |
+| `TCP_WIN_MAX_OUT` | 2 | 2 | 9,5% | 14,3% |
+| `TCP_WIN_MAX_IN` | 3 | 1 | 7,9% | 21,5% |
+| `LONGEST_FLOW_PKT` | 4 | 5 | 6,9% | 6,6% |
+| `IN_BYTES` | 5 | 4 | 6,2% | 6,6% |
+| `FLOW_DURATION_MILLISECONDS` | 6 | 11 | 6,0% | 2,6% |
+| `RETRANSMITTED_OUT_PKTS` | 7 | 3 | 4,0% | 10,7% |
+| `OUT_BYTES` | 8 | 7 | 3,9% | 4,4% |
+| `TCP_FLAGS` | 12 | 8 | 3,2% | 3,0% |
+
+- **Gain dồn vào ít cột hơn:** hai cột cửa sổ TCP chiếm 35,8% gain nhưng chỉ 17,5% SHAP. Nếu chỉ nhìn gain thì dễ đánh giá quá cao mức phụ thuộc vào dấu vân tay (D11, D16).
+- **Không phải do mẫu cân bằng của B10:** tính lại SHAP theo tỷ lệ lớp thật của train, Spearman với gain gần như không đổi (0,9251).
+- **Một phần do gain dồn vào các vòng đầu:** 10 vòng boosting đầu chiếm 66,3% tổng gain. Bỏ các vòng này, Spearman từng seed tăng từ 0,9240 lên 0,9574. Phần chênh còn lại chưa giải thích được.
+- **Chọn theo gain thì sao:** top-8 theo gain đạt val macro-F1 0,7498 ± 0,0023, top-8 theo SHAP 0,7762 ± 0,0042 (-0,0265); cả 5 seed đều thấp hơn seed thấp nhất của top-8 SHAP. Mất nhiều nhất ở `injection` (recall 66,4% → 57,4%), `scanning` (56,6% → 48,4%) và `password` (81,2% → 76,7%). Vậy thứ hạng tổng thể gần giống nhau, nhưng ở k = 8, thay `FLOW_DURATION_MILLISECONDS` bằng `TCP_FLAGS` làm mất đáng kể. Lưu ý: hai lượt chạy trên hai máy và khác cả thứ tự cột, nhưng mốc LightGBM 33 cột từng ra cùng điểm trên nhiều máy (B07, B10, B11).
+
+**Còn mở / chuyển cho mục sau:**
+- Giữ nguyên D16: tập top-8 đã chốt trước khi mở test, và kết quả này trên val ủng hộ lựa chọn đó.
+- Chờ TV4 đọc lại.
+
 ### B15 — Đánh giá test
 
 **Nhánh / PR:** `feat/b15-test-eval` · #21 · commit `4751716` (D18), `e9da166` (mở test), `8793254`, `92e7c4d`, `e5a1e42` (D15)
