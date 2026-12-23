@@ -88,6 +88,7 @@ Quyết định #2 (D10), đã chốt một phần.
 - **Khử trùng lặp (đã chốt):** có, làm **sau** khi bỏ cột và **trước** khi chia. Không khử thì một flow có thể nằm ở cả train lẫn test, làm điểm số cao giả tạo.
 - **Cách chia (đã chốt):** ngẫu nhiên, phân tầng theo nhãn đa lớp (`stratified_random`), seed chia `42`. Mỗi lớp được chia riêng theo tỷ lệ rồi gộp lại, nên ba tập giữ đúng tỷ lệ lớp của dữ liệu sau khử trùng lặp.
   - Không chia theo thời gian được vì CSV không có cột thời gian (đã xác nhận).
+  - *Hạn chế, ghi thêm 2026-12-23, không đổi giao thức:* các flow của cùng một đợt tấn công có thể nằm ở cả train và test, dù không giống hệt nhau, nên điểm có thể lạc quan. Cross-validation ở B16 cũng chia ngẫu nhiên nên không khắc phục được.
 - **Tỷ lệ chia (đã chốt, D10):** train/val/test = **60/20/20**.
   - Chọn 60/20/20 thay vì 70/10/20 vì macro-F1 bị lớp hiếm chi phối: val nhiều dòng lớp hiếm gấp đôi (trên dữ liệu gốc: khoảng 685 dòng Ransomware thay vì khoảng 342), nên tinh chỉnh và chọn k ổn định hơn.
   - Sau khử trùng lặp (1.038.096 dòng), val có 112 dòng `ransomware`, 693 `mitm`, 25 `backdoor`; test có 112, 693, 24 (số từng lớp ở `prepare_summary.json`).

@@ -67,6 +67,11 @@ Cụ thể:
 - XGBoost và CatBoost cùng họ GBDT với LightGBM: không thêm thông tin cho câu hỏi nghiên cứu mà tốn thời gian tinh chỉnh.
 - CNN và LSTM: mỗi dòng là một flow dạng bảng độc lập, không có cột thời gian để dựng chuỗi. Thêm vào dễ làm phạm vi deep learning phình ra (rủi ro R2 trong [`risks.md`](risks.md)).
 
+**Bổ sung 2026-12-23, KNN, SVM và Naive Bayes** (khớp báo cáo mục 4.6). Đây là lập luận, nhóm chưa chạy thử:
+- KNN: phải so mỗi flow mới với 622.857 dòng train, quá chậm cho giám sát; khoảng cách khó định nghĩa khi các cột có thang đo và ý nghĩa khác nhau.
+- SVM: kernel phi tuyến có chi phí train tăng nhanh hơn tuyến tính theo số dòng; SVM tuyến tính có vai trò gần giống logistic regression.
+- Naive Bayes: giả định các đặc trưng độc lập khi biết lớp, sai rõ ở đây (`TCP_FLAGS` suy ra được từ cờ TCP của hai chiều).
+
 ---
 
 ## D03 — Công cụ theo dõi thí nghiệm: thư mục `runs/` tự viết, không dùng MLflow
@@ -360,7 +365,7 @@ Không tinh chỉnh `max_bin` (mặc định 255 đủ cho 33 cột số) và `m
 
 | Câu hỏi | Đề xuất |
 |---|---|
-| Ở Cổng 3, có gộp train + val để train lại trước khi chạy test không? | **Đã chốt: không gộp.** Mô hình cuối vẫn train trên train, chấm trên test (đúng như `--test` đang làm). Lý do: LightGBM và MLP cần val để dừng sớm; val không được lấy mẫu nên gộp vào sẽ thêm khoảng 3 triệu dòng, phá cách lấy mẫu của D09; không phải sửa code |
+| Ở Cổng 3, có gộp train + val để train lại trước khi chạy test không? | **Đã chốt: không gộp.** Mô hình cuối vẫn train trên train, chấm trên test (đúng như `--test` đang làm). Lý do: LightGBM và MLP cần val để dừng sớm; val không được lấy mẫu nên gộp vào sẽ thêm khoảng 3 triệu dòng, phá cách lấy mẫu của D09; không phải sửa code. **Cập nhật 2026-12-23 (quyết định không đổi):** lý do "thêm khoảng 3 triệu dòng, phá cách lấy mẫu" đã cũ, vì sau khử trùng lặp val chỉ có 207.619 dòng và nhóm không lấy mẫu (D09). Lý do còn đúng: LightGBM và MLP cần val để dừng sớm; nếu chỉ gộp cho RF và LR thì bốn mô hình học trên lượng dữ liệu khác nhau, so sánh không công bằng |
 | Xử lý thế nào với các dòng trùng đặc trưng nhưng khác nhãn? | **Bằng chứng B01 (Q4):** Kịch bản A (bỏ 5 cột cơ bản) có **0 dòng xung đột** (không cần xử lý thêm). Kịch bản B (bỏ thêm `DNS_QUERY_ID`, `MIN_TTL`, `MAX_TTL`) có **5.291 nhóm / 20.603 dòng sau khử trùng** xung đột (1,97% bảng sau dedup, chủ yếu giữa `Benign`, `dos`, `injection`, `xss`). Nếu Cổng 1 chốt Kịch bản B, đề xuất giữ nguyên như `src/data.py` đang làm (khử trùng lặp theo `(đặc trưng, nhãn)` và ghi nhận tỷ lệ xung đột ~2% trong báo cáo như nhiễu Bayes tự nhiên khi không dùng IP/port/TTL) hoặc bỏ nhóm xung đột; cần nhóm duyệt ở Cổng 1. **Đã chốt (TV1, 2026-12-22): giữ nguyên**; với 33 đặc trưng hiện tại là 19.983 dòng (1,92%), ảnh hưởng theo lớp ở D15 |
 | Xử lý thế nào với giá trị cực lớn (tới khoảng 10³⁰⁴) ở `SRC_TO_DST_SECOND_BYTES` và `DST_TO_SRC_SECOND_BYTES`? | **Thay thế bởi D15:** hai cột đã bỏ khỏi dữ liệu. *Nội dung cũ:* **Đã chốt:** chỉ với LR và MLP, trong `fit()`: biến đổi `log1p`, rồi cắt ở phân vị 99,9 tính trên train, sau đó mới chuẩn hóa. Mô hình cây không cần xử lý (cây chỉ dùng thứ tự giá trị). `prepare` không sửa dữ liệu |
 | Độ lệch chuẩn qua các seed tính kiểu gì? | Độ lệch chuẩn mẫu (ddof = 1); code đang tính theo cách này |
@@ -436,7 +441,7 @@ Không gian tìm kiếm cho 20 lần thử (đã chốt):
 | `MIN_IP_PKT_LEN` | Bằng `SHORTEST_FLOW_PKT` ở 100% số dòng khác 0; bằng 0 khi `OUT_PKTS = 0` (lệch 89 dòng) |
 | `DNS_QUERY_ID` | D11 |
 
-**Giữ nguyên:** `TCP_FLAGS` (= `CLIENT_TCP_FLAGS | SERVER_TCP_FLAGS` ở 100% dòng, nhưng phép OR phi tuyến với LR; ghi chú điểm SHAP bị chia ở B10). `MIN_TTL`, `MAX_TTL` (D11). `L7_PROTO`: làm tròn 4 chữ số không gộp giá trị nào (213 giá trị trước và sau), nên không sửa.
+**Giữ nguyên:** `TCP_FLAGS` (= `CLIENT_TCP_FLAGS | SERVER_TCP_FLAGS` ở 100% dòng, nhưng phép OR phi tuyến với LR; ghi chú điểm SHAP bị chia ở B10). `MIN_TTL`, `MAX_TTL` (D11). `L7_PROTO`: làm tròn 4 chữ số không gộp giá trị nào (213 giá trị trước và sau), nên không sửa. *Hạn chế, ghi thêm 2026-12-23:* cột này là mã giao thức, thứ tự các mã không có ý nghĩa, nhưng LR và MLP nhận nó như một con số. One-hot từng được đề xuất nhưng nhóm chưa làm và chưa có đối chứng, nên chưa kết luận được mô hình cây thắng nhờ cấu trúc cây (báo cáo mục 10.2).
 
 **Phương án đã loại:**
 - Thay số 0 ở `*_AVG_THROUGHPUT` bằng `bytes × 8000 / thời lượng`: số 0 là giá trị đúng; công thức này chỉ khớp giá trị gốc ở 0,12% dòng có thời lượng > 0; và tạo khoảng 521 nghìn dòng mang giá trị không phải bội 8000, vốn không bao giờ có trong dữ liệu gốc. Đó là dấu hiệu "dòng đã bị vá" lệch theo lớp (`ddos` 15,7%, `dos` 0%).
