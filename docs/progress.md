@@ -18,7 +18,7 @@ Trạng thái của từng mục nằm ở cột *Trạng thái* trong [`backlog
 | Cổng 1 — Khóa giao thức | B01–B03 | Đã qua (trước B05, B06) |
 | Cổng 2 — Phạm vi deep learning | B05–B08 | Đã qua (2026-12-20, sau B08; giữ D14) |
 | Cổng 3 — Mở tập test | B09–B11 (B14, B15 làm tại cổng; B12, B13 làm sau cổng, D18; B16–B18 làm thêm sau cổng, D19, D20) | Đã qua (2026-12-22; 9 cấu hình đã chấm test; B14, B15 và B12, B13 làm sau cổng đều đã đọc lại; B16–B18 do TV1 tự duyệt) |
-| Xong báo cáo | B15 | Chưa tới |
+| Xong báo cáo | B15 | Đã có bản hoàn chỉnh (2026-12-23); còn slide trình bày |
 
 Báo cáo nên viết dần ở mỗi cổng, không dồn tới cuối (biện pháp của R4 trong [`risks.md`](risks.md)).
 

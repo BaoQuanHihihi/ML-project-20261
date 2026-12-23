@@ -6,10 +6,10 @@
 
 | Mã | Họ và tên | MSSV | Vai trò | Mô tả vai trò |
 |---|---|---|---|---|
-| TV1 | Đặng Bảo Quân | 202416319 | Quản lý dự án và điều phối | Viết code nền dùng chung, đọc lại phần của người khác, chốt các cổng quyết định và ghép báo cáo. |
-| TV2 | Nguyễn Hoàng Gia | 202400040 | Phân tích dữ liệu và giải thích mô hình | Khám phá dữ liệu, làm baseline, diễn giải SHAP và chọn top-k đặc trưng. |
-| TV3 | Nguyễn Công Vinh | 202400083 | LightGBM và deep learning | Huấn luyện và tinh chỉnh LightGBM; xây MLP bằng PyTorch gồm tiền xử lý, kiến trúc, vòng huấn luyện, nhiều seed; xử lý mất cân bằng lớp bằng trọng số lớp, theo dõi RAM và thời gian chạy. |
-| TV4 | Phạm Văn Sâm | 202400114 | Random Forest và phân tích lỗi | Phép thử rò rỉ bằng cây nông; huấn luyện và tinh chỉnh Random Forest; phân tích các cặp lớp hay bị nhầm. |
+| TV1 | Đặng Bảo Quân | 202416319 | Quản lý dự án, dữ liệu và đánh giá | Viết code nền dùng chung; tiền xử lý và sửa dữ liệu lỗi; công cụ tinh chỉnh; chạy logistic regression; thí nghiệm trọng số lớp; đánh giá trên test; phân tích lỗi; so sánh SHAP với gain; cross-validation, lượng dữ liệu và độ bền; xây dựng web demo. |
+| TV2 | Nguyễn Hoàng Gia | 202400040 | Phân tích dữ liệu và giải thích mô hình | Khám phá dữ liệu, phát hiện lỗi của nProbe; cài đặt logistic regression; xếp hạng đặc trưng bằng TreeSHAP và chọn top-k. |
+| TV3 | Nguyễn Công Vinh | 202400083 | LightGBM và deep learning | Huấn luyện và tinh chỉnh LightGBM; xây MLP bằng PyTorch gồm tiền xử lý, kiến trúc, vòng huấn luyện; huấn luyện lại bốn mô hình với top-8 đặc trưng; làm slide trình bày. |
+| TV4 | Phạm Văn Sâm | 202400114 | Random Forest và báo cáo | Phép thử rò rỉ bằng cây nông; cài đặt và tinh chỉnh Random Forest; viết báo cáo. |
 
 ## Bài toán
 
@@ -84,7 +84,7 @@ Phân tích sau Cổng 3 (làm sau khi xem test, chỉ dùng train/val, không �
 - B17: xong. Train với 10–100% dữ liệu (D20): cả ba mô hình còn tăng điểm nhưng chậm dần, LightGBM cao nhất ở mọi cỡ. Chênh train − val ở 100%: RF 0,1121, LightGBM 0,0679, MLP 0,0197.
 - B18: xong. Làm hỏng val (D20): nhiễu 20% làm MLP mất ít điểm nhất (0,0514) và LightGBM mất nhiều nhất (0,1227); thiếu 20% thì MLP mất nhiều nhất (0,3019).
 
-Cả 18 mục backlog (B01–B18) đã xong. Còn lại: viết báo cáo.
+Cả 18 mục backlog (B01–B18) đã xong. Báo cáo đã có bản hoàn chỉnh và web demo đã xong (repo riêng `demo-ML-project`). Còn lại: slide trình bày.
 
 Tiến độ chi tiết: [`docs/progress.md`](docs/progress.md). Giá trị nào trong `configs/` còn ghi `TBD` thì script từ chối chạy.
 
